@@ -1,0 +1,8 @@
+{
+  "name": "Fordyland",
+  "build": "powershell -NoProfile -ExecutionPolicy Bypass -File squench-build.ps1",
+  "files": ["SquenchBuild"],
+  "run": ["SquenchBuild/Fordyland.exe", "-screen-fullscreen", "0", "-window-mode", "windowed"],
+  "mobile": false,
+  "inputs": { "pc": ["keyboard", "mouse"] }
+}

@@ -1,0 +1,4 @@
+# Squench: the player Squench runs, and the check's output
+/SquenchBuild/
+/.squench/check/
+/Logs/squench-build.log

@@ -81,19 +81,22 @@ public class Triangulator: ShapeOperator
                     }
                     if (faceAccountedFor) continue;
 
-                    face.findLines(otherLine.line, lineIntersections, shape, debug: debug);
-                    face.fillLines();
                     bool faceCollectionSuccessful;
-                    //try
-                    //{
+                    try
+                    {
+                        face.findLines(otherLine.line, lineIntersections, shape, debug: debug);
+                        face.fillLines();
                         Walk enclosingWalk = Walks.getEnclosingwalk(shape, face, lineIntersections);
                         face.walk = enclosingWalk;
                         faceCollectionSuccessful = true;
-                    //}
-                    //catch (Exception e) {
-                    //    Debug.LogError(e.ToString());
-                    //    faceCollectionSuccessful = false;
-                    //}
+                    }
+                    catch (Exception e)
+                    {
+                        // A face that cannot be traced is left out instead of stopping the whole shape
+                        // (which left the path without its side-view slice and without a collider).
+                        Debug.LogError("could not trace a face, leaving it out: " + e.Message);
+                        faceCollectionSuccessful = false;
+                    }
                     if (!normals.ContainsKey(face.normal))
                     {
                         //Debug.Log("found new face normal: " + face.normal);
