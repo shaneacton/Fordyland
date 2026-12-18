@@ -256,14 +256,6 @@ public class SquenchLink : MonoBehaviour
                 disabledForPause.Add(pc);
             }
         }
-        foreach (var v in FindObjectsOfType<Visualiser>())
-        {
-            if (v.enabled)
-            {
-                v.enabled = false;
-                disabledForPause.Add(v);
-            }
-        }
     }
 
     void Resume()

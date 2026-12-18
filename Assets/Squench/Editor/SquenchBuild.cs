@@ -51,17 +51,6 @@ public static class SquenchBuild
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
             ok = report.summary.result == BuildResult.Succeeded;
-            if (ok)
-            {
-                // The game writes debug pictures to Application.dataPath + "/Debug/Errors" while it builds its shapes
-                // (DebugImage.saveTexture). In the editor that is Assets/Debug/Errors; in a player the folder is
-                // missing, the write throws, and the path's set-up stops half way (the player then falls through it).
-                // Give the player that folder, as the editor has it.
-                string errors = "SquenchBuild/Fordyland_Data/Debug/Errors";
-                System.IO.Directory.CreateDirectory(errors);
-                foreach (var f in System.IO.Directory.GetFiles("Assets/Debug/Errors", "*.jpg"))
-                    System.IO.File.Copy(f, System.IO.Path.Combine(errors, System.IO.Path.GetFileName(f)), true);
-            }
             Debug.Log("Squench build: " + report.summary.result + ", " + report.summary.totalErrors + " errors");
         }
         catch (Exception e)

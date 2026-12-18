@@ -1,34 +1,12 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
+/// <summary>A round platform, wider at the top, that slides from one place to another as you move along q.</summary>
 public class Path4 : Shape4DGenerator
 {
-    public static float unitsPerBlob = 1;//the distance the drag can move without laying down a new blob
-    public int holdoutDim;//the dim which the path blobs will be shifted along. no two consequtive nodes can have the same value in this dim
-    public int verticalDim;//the dim which the path blobs will be shifted along. no two consequtive nodes can have the same value in this dim
+    static readonly Vec4 start = new Vec4(0, 0, 0, -5);
+    static readonly Vec4 end = new Vec4(25, 0, 5, 10);
+    const double height = 5, bottomRadius = 5, topRadius = 7.5;
+    const int sides = 12;
 
-    Vector4 start = new Vector4(0, 0, 0, -5);
-    Vector4 end = new Vector4(25, 0, 5, 10);
+    public override Mesh4 getShape() { return Shapes4.SweptPlatform(start, end, height, bottomRadius, topRadius, sides); }
 
-    override protected void initShape()
-    {
-        base.initShape();
-        createPath();
-        commitVerts();
-    }
-
-    private void createPath()
-    {
-        Blob blob1 = new Blob(this, start, 3, 1, 10, 2, (x => x* 5 + 5));
-        Blob blob2 = new Blob(this, end, 3, 1, 10, 2, (x => x * 5 + 5));
-        blob1.connectTo(blob2);
-
-    }
-
-    public override float getMass()
-    {
-        return 50;
-    }
+    public override float getMass() { return 50; }
 }

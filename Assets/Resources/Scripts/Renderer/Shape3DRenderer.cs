@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -12,20 +12,15 @@ public class Shape3DRenderer : MonoBehaviour
     Mesh mesh;
     public Rigidbody body;
 
+    static readonly List<Vector3> vertices = new List<Vector3>();
+    static readonly List<Vector3> normals = new List<Vector3>();
+    static readonly List<int> triangles = new List<int>();
+
     public Vector3 lastPhysicalPosition;
 
     public void start()
     {
         body = GetComponent<Rigidbody>();
-    }
-
-    public bool checkMovedPhysically() {
-
-        if (transform.position != lastPhysicalPosition)
-        {
-            return true;
-        }
-        return false;
     }
 
     public bool checkMovedPhysicallyAndUpdate() {
@@ -62,28 +57,30 @@ public class Shape3DRenderer : MonoBehaviour
         }
     }
 
-    public void updateMesh(Vector3[] vertices, int[] triangles) {
+    public void updateMesh(Slice slice) {
         if (mesh == null) {
             mesh = new Mesh();
             mesh.MarkDynamic();
             meshFilter.mesh = mesh;
         }
-        //Debug.Log("updating mesh with " + vertices.Length + " verts and " + triangles.Length + " triangles");
-        if (vertices.Length == 0)
-        {
-            //throw new Exception("cannot update mesh with zero vertices");
-            gameObject.SetActive(false);
-        }
-        else {
-            gameObject.SetActive(true);
-        }
-        mesh.triangles = new int[0];
-        mesh.vertices = vertices;
-        mesh.triangles = triangles;
-        mesh.RecalculateBounds();
-        mesh.RecalculateNormals();
-        mesh.RecalculateTangents();
-        meshCollider.sharedMesh = mesh;
+        gameObject.SetActive(!slice.IsEmpty);
 
+        // every triangle gets its own corners, so that flat sides are shaded flat
+        vertices.Clear();
+        normals.Clear();
+        triangles.Clear();
+        for (int i = 0; i < slice.triangles.Count; i++)
+        {
+            vertices.Add(slice.points[slice.triangles[i]]);
+            normals.Add(slice.normals[i / 3]);
+            triangles.Add(i);
+        }
+        mesh.Clear();
+        mesh.SetVertices(vertices);
+        mesh.SetNormals(normals);
+        mesh.SetTriangles(triangles, 0);
+
+        meshCollider.sharedMesh = null; // or the collider keeps the old slice
+        if (!slice.IsEmpty) meshCollider.sharedMesh = mesh;
     }
 }

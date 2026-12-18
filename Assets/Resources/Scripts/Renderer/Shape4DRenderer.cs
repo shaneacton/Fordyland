@@ -1,21 +1,24 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using static Entity;
 
+/// <summary>Shows one 4D shape in both views: its slice at the player's q, and its slice at the player's x and z.</summary>
 public class Shape4DRenderer : MonoBehaviour
 {
-    public static Vector3 offsetFor2dObjects = new Vector3(0, 0, 0);
+    static readonly Slicer slicer = new Slicer();
+    static readonly Slice slice = new Slice();
 
-    Shape4D shape4;
+    Mesh4 shape4;
     public GameObject objectRendererPrefab;
 
     public Shape3DRenderer shape3Rend;
     public Shape3DRenderer shape2Rend;
     public Entity ownerEntity;
 
-    public void setShape(Shape4D shape4, PositionType posType, Entity owner) {
+    // Where the slices now shown were cut, so that the same slice is not cut again.
+    float? shownQ;
+    Vector2? shownXZ;
+
+    public void setShape(Mesh4 shape4, PositionType posType, Entity owner) {
         this.shape4 = shape4;
         this.ownerEntity = owner;
 
@@ -23,7 +26,6 @@ public class Shape4DRenderer : MonoBehaviour
         GameObject object2D = Instantiate<GameObject>(objectRendererPrefab);
         object3D.transform.parent = transform;
         object2D.transform.parent = transform;
-        object2D.transform.position += offsetFor2dObjects;
 
         shape3Rend = object3D.GetComponent<Shape3DRenderer>();
         shape2Rend = object2D.GetComponent<Shape3DRenderer>();
@@ -43,48 +45,27 @@ public class Shape4DRenderer : MonoBehaviour
         bool movedPhysically3D = shape3Rend.checkMovedPhysicallyAndUpdate();
         bool movedPhysically2D = shape2Rend.checkMovedPhysicallyAndUpdate();
 
-        //Debug.Log("moved 3d: " + shape3Rend.checkMovedPhysically() + " 2d: " + shape2Rend.checkMovedPhysically());
-
         if (movedPhysically3D || movedPhysically2D) {
-            if (shape3Rend.transform.position.y != shape2Rend.transform.position.y) {
-                //Debug.LogError("4d objects 2d and 3d variants have differing physical y vals 3d: " + shape3Rend.transform.position + " , 2d: " + shape2Rend.transform.position);
-            }
-            Vector4 movedToPosition = new Vector4(shape3Rend.transform.position.x, shape3Rend.transform.position.y, shape3Rend.transform.position.z, shape2Rend.transform.position.x);
-            //Debug.Log("physics moved a body to: " + movedToPosition + " updating rep pos");
-
-            ownerEntity.setPosition(movedToPosition);
+            Vector3 position3 = shape3Rend.transform.position;
+            ownerEntity.setPosition(new Vector4(position3.x, position3.y, position3.z, shape2Rend.transform.position.x));
         }
     }
 
     public void update3DMesh(PositionType posType) {
-        Shape3D shape3 = null;
-        if (posType == PositionType.ABSOLUTE)
-        {
-            shape3 = shape4.getShapeAtQ(SceneRenderer.q - ownerEntity.getPosition().q);
-        }
-        else if (posType == PositionType.PLAYER_RELATIVE) {
-            shape3 = shape4.getShapeAtQ(0);
-        }
-        Triangulator.triangulateShape(shape3, debug: false);
-        shape3Rend.updateMesh(shape3.getVertexList(), shape3.getMeshTriangles());
+        float q = posType == PositionType.PLAYER_RELATIVE ? 0 : SceneRenderer.q - ownerEntity.getPosition().q;
+        if (q == shownQ) return;
+        shownQ = q;
+        slicer.SliceQ(shape4, q, slice);
+        shape3Rend.updateMesh(slice);
     }
 
     public void update2DMesh(PositionType posType)
     {
-        //Debug.Log("rerendering shape 2");
-        Shape3D shape3 = null;
-        if (posType == PositionType.ABSOLUTE)
-        {
-            shape3 = shape4.getShape3AtXZ(SceneRenderer.x - ownerEntity.getPosition().x, SceneRenderer.z - ownerEntity.getPosition().z);
-        }
-        else if (posType == PositionType.PLAYER_RELATIVE)
-        {
-            shape3 = shape4.getShape3AtXZ(0, 0);
-        }
-        //Visualiser.visualiseLines(shape3);
-        Triangulator.triangulateShape(shape3, debug: false);
-        //Visualiser.visualiseLines(shape3);
-
-        shape2Rend.updateMesh(shape3.getVertexList(), shape3.getMeshTriangles());
+        Vector2 xz = posType == PositionType.PLAYER_RELATIVE ? Vector2.zero :
+            new Vector2(SceneRenderer.x - ownerEntity.getPosition().x, SceneRenderer.z - ownerEntity.getPosition().z);
+        if (shownXZ.HasValue && xz.x == shownXZ.Value.x && xz.y == shownXZ.Value.y) return;
+        shownXZ = xz;
+        slicer.SliceXZ(shape4, xz.x, xz.y, slice);
+        shape2Rend.updateMesh(slice);
     }
 }

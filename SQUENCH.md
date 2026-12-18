@@ -23,14 +23,27 @@ Each `Entity` (`Assets/Resources/Scripts/Entities/Entity.cs`) has a 4D shape fro
 the 3D view and `shape2Rend` for the side view. In the scene, only `Player Variant` (you, a `HyperCube`) and
 `Path` (a `Path4`) are active.
 
-## Known state of the game (December 2026)
+## How the slices are cut
 
-The face tracing in `Walks` (`getAWalkFrom`, `expandWalkCycle`) fails on some faces of the path's slices
-(`DeadEndException`, "stray line"). That exception used to escape from `Entity.Start`, so the path never got its
-collider and you fell through it forever. Now `Triangulator.findFaces` catches it, as its own commented-out code
-had planned: it logs "could not trace a face, leaving it out" and skips that face. You now land on the path
-in the 3D view. Most of the path's **side-view** slice still fails to trace, so the side view shows only you.
-That is the next thing to fix in `Walks`.
+`Assets/Resources/Scripts/Cells/` (its own assembly, `Fordyland.Cells`) holds all the 4D geometry:
+
+- `Mesh4`: a solid shape as its closed boundary, tetrahedra that share vertices **by index**. `Mesh4.Builder` makes one
+  from convex cells, and refuses a shape that is not closed.
+- `Shapes4`: the solids (`Box`, `SweptPlatform`). The `Shape4DGenerator` components only pass their settings to it.
+- `Slicer`: `SliceQ` cuts the 3D view's slice and `SliceXZ` the side view's. Which side of the cut each 4D vertex is
+  on, and the indices of the 4D edge or triangle a slice point lies on, decide how the slice joins up. Computed
+  points are never compared, rounded or looked up, so rounding can shift a point but not open a hole.
+  **Keep it that way: no tolerances, no welding, no positions as dictionary keys.**
+
+To add a shape, add its cells to `Shapes4`, a generator that returns it, and a line in `SlicerTests`. A side-view slice
+with a hole in it (a 4D ring, say) is not supported yet. Colliders are convex (`ObjectRenderer.prefab`), so a
+shape with a dent looks right but collides as if it were filled in.
+
+Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or with no window:
+
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\2019.2.0f1\Editor\Unity.exe" -batchmode -nographics -projectPath . -runTests -testPlatform editmode -testResults Logs\tests.xml -logFile Logs\tests.log
+```
 
 ## The link
 
@@ -38,7 +51,7 @@ That is the next thing to fix in `Walks`.
   creates itself (`RuntimeInitializeOnLoadMethod`), hides the window (Win32 `ShowWindow`, kept hidden until the
   greeting), connects after the first frame, reads on a thread, and answers once per frame at end of frame.
   - **pause**: `Time.timeScale = 0` (physics and falling stop), `AudioListener.pause`, and `PlayerController`
-    (plus `Visualiser`, if one is ever placed) is disabled, because its mouse look does not use scaled time and
+    is disabled, because its mouse look does not use scaled time and
     its keys must do nothing. **If you add anything that moves, takes input or uses unscaled time, gate it in
     `SquenchLink.KeepPaused`.**
   - **picture**: `ScreenCapture.CaptureScreenshotAsTexture` at end of frame, alpha forced opaque.
@@ -52,10 +65,7 @@ That is the next thing to fix in `Walks`.
     list each of its buttons and texts as things.
 - `Assets/Squench/Editor/SquenchBuild.cs`: `SquenchBuild.Build`, a release Windows 64-bit player in
   `SquenchBuild/`. Not a development build, so no "Development Build" mark or error console is drawn over the
-  game. It sets windowed and resizable only for this build and puts the player settings back afterwards. It also
-  gives the player the `Fordyland_Data/Debug/Errors` folder that `DebugImage.saveTexture` writes into
-  (`Application.dataPath + "/Debug/Errors"`, which is `Assets/Debug/Errors` in the editor). Without it, every
-  debug write throws in a player.
+  game. It sets windowed and resizable only for this build and puts the player settings back afterwards.
 - `squench-build.ps1`: runs that in batch mode (`-batchmode -nographics`), passes Unity's log along, and writes
   `Logs/squench-build.log`. It takes about 1–2 minutes when little has changed.
 - `squench.json`: build, files (`SquenchBuild`), run (windowed).

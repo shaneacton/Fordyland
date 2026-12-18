@@ -14,6 +14,7 @@ public class Entity : MonoBehaviour
     public bool isKinematic;
 
     private Vector4 position = Vector4.zero;
+    private Vector4 pendingMovement = Vector4.zero;
     [NonSerialized] public Shape4DRenderer shape4;
     [NonSerialized] public Shape3DRenderer shape3;
     [NonSerialized] public Shape3DRenderer shape2;
@@ -48,9 +49,17 @@ public class Entity : MonoBehaviour
     }
 
     public void movePosition(Vector4 movement) {
-        //Debug.Log("moving position by: " + movement);
-        position = position +  movement;
-        updateSubshapePhysicalPositions();
+        pendingMovement += movement;
+    }
+
+    // Physics moves the bodies only on its own steps. Moving them from Update would lose the movement of every frame
+    // between two steps, because Update copies the bodies' positions back.
+    protected void FixedUpdate()
+    {
+        if (pendingMovement.magnitude == 0) return;
+        Vector4 movement = pendingMovement;
+        pendingMovement = Vector4.zero;
+        setPosition(position + movement);
     }
 
     public void setPosition(Vector4 newPos, bool force = false) {
@@ -60,7 +69,7 @@ public class Entity : MonoBehaviour
 
     public void generateShape()
     {
-        Shape4D shape4 = shapeGenerator.getShape();
+        Mesh4 shape4 = shapeGenerator.getShape();
         //Debug.Log("creating shape renderer for entity " + gameObject);
         GameObject rendererObject = Instantiate<GameObject>(SceneRenderer.object4DRendererPrefab);
         rendererObject.transform.position = Vector3.zero;
@@ -104,10 +113,9 @@ public class Entity : MonoBehaviour
     }
 
     void updateSubshapePhysicalPositions(bool force = false) {
-        //Debug.Log(gameObject + " setting 3d pos of " + shape3.gameObject + " to: " + position.dropQ().vector + " old pos: " + shape3.lastPhysicalPosition + " rep pos: " + position);
         //if (positionType == PositionType.PLAYER_RELATIVE) {
         shape2.moveToPysicalPosition(new Vector3(position.q, position.y, 0), force: force, debug: false);
-        shape3.moveToPysicalPosition(position.dropQ().vector, force: force, debug: false);
+        shape3.moveToPysicalPosition(position.dropQ(), force: force, debug: false);
         //}
 
     }

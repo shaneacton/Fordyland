@@ -28,7 +28,7 @@ public class PlayerController : MonoBehaviour
         {
             if (hit.collider != own) return true;
         }
-        // the path's faces can face away from the ray; resting still on something counts too
+        // on an edge the ray from the middle can miss; resting still on something counts too
         return Mathf.Abs(player.shape3.body.velocity.y) < 0.05f;
     }
 
@@ -72,35 +72,15 @@ public class PlayerController : MonoBehaviour
         Vector4 realMovement = Vector4.zero;
         for (int i = 0; i < 3; i+=2)
         {//x and z
-            realMovement += (new MyVector3(localAxis[i]) * keysMovement[i]).addQDim(0);
-            //Debug.Log("adding movement: " + (new MyVector3(localAxis[i]) * keysMovement[i]).addQDim(0));
+            Vector3 along = localAxis[i] * keysMovement[i];
+            realMovement += new Vector4(along.x, along.y, along.z, 0);
         }
         realMovement[3]= keysMovement[3];//q   
 
-        if (player.shape3.checkMovedPhysically() || false)
-        {
-            try
-            {
-                SceneRenderer.update2DMeshes();
-            }
-            catch (Exception e)
-            {
-                Debug.LogError(e.Message + "\n" + e.StackTrace);
-            }
-        }
-        if (player.shape2.checkMovedPhysically())
-        {
-            try
-            {
-                SceneRenderer.update3DMeshes();
-            }
-            catch (Exception e)
-            {
-                Debug.LogError(e.Message + "\n" + e.StackTrace);
-            }
-        }
-
         player.shape4.checkIfMovedPhysically();
+        // each shape is cut again only if your place in its slice has changed
+        SceneRenderer.update2DMeshes();
+        SceneRenderer.update3DMeshes();
 
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded())
         {

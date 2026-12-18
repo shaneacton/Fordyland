@@ -1,32 +1,23 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
+/// <summary>A 4D block that gets narrower in every other dimension as you go along each one.</summary>
 public class OneWayShrinkingHyperRectangle : HyperRectangle
 {
     public float xShrink, yShrink, zShrink, qShrink;
 
-    override protected void initShape()
+    public override Mesh4 getShape() { return base.getShape().Transformed(shrink); }
+
+    Vec4 shrink(Vec4 corner)
     {
-        base.initShape();
-
-        float[] shrinks = new float[] { xShrink, yShrink, zShrink, qShrink };
-
-        Vector4 bounds = generatedShape.calculateBoundingBoxSize();
-
-        for (int i = 0; i < generatedShape.numVertices; i++)
+        double[] at = { corner.x, corner.y, corner.z, corner.q };
+        float[] widths = { xWid, yWid, zWid, qWid };
+        float[] shrinks = { xShrink, yShrink, zShrink, qShrink };
+        for (int dim = 0; dim < 4; dim++)
         {
-            for (int dim = 0; dim < 4; dim++)
-            {//shrinking all other dims by how far in this dim relatively to bounds
-                float vertVal = generatedShape.getVertex4At(i)[dim];
-                float p = (Mathf.Abs(vertVal) + vertVal);
-                float progress = (vertVal / bounds[dim]) + 0.5f;
-                for (int otherdim = 0; otherdim < 4; otherdim++)
-                {
-                    if (otherdim == dim) { continue; }
-                    generatedShape.getVertex4At(i)[otherdim] *= 1f - (progress * shrinks[dim]);
-                }
+            double progress = at[dim] / widths[dim] + 0.5;
+            for (int other = 0; other < 4; other++)
+            {
+                if (other != dim) at[other] *= 1 - progress * shrinks[dim];
             }
         }
+        return new Vec4(at[0], at[1], at[2], at[3]);
     }
 }

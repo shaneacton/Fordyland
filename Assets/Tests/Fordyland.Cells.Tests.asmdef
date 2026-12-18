@@ -1,0 +1,6 @@
+{
+    "name": "Fordyland.Cells.Tests",
+    "references": ["Fordyland.Cells"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "includePlatforms": ["Editor"]
+}
