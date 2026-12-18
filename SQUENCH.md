@@ -14,7 +14,9 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
 - a thin gap between them.
 
 There is no HUD, menu or other screen. Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`): W/S and
-A/D move, Z/X move along the 4th dimension Q, and the mouse looks around. PC only, no mobile version.
+A/D move, Z/X move along the 4th dimension Q, Space jumps (only when standing on something: `isGrounded`, a ray
+down in the 3D slice, or not moving up or down; it sets the vertical velocity of both slices' bodies), and the
+mouse looks around. PC only, no mobile version.
 
 Each `Entity` (`Assets/Resources/Scripts/Entities/Entity.cs`) has a 4D shape from a `Shape4DGenerator`
 (`Assets/Resources/Scripts/Primatives/Generators/`). Its `Shape4DRenderer` keeps two 3D meshes: `shape3Rend` for
