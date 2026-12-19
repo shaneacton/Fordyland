@@ -39,9 +39,17 @@ public class PlayerController : MonoBehaviour
     const float airJumpHeight = 1.1f;    // a little lower than the jump from the ground
     const float airJumpWindow = 0.06f;   // a press in the air counts only right away, so it can't fire late
 
+    // wall jump: in the air, pressing into a wall (in either view) and pressing Space kicks you up and off it
+    const float wallJumpHeight = 1.3f;
+    const float wallPushSpeed = 5.5f;    // away from the wall; what you had along it is kept
+    const float wallJumpLock = 0.2f;     // this long after a wall jump, steering is weak, so the kick isn't undone
+    const float wallReach = 0.12f;       // how close a wall must be to count as pressed against
+    const float wallPressDot = 0.3f;     // how directly the input must point into the wall
+
     static float Gravity { get { return 2f * jumpHeight / (timeToApex * timeToApex); } }
     static float JumpSpeed { get { return 2f * jumpHeight / timeToApex; } }
     static float AirJumpSpeed { get { return Mathf.Sqrt(2f * Gravity * airJumpHeight); } }
+    static float WallJumpSpeed { get { return Mathf.Sqrt(2f * Gravity * wallJumpHeight); } }
 
     // --- camera (where it looks comes from the level's route: CameraRoutes)
     const float cameraTurnTime = 0.55f;  // how softly it turns to the direction the route gives
@@ -71,6 +79,7 @@ public class PlayerController : MonoBehaviour
     float fallSpeedLastStep;
     Vector4 lastPosition;
     Vector3 lastCarry;         // how fast the piece under you was carrying you last step
+    float wallJumpLockUntil = -1f;
 
     static PhysicMaterial slippery;
 
@@ -178,6 +187,11 @@ public class PlayerController : MonoBehaviour
             if (!wasGrounded && fallSpeedLastStep > 6f) landingDip = Mathf.Min(0.25f, (fallSpeedLastStep - 6f) * 0.02f);
         }
 
+        // where W/A/S/D asks to go, relative to where the camera looks
+        Quaternion facing = Quaternion.Euler(0, yaw, 0);
+        Vector3 wish = facing * new Vector3(moveInput.x, 0, moveInput.y) * moveSpeed;
+        Vector3 wall3 = Vector3.zero, wall2 = Vector3.zero; // the walls kicked off this step, if any
+
         // jump: pressed a moment ago (buffer), and on the ground or only just off it (coyote time)
         if (jumpPressedAt >= 0 && Time.time - jumpPressedAt <= jumpBuffer && Time.time - lastGroundedAt <= coyoteTime)
         {
@@ -186,6 +200,16 @@ public class PlayerController : MonoBehaviour
             grounded = false;
             jumpPressedAt = -1f;
             lastGroundedAt = -1f;
+        }
+        // wall jump: in the air, pushing into a wall in the 3D view (W/A/S/D) or the side view (Z/X)
+        else if (!grounded && jumpPressedAt >= 0 && Time.time - jumpPressedAt <= jumpBuffer
+                 && (WallContact(player.shape3, wish, out wall3) | WallContact(player.shape2, new Vector3(qInput, 0, 0), out wall2)))
+        {
+            vy = WallJumpSpeed;
+            jumping = true;
+            airJumpsLeft = airJumps; // a fresh double jump after every wall kick
+            jumpPressedAt = -1f;
+            wallJumpLockUntil = Time.time + wallJumpLock;
         }
         // double jump: Space pressed just now in the air, once until the cube stands on something again
         else if (!grounded && airJumpsLeft > 0 && jumpPressedAt >= 0 && Time.time - jumpPressedAt <= airJumpWindow)
@@ -207,7 +231,8 @@ public class PlayerController : MonoBehaviour
         // q, across the side view
         float vq = b2.velocity.x;
         float wishQ = qInput * qSpeed;
-        vq = Mathf.MoveTowards(vq, wishQ, Rate(new Vector3(vq, 0, 0), new Vector3(wishQ, 0, 0), dt));
+        if (wall2 != Vector3.zero) vq = Mathf.Sign(wall2.x) * wallPushSpeed;
+        else vq = Mathf.MoveTowards(vq, wishQ, Rate(new Vector3(vq, 0, 0), new Vector3(wishQ, 0, 0), dt));
         b2.velocity = new Vector3(vq, vy, 0);
 
         // standing on a piece that drifts with q (the shuttle): moving in q moves it in 3D, and it takes you along
@@ -219,10 +244,11 @@ public class PlayerController : MonoBehaviour
         }
 
         // x and z, relative to where the camera looks (and to the piece under you, if it is carrying you)
-        Quaternion facing = Quaternion.Euler(0, yaw, 0);
-        Vector3 wish = facing * new Vector3(moveInput.x, 0, moveInput.y) * moveSpeed;
         Vector3 flat = new Vector3(b3.velocity.x, 0, b3.velocity.z) - lastCarry;
-        flat = Vector3.MoveTowards(flat, wish, Rate(flat, wish, dt));
+        if (wall3 != Vector3.zero)
+            flat = flat - Vector3.Dot(flat, wall3) * wall3 + wall3 * wallPushSpeed; // keep what ran along the wall
+        else
+            flat = Vector3.MoveTowards(flat, wish, Rate(flat, wish, dt));
         lastCarry = carry;
         flat += carry;
         b3.velocity = new Vector3(flat.x, vy, flat.z);
@@ -240,7 +266,35 @@ public class PlayerController : MonoBehaviour
     {
         bool braking = to.sqrMagnitude < 0.0001f || Vector3.Dot(from, to) < 0;
         float rate = grounded ? (braking ? groundBrake : groundAccel) : (braking ? airBrake : airAccel);
+        if (!grounded && Time.time < wallJumpLockUntil) rate = airAccel * 0.2f; // just kicked off a wall
         return rate * dt;
+    }
+
+    // a wall right beside this body, in its own view, in the direction the input pushes; wall is its flat normal
+    bool WallContact(Shape3DRenderer part, Vector3 push, out Vector3 wall)
+    {
+        wall = Vector3.zero;
+        push.y = 0;
+        if (push.sqrMagnitude < 0.01f) return false;
+        Vector3 dir = push.normalized;
+        Collider own = part.meshCollider;
+        if (own == null || !own.enabled || !part.gameObject.activeInHierarchy) return false;
+        Bounds bounds = own.bounds;
+        Vector3 e = bounds.extents;
+        float radius = Mathf.Max(0.01f, Mathf.Min(e.x, Mathf.Min(e.y, e.z)) * 0.8f);
+        float reach = Mathf.Abs(dir.x) * e.x + Mathf.Abs(dir.z) * e.z - radius + wallReach;
+        int mask = 1 << part.gameObject.layer;
+        foreach (RaycastHit hit in Physics.SphereCastAll(bounds.center, radius, dir, reach, mask, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.collider == own) continue;
+            if (hit.distance == 0 && hit.point == Vector3.zero) continue; // started inside it
+            if (Mathf.Abs(hit.normal.y) > 0.5f) continue;                 // a floor or a ceiling, not a wall
+            Vector3 n = new Vector3(hit.normal.x, 0, hit.normal.z).normalized;
+            if (Vector3.Dot(dir, -n) < wallPressDot) continue;            // not pushing into it
+            wall = n;
+            return true;
+        }
+        return false;
     }
 
     // something to stand on just under this body, in its own view

@@ -30,6 +30,10 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 - Jump: grounded is a sphere cast down in either view; coyote time, a jump buffer, shorter hop when Space is let
   go early, faster fall. One double jump in mid-air (`airJumps`,
   `airJumpHeight`), given back on landing; it also works after walking off an edge.
+- Wall jump (`wallJump*` constants, `WallContact`): in the air, Space while the input pushes into a wall (W/A/S/D
+  against a 3D wall in the 3D view, Z/X against a wall in the side view) kicks you up and away from it, keeps your
+  speed along it, gives back the double jump, and weakens steering for `wallJumpLock` so the kick sticks. It is
+  checked before the double jump, so pressing into a wall never spends it.
 - The player's 4D position is recorded each frame from the (interpolated) body transforms with
   `Entity.recordPosition`; the player no longer uses `checkIfMovedPhysically`.
 - Camera: a flow field per level, `Assets/Resources/Scripts/Levels/CameraRoutes.cs`. Each level has a route (waypoints
