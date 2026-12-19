@@ -83,15 +83,76 @@ public class LevelManager : MonoBehaviour
     readonly Dictionary<Entity, Vector3> drifting = new Dictionary<Entity, Vector3>();
 
     /// <summary>
-    /// How far the piece with this 3D-view collider moves in x, y, z per unit of q (zero for one that stays put).
+    /// How far the piece with this collider (in either view) moves in x, y, z per unit of q (zero for one that stays put).
     /// PlayerController adds drift times the player's q speed to their 3D velocity while they stand on it.
     /// </summary>
     public static Vector3 DriftOf(Collider c)
     {
         if (singleton == null || c == null) return Vector3.zero;
         foreach (KeyValuePair<Entity, Vector3> kv in singleton.drifting)
-            if (kv.Key != null && kv.Key.shape3 != null && kv.Key.shape3.meshCollider == c) return kv.Value;
+            if (kv.Key != null && ((kv.Key.shape3 != null && kv.Key.shape3.meshCollider == c)
+                                   || (kv.Key.shape2 != null && kv.Key.shape2.meshCollider == c))) return kv.Value;
         return Vector3.zero;
+    }
+
+    // ------------------------------------------------------------------ pieces that move by themselves, and hazards
+
+    struct Mover { public Entity entity; public Levels.Piece piece; }
+    readonly List<Mover> sweeping = new List<Mover>();
+    readonly List<Mover> hazards = new List<Mover>();
+    float levelTime; // game time since the level was loaded: stands still while paused or in the picker
+
+    // a sweeping piece's place along q now
+    float SweepQ(Levels.Piece piece)
+    {
+        Vector3 s = piece.sweep;
+        return piece.position.q + s.x * Mathf.Sin(2 * Mathf.PI * levelTime / Mathf.Max(0.1f, s.y) + s.z);
+    }
+
+    void MoveSweepers()
+    {
+        foreach (Mover m in sweeping)
+        {
+            if (m.entity == null) continue;
+            Vector4 at = m.piece.position;
+            at.q = SweepQ(m.piece);
+            m.entity.teleport(at);
+        }
+    }
+
+    // is the player touching a hazard? Plain 4D boxes: the hazard's own bounds where it is now, and the player's
+    // half-size from its two bodies (x, y, z from the 3D one, q from the side one)
+    bool TouchingHazard(Player p)
+    {
+        if (hazards.Count == 0 || p.shape3 == null || p.shape2 == null) return false;
+        Vector4 at = p.getPosition();
+        Vector3 e3 = p.shape3.meshCollider != null ? p.shape3.meshCollider.bounds.extents : Vector3.one * 0.25f;
+        float eq = p.shape2.meshCollider != null ? p.shape2.meshCollider.bounds.extents.x : 0.25f;
+        const float forgive = 0.8f; // a graze does not count
+        foreach (Mover m in hazards)
+        {
+            if (m.entity == null) continue;
+            Vector4 o = m.entity.getPosition();
+            Mesh4 shape = ((LevelPiece)m.entity.shapeGenerator).shape;
+            Vec4 lo, hi; Bounds4(shape, out lo, out hi);
+            if (at.x + e3.x * forgive > lo.x + o.x && at.x - e3.x * forgive < hi.x + o.x &&
+                at.y + e3.y * forgive > lo.y + o.y && at.y - e3.y * forgive < hi.y + o.y &&
+                at.z + e3.z * forgive > lo.z + o.z && at.z - e3.z * forgive < hi.z + o.z &&
+                at.q + eq * forgive > lo.q + o.q && at.q - eq * forgive < hi.q + o.q) return true;
+        }
+        return false;
+    }
+
+    static void Bounds4(Mesh4 m, out Vec4 lo, out Vec4 hi)
+    {
+        double x0 = double.MaxValue, y0 = double.MaxValue, z0 = double.MaxValue, q0 = double.MaxValue;
+        double x1 = double.MinValue, y1 = double.MinValue, z1 = double.MinValue, q1 = double.MinValue;
+        foreach (Vec4 v in m.verts)
+        {
+            x0 = System.Math.Min(x0, v.x); y0 = System.Math.Min(y0, v.y); z0 = System.Math.Min(z0, v.z); q0 = System.Math.Min(q0, v.q);
+            x1 = System.Math.Max(x1, v.x); y1 = System.Math.Max(y1, v.y); z1 = System.Math.Max(z1, v.z); q1 = System.Math.Max(q1, v.q);
+        }
+        lo = new Vec4(x0, y0, z0, q0); hi = new Vec4(x1, y1, z1, q1);
     }
 
     // ------------------------------------------------------------------ where the 4th dimension ends
@@ -113,6 +174,7 @@ public class LevelManager : MonoBehaviour
         qMin = float.PositiveInfinity; qMax = float.NegativeInfinity;
         foreach (Levels.Piece piece in level.pieces)
         {
+            if (piece.sweep != Vector3.zero) continue; // a sweeping hazard never decides where the level ends
             Mesh4 m = piece.shape();
             foreach (Vec4 v in m.verts)
             {
@@ -138,6 +200,8 @@ public class LevelManager : MonoBehaviour
         if (menuOpen) return;
 
         if (bannerLeft > 0) bannerLeft -= Time.deltaTime;
+        levelTime += Time.deltaTime;
+        MoveSweepers();
 
         if (finished)
         {
@@ -161,6 +225,14 @@ public class LevelManager : MonoBehaviour
             bannerTitle = last ? "You finished every level!" : "Level " + (current + 1) + " complete!";
             banner = last ? "Pick any level to play it again" : "Next up: " + Levels.all[current + 1].name;
             bannerLeft = finishPause;
+            return;
+        }
+        if (p != null && TouchingHazard(p))
+        {
+            p.teleport(Levels.all[current].start);
+            banner = "Back to the start";
+            bannerTitle = "Burnt!";
+            bannerLeft = 2f;
             return;
         }
         if (p != null && p.getPosition().y < Levels.all[current].fallLimit)
@@ -190,6 +262,9 @@ public class LevelManager : MonoBehaviour
         }
         pieces.Clear();
         drifting.Clear();
+        sweeping.Clear();
+        hazards.Clear();
+        levelTime = 0;
 
         Levels.Level level = Levels.all[index];
         foreach (Levels.Piece piece in level.pieces)
@@ -198,6 +273,8 @@ public class LevelManager : MonoBehaviour
                          : piece.color.HasValue ? DecorMaterial(piece.color.Value) : material;
             Entity e = Spawn(piece, mat, piece.solid);
             if (piece.drift != Vector3.zero) drifting[e] = piece.drift;
+            if (piece.sweep != Vector3.zero) sweeping.Add(new Mover { entity = e, piece = piece });
+            if (piece.hazard) hazards.Add(new Mover { entity = e, piece = piece });
         }
         SpawnFinish(level);
         MeasureQ(level);
@@ -265,13 +342,16 @@ public class LevelManager : MonoBehaviour
         string key = look + "/" + color;
         Material m;
         if (lookMaterials.TryGetValue(key, out m)) return m;
-        string shader = look == "isle" || look == "moss" || look == "farisle" ? "Fordyland/Isle"
+        string shader = look == "isle" || look == "moss" || look == "farisle" || look == "rune" ? "Fordyland/Isle"
                       : look == "foliage" || look == "bark" ? "Fordyland/Foliage" : "Fordyland/Glow";
         m = new Material(Shader.Find(shader) ?? Shader.Find("Unlit/Color")) { color = color };
         switch (look)
         {
             case "moss": m.SetFloat("_Runes", 1); m.SetColor("_GrassDark", new Color(0.32f, 0.22f, 0.6f)); break;
             case "farisle": m.SetFloat("_TopY", -1000); break;
+            // anything that is different at another q (Puzzles.cs): violet moss and violet rock, its top found by slope
+            case "rune": m.SetFloat("_Runes", 1); m.SetColor("_GrassDark", new Color(0.32f, 0.22f, 0.6f)); m.SetFloat("_TopY", -1000);
+                m.SetColor("_Rock", new Color(0.62f, 0.46f, 0.86f)); m.SetColor("_RockDark", new Color(0.4f, 0.28f, 0.64f)); break;
             case "foliage": m.SetFloat("_Sway", 0.09f); break;
             case "shard": m.SetFloat("_Bob", 0.3f); break;
             case "moon": m.SetFloat("_Haze", 0.25f); m.SetFloat("_Bands", 0); break;
@@ -338,6 +418,9 @@ public class LevelManager : MonoBehaviour
         float pad = 20 * s, rowH = 58 * s, gap = 10 * s, titleH = 50 * s;
         float w = Mathf.Min(Screen.width - 24 * s, 520 * s);
         int n = Levels.all.Length;
+        // with many levels the rows get shorter, so the picker always fits the window
+        float room = Screen.height - 24 * s - (2 * pad + titleH + gap + gap);
+        rowH = Mathf.Min(rowH, room / (n + 1) - gap);
         float h = pad + titleH + gap + n * (rowH + gap) + gap + rowH + pad;
         panel = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
         title = new Rect(panel.x + pad, panel.y + pad, w - 2 * pad, titleH);

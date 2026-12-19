@@ -15,6 +15,10 @@ public static class Levels
         public bool solid = true;
         // a look from LevelManager.LookMaterial ("isle", "moss", "glow", ...; Dusk.cs), tinted by color; null: as above
         public string look;
+        // sweep: slides back and forth along q by itself (amplitude in q, seconds per swing, phase), LevelManager
+        public UnityEngine.Vector3 sweep = UnityEngine.Vector3.zero;
+        // hazard: touching it puts you back at the level's start (Puzzles.cs: the sweeper's fire)
+        public bool hazard;
     }
 
     public class Level
@@ -124,6 +128,13 @@ public static class Levels
             },
             finish = StoneFinish(30, 0, -6, 6)
         },
+        // Puzzles.cs: one new way to use the 4th dimension each
+        Puzzles.phantomBridge,
+        Puzzles.ghostDoors,
+        Puzzles.risingPillars,
+        Puzzles.squeezeChimney,
+        Puzzles.blindLeap,
+        Puzzles.sweeper,
         Garden.level, // Garden.cs: a garden of 4D decorations
     };
 }

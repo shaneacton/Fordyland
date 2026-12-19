@@ -48,14 +48,16 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 
 `Assets/Resources/Scripts/Levels/`: `Levels.cs` lists every level (name, hint, start, `fallLimit`, pieces built from
 `Shapes4` in world coordinates). The order: 1 The shuttle (two fixed islands, a shuttle between them that moves in z
-as you move in q), 2 Drifting islands, 3 The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
+as you move in q), 2 Drifting islands, 3-8 the puzzle levels of `Puzzles.cs` (below), 9 The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
 the owner's word.) `LevelManager` creates itself after the scene loads and loads level 1 at once: the `Path` placed
 in `SampleScene` is only where material and physics settings come from (and the offset of any level piece of kind
 `path`, none now). Loading a level destroys the current pieces
 (and unregisters them from `SceneRenderer`) and spawns the new ones as `Entity` + `LevelPiece`. A piece with a
 `drift` (x, y, z per unit of q, set by `Levels.Island`) carries you: while you stand on it in the 3D slice,
 `PlayerController.FixedUpdate` adds `LevelManager.DriftOf(collider)` times your q speed to your x/z velocity (your
-own movement is relative to it), so you ride it instead of it sliding out from under you. When you fall
+own movement is relative to it), so you ride it instead of it sliding out from under you. Its y drift lifts you:
+standing on it in either view (`DriftOf` matches both views' colliders), your vertical velocity is drift.y times
+your q speed, and that rise still counts as grounded (`lastLift`). When you fall
 below `fallLimit` you are put back at the level's start (`Entity.teleport`). The 4th dimension ends where the
 level's solid pieces do: `LevelManager.QRange` (measured from their `Mesh4` vertices on load) is a wall in q that
 `PlayerController.FixedUpdate` stops you at, so Z/X can never slide you off into empty q. Level 1's pieces all span
@@ -67,6 +69,21 @@ It draws with IMGUI: the Levels button,
 a banner (level name and hint for 7 s, "Fell off!" after a respawn, the finish message) and the picker. While the picker is open,
 `Time.timeScale` is 0 and `PlayerController.Update` does nothing. Its input is ignored while Squench pauses
 (`SquenchLink.IsPaused`). Every part it draws comes from `LevelManager.Parts()`, which the link lists as things.
+The picker's rows get shorter when there are many levels, so it always fits the window.
+
+### The puzzle levels (`Puzzles.cs`, levels 3-8)
+
+Each teaches one more use of q: Phantom bridge (the bridge halves exist only at other q: jump, shift in mid-air),
+Ghost doors (walls too tall and wide to pass, each open over a slice of q), Rising pillars (`SweptPlatform` whose y
+changes with q, `drift.y` lifts you), Squeeze chimney (two walls sheared in x along q: wide apart at q -6, close
+enough to wall-jump between at q 6), Blind leap (ledges below, at q the cliff does not reach: only the side view shows
+them), The sweeper (fire that slides along q by itself). Looks keep one meaning: `isle`/`farisle` ground stays put,
+`rune` (violet moss and violet rock, `LevelManager.LookMaterial`) is what is different at another q, hot `glow` is
+only ever fire. A piece's `sweep` (q amplitude, seconds per swing, phase) makes `LevelManager` move it along q in
+game time (`levelTime`, so it stands still while paused); sweeping pieces do not count for `QRange`. A `hazard`
+piece (not solid) puts you back at the start when your 4D box overlaps its own (`TouchingHazard`, plain 4D bounds,
+"Burnt!"). Each flame has a harmless ember trail on the floor that sweeps with it and starts before it, so the side
+view shows where the flame is before you step into it. Every level has its own camera route in `CameraRoutes.cs`.
 
 ### Decorations (level 3, the 4D garden)
 

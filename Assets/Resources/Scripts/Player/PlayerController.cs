@@ -80,6 +80,7 @@ public class PlayerController : MonoBehaviour
     float fallSpeedLastStep;
     Vector4 lastPosition;
     Vector3 lastCarry;         // how fast the piece under you was carrying you last step
+    float lastLift;            // how fast a rising piece under you was lifting you last step (Puzzles: rising pillars)
     float wallJumpLockUntil = -1f;
 
     static PhysicMaterial slippery;
@@ -179,7 +180,9 @@ public class PlayerController : MonoBehaviour
         bool wasGrounded = grounded;
         Collider under3, under2;
         bool on3 = OnGround(player.shape3, out under3), on2 = OnGround(player.shape2, out under2);
-        grounded = vy <= 0.01f && (on3 || on2);
+        // riding a rising pillar up counts as standing on it
+        grounded = vy <= 0.01f + Mathf.Max(0, lastLift) && (on3 || on2);
+        lastLift = 0;
         if (grounded)
         {
             lastGroundedAt = Time.time;
@@ -243,6 +246,13 @@ public class PlayerController : MonoBehaviour
             float q = b2.position.x, next = q + vq * dt;
             if (next <= qMin && vq <= 0) { vq = 0; if (q < qMin) b2.position = new Vector3(qMin, b2.position.y, 0); else vq = (qMin - q) / dt; }
             else if (next >= qMax && vq >= 0) { vq = 0; if (q > qMax) b2.position = new Vector3(qMax, b2.position.y, 0); else vq = (qMax - q) / dt; }
+        }
+        // standing on a piece whose height changes with q (a rising pillar): moving in q lifts or lowers you with it
+        if (grounded)
+        {
+            float lift = (on3 ? LevelManager.DriftOf(under3).y : 0);
+            if (lift == 0 && on2) lift = LevelManager.DriftOf(under2).y;
+            if (lift != 0) { vy = lift * vq; lastLift = vy; }
         }
         b2.velocity = new Vector3(vq, vy, 0);
 

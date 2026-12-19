@@ -47,6 +47,60 @@ public static class CameraRoutes
             new Point(0, -15, 0, 22, 6f),
             new Point(0, 16, 0, 22, 6f),
         } },
+        // Puzzles.cs. Phantom bridge: along z, up a little to see the gap, through q to each half of the bridge.
+        { "Phantom bridge", new[]
+        {
+            new Point(0, -2, -0.5f, 26, 5.2f),
+            new Point(0, 5, 1, 30, 6f),
+            new Point(0, 13, 3, 30, 6f),
+            new Point(0, 16, -1, 30, 6f),
+            new Point(0, 23, -1, 26, 5.4f),
+            new Point(0, 29, 0),
+        } },
+        // Ghost doors: straight down the corridor, weaving through q to each door's gap.
+        { "Ghost doors", new[]
+        {
+            new Point(0, 0, 0, 22, 5.2f),
+            new Point(0, 7, 3.2f, 22, 5.2f), new Point(0, 9, 3.2f, 22, 5.2f),
+            new Point(0, 15, -3.2f, 22, 5.2f), new Point(0, 17, -3.2f, 22, 5.2f),
+            new Point(0, 23, 0, 22, 5.2f), new Point(0, 25, 0, 22, 5.2f),
+            new Point(0, 31, 5, 22, 5.2f), new Point(0, 33, 5, 22, 5.2f),
+            new Point(0, 38, 0),
+        } },
+        // Rising pillars: onto the first pillar, ride it up (q up), over to the second, ride it up (q down), and on to
+        // the ledge. Further back and higher while riding, so both pillars and the ledge are in view.
+        { "Rising pillars", new[]
+        {
+            new Point(0, 0, -8, 24, 5.2f),
+            new Point(0, 8, -8, 28, 6.5f),
+            new Point(0, 8, 8, 30, 7.5f),
+            new Point(0, 15, 8, 30, 7.5f),
+            new Point(0, 15, -8, 28, 7f),
+            new Point(0, 23, -8, 26, 5.6f),
+        } },
+        // Squeeze chimney: low and far back, so the walls and the ledge on top are in view while you climb.
+        { "Squeeze chimney", new[]
+        {
+            new Point(0, -4, -6, 14, 7f),
+            new Point(0, -1, 6, 8, 7.5f),
+            new Point(0, 7, 6, 24, 6f),
+        } },
+        // Blind leap: steep, to look down over the edge at each ledge below.
+        { "Blind leap", new[]
+        {
+            new Point(0, -1, -2, 34, 6f),
+            new Point(0, 5, 3.5f, 45, 6.5f),
+            new Point(0, 10, 3.5f, 45, 6.5f),
+            new Point(0, 12, 0, 45, 6.5f),
+            new Point(0, 21, 0, 40, 6f),
+            new Point(0, 27, 0, 30, 5.5f),
+        } },
+        // The sweeper: straight down the walkway.
+        { "The sweeper", new[]
+        {
+            new Point(0, -1, 0, 24, 5.5f),
+            new Point(0, 36, 0, 24, 5.5f),
+        } },
         { "The shuttle", new[]
         {
             new Point(0, 0, 0),

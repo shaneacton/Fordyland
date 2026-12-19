@@ -645,7 +645,7 @@ public static class SquenchThings
         var g = e.shapeGenerator;
         string gen = g == null ? "" : "Assets/Resources/Scripts/Primatives/Generators/" + g.GetType().Name + ".cs, ";
         if (e is Player) return gen + "Assets/Resources/Scripts/Player/Player.cs, Assets/Resources/Scripts/Player/PlayerController.cs (movement, mouse look), Assets/Resources/Prefabs/Player Variant.prefab";
-        if (g is LevelPiece) return "Assets/Resources/Scripts/Levels/Levels.cs (level " + (LevelManager.singleton != null ? LevelManager.singleton.current + 1 : 0) + ", '" + e.gameObject.name + "'), built by Assets/Resources/Scripts/Levels/LevelManager.cs";
+        if (g is LevelPiece) return "Assets/Resources/Scripts/Levels/Levels.cs (level " + (LevelManager.singleton != null ? LevelManager.singleton.current + 1 : 0) + ", '" + e.gameObject.name + "'; levels 3-8 are in Puzzles.cs), built by Assets/Resources/Scripts/Levels/LevelManager.cs";
         return gen + "Assets/Resources/Scripts/Entities/Entity.cs, placed in Assets/Scenes/SampleScene.unity as '" + e.gameObject.name + "'";
     }
 
