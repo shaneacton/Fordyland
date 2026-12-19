@@ -56,7 +56,10 @@ in `SampleScene` is only where material and physics settings come from (and the 
 `drift` (x, y, z per unit of q, set by `Levels.Island`) carries you: while you stand on it in the 3D slice,
 `PlayerController.FixedUpdate` adds `LevelManager.DriftOf(collider)` times your q speed to your x/z velocity (your
 own movement is relative to it), so you ride it instead of it sliding out from under you. When you fall
-below `fallLimit` you are put back at the level's start (`Entity.teleport`). Each level has a `Finish`: a thin pink
+below `fallLimit` you are put back at the level's start (`Entity.teleport`). The 4th dimension ends where the
+level's solid pieces do: `LevelManager.QRange` (measured from their `Mesh4` vertices on load) is a wall in q that
+`PlayerController.FixedUpdate` stops you at, so Z/X can never slide you off into empty q. Level 1's pieces all span
+q -10..10, so that wall is where the shuttle docks. Each level has a `Finish`: a thin pink
 pad (kind `finish`, `LevelPiece.solid = false`, so `Entity` turns its colliders off) on its last platform, swept
 along q like the platform under it. Being over it (`Finish.Reached`, plain 4D position, no physics) shows "Level N
 complete!" for 3 s, then loads the next level; after the last one it opens the picker. It counts once per load.

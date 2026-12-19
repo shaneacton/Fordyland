@@ -95,12 +95,13 @@ public static class Levels
             pieces = new[]
             {
                 // laid out straight ahead (z), where the camera looks at the start
-                Stone("Starting island", 0, 0, -12, 12),
-                // at q -10 it touches the starting island, at q 10 the far one
+                // every piece spans the same q, so the 4th dimension ends (a wall: LevelManager.QRange) where the
+                // shuttle docks: at q -10 it touches the starting island, at q 10 the far one
+                Stone("Starting island", 0, 0, -10, 10),
                 Island("Shuttle", new Vec4(0, 0, 7, -10), new Vec4(0, 0, 27, 10), "shuttle"),
-                Stone("Far island", 0, 34, -12, 12),
+                Stone("Far island", 0, 34, -10, 10),
             },
-            finish = StoneFinish(0, 34, -12, 12)
+            finish = StoneFinish(0, 34, -10, 10)
         },
         new Level
         {
