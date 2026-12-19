@@ -13,10 +13,21 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
 - right, about 40%: the **side view**, the slice at your X and Z, with Q across and height Y up (`camera2D`, layer `2D`);
 - a thin gap between them.
 
-There is no HUD, menu or other screen. Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`): W/S and
+Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`): W/S and
 A/D move, Z/X move along the 4th dimension Q, Space jumps (only when standing on something: `isGrounded`, a ray
 down in the 3D slice, or not moving up or down; it sets the vertical velocity of both slices' bodies), and the
-mouse looks around. PC only, no mobile version.
+mouse looks around. Tab (or the Levels button) opens the level picker. PC only, no mobile version.
+
+## Levels
+
+`Assets/Resources/Scripts/Levels/`: `Levels.cs` lists every level (name, hint, start, `fallLimit`, pieces built from
+`Shapes4` in world coordinates). `LevelManager` creates itself after the scene loads. Level 1 is the `Path` placed in
+`SampleScene`; picking a level destroys the current pieces (and unregisters them from `SceneRenderer`) and spawns
+the new ones as `Entity` + `LevelPiece`, copying material and physics settings from the scene's path. When you fall
+below `fallLimit` you are put back at the level's start (`Entity.teleport`). It draws with IMGUI: the Levels button,
+a banner (level name and hint for 7 s, "Fell off!" after a respawn) and the picker. While the picker is open,
+`Time.timeScale` is 0 and `PlayerController.Update` does nothing. Its input is ignored while Squench pauses
+(`SquenchLink.IsPaused`). Every part it draws comes from `LevelManager.Parts()`, which the link lists as things.
 
 Each `Entity` (`Assets/Resources/Scripts/Entities/Entity.cs`) has a 4D shape from a `Shape4DGenerator`
 (`Assets/Resources/Scripts/Primatives/Generators/`). Its `Shape4DRenderer` keeps two 3D meshes: `shape3Rend` for
@@ -57,12 +68,13 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
   - **picture**: `ScreenCapture.CaptureScreenshotAsTexture` at end of frame, alpha forced opaque.
   - **things / pick** (`SquenchThings`): for each view, every active `Shape4DRenderer`'s mesh for that view, as
     the box of its renderers' bounds projected through that view's camera, clipped to the near plane and the
-    view. You come first, then the rest nearest first, then the gap, then each view's background. `pick` casts a
+    view. The HUD and picker (`LevelManager.Parts()`) come first, and while the picker is open nothing else. Then
+    you, then the rest nearest first, then the gap, then each view's background. `pick` tries the HUD first, then casts a
     ray from the view's camera against enabled colliders on that camera's layers. Things without a working
     collider fall back to their box. Names come from `NiceName`/`KindOf`; **add a case there for a new generator
     type**. Ids: `player-3d`, `player-side`, `<kind>-<instanceId>-3d|-side`.
-  - **screens**: none (`[]`). If you add a menu or other screen, list it in `screens`, put it up in `screen`, and
-    list each of its buttons and texts as things.
+  - **screens**: `Level select` (the picker; `screen` opens it). If you add another, list it in `screens`, put it
+    up in `screen`, and list each of its buttons and texts as things. Resume keeps `timeScale` 0 while the picker is open.
 - `Assets/Squench/Editor/SquenchBuild.cs`: `SquenchBuild.Build`, a release Windows 64-bit player in
   `SquenchBuild/`. Not a development build, so no "Development Build" mark or error console is drawn over the
   game. It sets windowed and resizable only for this build and puts the player settings back afterwards.

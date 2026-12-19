@@ -1,0 +1,265 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Runs the levels: builds the one picked, puts the player back at its start after a fall, and draws the level
+/// picker (Tab, or the Levels button at the top left). The game stands still while the picker is open.
+/// The first level is the one placed in SampleScene; the others are built from Levels.cs.
+/// </summary>
+public class LevelManager : MonoBehaviour
+{
+    public static LevelManager singleton;
+    public static bool MenuOpen { get { return singleton != null && singleton.menuOpen; } }
+
+    public int current;
+    bool menuOpen;
+    bool ready;
+    readonly List<Entity> pieces = new List<Entity>();
+    Material material;
+    bool piecesKinematic = true, piecesUseGravity;
+
+    // the line at the top of the 3D view, and how long it stays (game time, so it waits while paused)
+    string banner;
+    string bannerTitle;
+    float bannerLeft;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Create()
+    {
+        if (singleton != null) return;
+        var go = new GameObject("Level Manager");
+        go.AddComponent<LevelManager>();
+    }
+
+    void Awake() { singleton = this; }
+
+    IEnumerator Start()
+    {
+        // wait until the scene's own entities have made their shapes
+        while (true)
+        {
+            Player p = Player();
+            if (SceneRenderer.singleton != null && p != null && p.shape3 != null) break;
+            yield return null;
+        }
+        yield return null;
+        foreach (Entity e in FindObjectsOfType<Entity>())
+        {
+            if (e is Player || !e.isActiveAndEnabled || e.shape4 == null) continue;
+            pieces.Add(e);
+            if (material == null)
+            {
+                material = e.material;
+                piecesKinematic = e.isKinematic;
+                piecesUseGravity = e.useGravity;
+                if (e.shapeGenerator is Path4) Levels.all[0].pieces[0].position = e.shapeGenerator.getPosition();
+            }
+        }
+        if (material == null) material = Player().material;
+        current = 0;
+        ShowBanner(0);
+        ready = true;
+    }
+
+    static Player Player() { return SceneRenderer.singleton != null ? SceneRenderer.singleton.cameraEntity : null; }
+
+    void Update()
+    {
+        if (!ready || SquenchLink.IsPaused) return;
+
+        if (Input.GetKeyDown(KeyCode.Tab)) SetMenu(!menuOpen);
+        else if (menuOpen && Input.GetKeyDown(KeyCode.Escape)) SetMenu(false);
+        if (menuOpen) return;
+
+        if (bannerLeft > 0) bannerLeft -= Time.deltaTime;
+
+        Player p = Player();
+        if (p != null && p.getPosition().y < Levels.all[current].fallLimit)
+        {
+            p.teleport(Levels.all[current].start);
+            banner = "Back to the start";
+            bannerTitle = "Fell off!";
+            bannerLeft = 2f;
+        }
+    }
+
+    public void SetMenu(bool open)
+    {
+        if (open == menuOpen) return;
+        menuOpen = open;
+        Time.timeScale = open ? 0f : 1f;
+    }
+
+    public void Load(int index)
+    {
+        foreach (Entity e in pieces)
+        {
+            if (e == null) continue;
+            SceneRenderer.unregisterEntity(e);
+            if (e.shape4 != null) Destroy(e.shape4.gameObject);
+            Destroy(e.gameObject);
+        }
+        pieces.Clear();
+
+        Levels.Level level = Levels.all[index];
+        foreach (Levels.Piece piece in level.pieces)
+        {
+            var go = new GameObject(piece.name);
+            var gen = go.AddComponent<LevelPiece>();
+            gen.displayName = piece.name;
+            gen.kind = piece.kind;
+            gen.shape = piece.shape();
+            gen.x = piece.position.x; gen.y = piece.position.y; gen.z = piece.position.z; gen.q = piece.position.q;
+            var e = go.AddComponent<Entity>();
+            e.shapeGenerator = gen;
+            e.material = material;
+            e.isKinematic = piecesKinematic;
+            e.useGravity = piecesUseGravity;
+            pieces.Add(e);
+        }
+        current = index;
+        Player().teleport(level.start);
+        ShowBanner(index);
+        SetMenu(false);
+    }
+
+    void ShowBanner(int index)
+    {
+        bannerTitle = "Level " + (index + 1) + ": " + Levels.all[index].name;
+        banner = Levels.all[index].hint;
+        bannerLeft = 7f;
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    /// <summary>One piece of the picker or HUD, in window pixels from the top left (IMGUI's own coordinates).</summary>
+    public struct Part
+    {
+        public string id, name, kind, about;
+        public Rect rect;
+        public bool isBackground;
+    }
+
+    float Scale() { return Mathf.Max(0.5f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f)); }
+
+    Rect HudButton() { float s = Scale(); return new Rect(12 * s, 12 * s, 190 * s, 44 * s); }
+
+    Rect BannerRect()
+    {
+        float s = Scale();
+        Camera cam3 = SceneRenderer.singleton != null ? SceneRenderer.singleton.camera3D : null;
+        Rect view = cam3 != null ? cam3.pixelRect : new Rect(0, 0, Screen.width, Screen.height);
+        float w = Mathf.Min(view.width - 24 * s, 720 * s);
+        float top = Screen.height - view.yMax; // pixelRect is from the bottom
+        return new Rect(view.x + (view.width - w) / 2, top + 70 * s, w, 76 * s);
+    }
+
+    // the picker: panel, title, one button per level, and a button to go back
+    void MenuLayout(out Rect panel, out Rect title, out Rect[] buttons, out Rect back)
+    {
+        float s = Scale();
+        float pad = 20 * s, rowH = 58 * s, gap = 10 * s, titleH = 50 * s;
+        float w = Mathf.Min(Screen.width - 24 * s, 520 * s);
+        int n = Levels.all.Length;
+        float h = pad + titleH + gap + n * (rowH + gap) + gap + rowH + pad;
+        panel = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
+        title = new Rect(panel.x + pad, panel.y + pad, w - 2 * pad, titleH);
+        buttons = new Rect[n];
+        float y = title.yMax + gap;
+        for (int i = 0; i < n; i++)
+        {
+            buttons[i] = new Rect(panel.x + pad, y, w - 2 * pad, rowH);
+            y += rowH + gap;
+        }
+        back = new Rect(panel.x + pad, y + gap, w - 2 * pad, rowH);
+    }
+
+    string LevelLabel(int i) { return (i + 1) + ".  " + Levels.all[i].name + (i == current ? "   (playing)" : ""); }
+
+    GUIStyle Style(GUIStyle from, float size, TextAnchor anchor, FontStyle font = FontStyle.Normal)
+    {
+        var st = new GUIStyle(from);
+        st.fontSize = Mathf.RoundToInt(size * Scale());
+        st.alignment = anchor;
+        st.fontStyle = font;
+        st.wordWrap = true;
+        return st;
+    }
+
+    void OnGUI()
+    {
+        if (!ready) return;
+        bool input = !SquenchLink.IsPaused;
+        Color was = GUI.color;
+
+        if (!menuOpen)
+        {
+            if (GUI.Button(HudButton(), "Levels  [Tab]", Style(GUI.skin.button, 20, TextAnchor.MiddleCenter)) && input) SetMenu(true);
+            if (bannerLeft > 0)
+            {
+                Rect r = BannerRect();
+                GUI.color = new Color(0, 0, 0, 0.55f);
+                GUI.DrawTexture(r, Texture2D.whiteTexture);
+                GUI.color = was;
+                GUI.Label(new Rect(r.x, r.y + 4 * Scale(), r.width, r.height * 0.5f), bannerTitle, Style(GUI.skin.label, 24, TextAnchor.MiddleCenter, FontStyle.Bold));
+                GUI.Label(new Rect(r.x, r.y + r.height * 0.5f, r.width, r.height * 0.45f), banner, Style(GUI.skin.label, 18, TextAnchor.MiddleCenter));
+            }
+            return;
+        }
+
+        GUI.color = new Color(0, 0, 0, 0.5f);
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+        Rect panel, title, back; Rect[] buttons;
+        MenuLayout(out panel, out title, out buttons, out back);
+        GUI.color = new Color(0.12f, 0.14f, 0.2f, 0.95f);
+        GUI.DrawTexture(panel, Texture2D.whiteTexture);
+        GUI.color = was;
+        GUI.Label(title, "Pick a level", Style(GUI.skin.label, 30, TextAnchor.MiddleCenter, FontStyle.Bold));
+        GUIStyle bs = Style(GUI.skin.button, 22, TextAnchor.MiddleLeft);
+        bs.padding.left = Mathf.RoundToInt(18 * Scale());
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            if (GUI.Button(buttons[i], LevelLabel(i), bs) && input) Load(i);
+        }
+        if (GUI.Button(back, "Back to the game  [Tab]", Style(GUI.skin.button, 22, TextAnchor.MiddleCenter)) && input) SetMenu(false);
+    }
+
+    // ------------------------------------------------------------------ for Squench (what can be pointed at)
+
+    const string code = "Assets/Resources/Scripts/Levels/LevelManager.cs";
+
+    public List<Part> Parts()
+    {
+        var parts = new List<Part>();
+        if (!ready) return parts;
+        if (!menuOpen)
+        {
+            parts.Add(new Part { id = "levels-button", name = "Levels button", kind = "button", rect = HudButton(),
+                about = "{\"does\":\"opens the level picker (also Tab)\",\"code\":\"" + code + "\"}" });
+            if (bannerLeft > 0)
+                parts.Add(new Part { id = "level-banner", name = "Message: " + bannerTitle, kind = "text", rect = BannerRect(),
+                    about = "{\"title\":" + SquenchLink.Str(bannerTitle) + ",\"text\":" + SquenchLink.Str(banner) +
+                            ",\"secondsLeft\":" + bannerLeft.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) +
+                            ",\"code\":\"" + code + " (ShowBanner, level hints in Assets/Resources/Scripts/Levels/Levels.cs)\"}" });
+            return parts;
+        }
+        Rect panel, title, back; Rect[] buttons;
+        MenuLayout(out panel, out title, out buttons, out back);
+        parts.Add(new Part { id = "level-picker-title", name = "Title: Pick a level", kind = "text", rect = title,
+            about = "{\"code\":\"" + code + "\"}" });
+        for (int i = 0; i < buttons.Length; i++)
+            parts.Add(new Part { id = "level-" + (i + 1), name = "Level " + (i + 1) + ": " + Levels.all[i].name, kind = "level-button", rect = buttons[i],
+                about = "{\"level\":" + (i + 1) + ",\"playing\":" + (i == current ? "true" : "false") +
+                        ",\"pieces\":" + Levels.all[i].pieces.Length + ",\"hint\":" + SquenchLink.Str(Levels.all[i].hint) +
+                        ",\"code\":\"Assets/Resources/Scripts/Levels/Levels.cs\"}" });
+        parts.Add(new Part { id = "level-picker-back", name = "Back to the game button", kind = "button", rect = back,
+            about = "{\"does\":\"closes the picker (also Tab or Esc)\",\"code\":\"" + code + "\"}" });
+        parts.Add(new Part { id = "level-picker-panel", name = "Level picker panel", kind = "panel", rect = panel, isBackground = true,
+            about = "{\"code\":\"" + code + " (MenuLayout, OnGUI)\"}" });
+        parts.Add(new Part { id = "level-picker-dim", name = "Game, dimmed behind the level picker", kind = "background",
+            rect = new Rect(0, 0, Screen.width, Screen.height), isBackground = true,
+            about = "{\"what\":\"the game stands still while the picker is open\",\"code\":\"" + code + "\"}" });
+        return parts;
+    }
+}

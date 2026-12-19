@@ -42,6 +42,11 @@ public class SceneRenderer : MonoBehaviour
         singleton.entities.Add(entity);
     }
 
+    internal static void unregisterEntity(Entity entity)
+    {
+        singleton.entities.Remove(entity);
+    }
+
     public static void update3DMeshes()
     {
         //Debug.Log("updating q pos: " + player.position.q + " y pos: " + player.position.y);

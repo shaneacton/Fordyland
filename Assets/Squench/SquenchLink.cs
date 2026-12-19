@@ -25,6 +25,9 @@ public class SquenchLink : MonoBehaviour
     bool greeted;
 
     // Pause state
+    static SquenchLink instance;
+    /// <summary>Squench has stopped the game: its own input must do nothing (LevelManager reads this).</summary>
+    public static bool IsPaused { get { return instance != null && instance.paused; } }
     bool paused;
     float timeScaleBeforePause = 1f;
     bool audioPausedBeforePause;
@@ -53,7 +56,7 @@ public class SquenchLink : MonoBehaviour
         var go = new GameObject("Squench Link");
         go.hideFlags = HideFlags.HideInHierarchy;
         DontDestroyOnLoad(go);
-        go.AddComponent<SquenchLink>();
+        instance = go.AddComponent<SquenchLink>();
     }
 
     IEnumerator Start()
@@ -209,12 +212,21 @@ public class SquenchLink : MonoBehaviour
                     break;
                 }
                 case "screens":
-                    // Fordyland has no menus or other screens: it is play only.
-                    Send("{\"id\":" + id + ",\"ok\":true,\"screens\":[]}");
+                    // The level picker (LevelManager) is the only screen besides play.
+                    Send("{\"id\":" + id + ",\"ok\":true,\"screens\":[\"Level select\"]}");
                     break;
                 case "screen":
-                    Send("{\"id\":" + id + ",\"error\":" + Str("Fordyland has no screen called '" + (msg.ContainsKey("name") ? msg["name"] : "") + "': it has only play") + "}");
+                {
+                    string name = msg.ContainsKey("name") ? msg["name"] as string : null;
+                    if (name == "Level select" && LevelManager.singleton != null)
+                    {
+                        LevelManager.singleton.SetMenu(true);
+                        StartCoroutine(AnswerAfterDrawn(id));
+                    }
+                    else
+                        Send("{\"id\":" + id + ",\"error\":" + Str("Fordyland has no screen called '" + name + "': it has only play and 'Level select'") + "}");
                     break;
+                }
                 case "mode":
                     if ((msg.ContainsKey("mode") ? msg["mode"] as string : null) == "pc")
                         Send("{\"id\":" + id + ",\"ok\":true}");
@@ -230,6 +242,13 @@ public class SquenchLink : MonoBehaviour
         {
             Send("{\"id\":" + id + ",\"error\":" + Str(e.GetType().Name + ": " + e.Message) + "}");
         }
+    }
+
+    IEnumerator AnswerAfterDrawn(string id)
+    {
+        yield return new WaitForEndOfFrame();
+        yield return new WaitForEndOfFrame();
+        Send("{\"id\":" + id + ",\"ok\":true}");
     }
 
     // ------------------------------------------------------------------ pause
@@ -265,7 +284,8 @@ public class SquenchLink : MonoBehaviour
         foreach (var b in disabledForPause) if (b != null) b.enabled = true;
         disabledForPause.Clear();
         AudioListener.pause = audioPausedBeforePause;
-        Time.timeScale = timeScaleBeforePause;
+        // the level picker keeps the game standing still, also when it was opened during the pause
+        Time.timeScale = LevelManager.MenuOpen ? 0f : (timeScaleBeforePause == 0f ? 1f : timeScaleBeforePause);
     }
 
     // ------------------------------------------------------------------ picture
@@ -349,6 +369,7 @@ public static class SquenchThings
         public Camera camera;      // the view it is drawn in (null for the gap)
         public Collider[] colliders = new Collider[0];
         public bool isBackground;
+        public bool isHud;         // drawn over the views (LevelManager)
         public string about;       // JSON object
 
         public string ToJson()
@@ -369,6 +390,26 @@ public static class SquenchThings
         // Go by the 4D shape renderers rather than by Entity: an entity whose set-up stopped half way (an exception
         // while slicing its shape) still has its renderer and whatever mesh was made before it stopped.
         var entities = UnityEngine.Object.FindObjectsOfType<Shape4DRenderer>();
+
+        // The HUD and the level picker are drawn over everything, so they come first.
+        if (LevelManager.singleton != null)
+        {
+            float W = Screen.width, H = Screen.height;
+            foreach (var part in LevelManager.singleton.Parts())
+            {
+                Rect r = part.rect;
+                float x0 = Mathf.Clamp(r.xMin, 0, W), x1 = Mathf.Clamp(r.xMax, 0, W);
+                float y0 = Mathf.Clamp(r.yMin, 0, H), y1 = Mathf.Clamp(r.yMax, 0, H);
+                if (x1 <= x0 || y1 <= y0) continue;
+                result.Add(new Thing
+                {
+                    id = part.id, name = part.name, kind = part.kind, isHud = true, isBackground = part.isBackground,
+                    box = new Rect(x0 / W, y0 / H, (x1 - x0) / W, (y1 - y0) / H), about = part.about
+                });
+            }
+            // While the picker is open it covers the game, which stands dimmed behind it.
+            if (LevelManager.MenuOpen) return result;
+        }
 
         AddView(result, backgrounds, cam3, entities, false);
         AddView(result, backgrounds, cam2, entities, true);
@@ -477,6 +518,11 @@ public static class SquenchThings
     {
         var things = List();
         Vector2 p = new Vector2(x, y);
+        // The HUD and the level picker lie over the views.
+        foreach (var t in things)
+            if (t.isHud && !t.isBackground && t.box.Contains(p)) return t;
+        foreach (var t in things)
+            if (t.isHud && t.isBackground && t.box.Contains(p)) return t;
         // Which view is it in?
         Camera cam = null;
         foreach (var t in things)
@@ -510,6 +556,7 @@ public static class SquenchThings
         if (e is Player) return "player";
         var g = e.shapeGenerator;
         if (g is Path4) return "path";
+        if (g is LevelPiece) return ((LevelPiece)g).kind;
         if (g is HyperCube) return "hypercube";
         if (g is OneWayShrinkingHyperRectangle) return "shrinking-block";
         if (g is HyperRectangle) return "block";
@@ -520,6 +567,7 @@ public static class SquenchThings
     {
         var g = e.shapeGenerator;
         if (g is Path4) return "Path";
+        if (g is LevelPiece) return ((LevelPiece)g).displayName;
         if (g is HyperCube) return "4D cube";
         if (g is OneWayShrinkingHyperRectangle) return "Tapering 4D block";
         if (g is HyperRectangle) return "4D block";
@@ -531,6 +579,7 @@ public static class SquenchThings
         var g = e.shapeGenerator;
         string gen = g == null ? "" : "Assets/Resources/Scripts/Primatives/Generators/" + g.GetType().Name + ".cs, ";
         if (e is Player) return gen + "Assets/Resources/Scripts/Player/Player.cs, Assets/Resources/Scripts/Player/PlayerController.cs (movement, mouse look), Assets/Resources/Prefabs/Player Variant.prefab";
+        if (g is LevelPiece) return "Assets/Resources/Scripts/Levels/Levels.cs (level " + (LevelManager.singleton != null ? LevelManager.singleton.current + 1 : 0) + ", '" + e.gameObject.name + "'), built by Assets/Resources/Scripts/Levels/LevelManager.cs";
         return gen + "Assets/Resources/Scripts/Entities/Entity.cs, placed in Assets/Scenes/SampleScene.unity as '" + e.gameObject.name + "'";
     }
 
@@ -551,7 +600,7 @@ public static class SquenchThings
             sb.Append(",\"material\":" + MiniJson.Write(part.meshRenderer.sharedMaterial.name));
         var mf = part.meshFilter;
         if (mf != null && mf.sharedMesh != null) sb.Append(",\"sliceVertices\":" + mf.sharedMesh.vertexCount);
-        if (e is Player) sb.Append(",\"controls\":\"W/S forward/back, A/D left/right, Z/X along the 4th dimension, mouse to look\"");
+        if (e is Player) sb.Append(",\"controls\":\"W/S forward/back, A/D left/right, Space to jump, Z/X along the 4th dimension, mouse to look, Tab for the level picker\"");
         sb.Append(",\"code\":" + MiniJson.Write(CodeOf(e)));
         sb.Append("}");
         return sb.ToString();

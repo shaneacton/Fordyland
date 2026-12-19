@@ -55,48 +55,25 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
-     <Compile Include="Assets\Debug\DebugImage.cs" />
      <Compile Include="Assets\OutlineToolkit\Script\Demonstration_MeshProcessing.cs" />
      <Compile Include="Assets\OutlineToolkit\Script\Demonstration_NoclipController.cs" />
      <Compile Include="Assets\OutlineToolkit\Script\EdgeDetect.cs" />
      <Compile Include="Assets\OutlineToolkit\Script\MeshProcessor.cs" />
      <Compile Include="Assets\Resources\Scripts\Entities\Entity.cs" />
+     <Compile Include="Assets\Resources\Scripts\Levels\LevelManager.cs" />
+     <Compile Include="Assets\Resources\Scripts\Levels\LevelPiece.cs" />
+     <Compile Include="Assets\Resources\Scripts\Levels\Levels.cs" />
      <Compile Include="Assets\Resources\Scripts\Player\Player.cs" />
      <Compile Include="Assets\Resources\Scripts\Player\PlayerController.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Generators\Blob.cs" />
      <Compile Include="Assets\Resources\Scripts\Primatives\Generators\HyperCube.cs" />
      <Compile Include="Assets\Resources\Scripts\Primatives\Generators\HyperRectangle.cs" />
      <Compile Include="Assets\Resources\Scripts\Primatives\Generators\OneWayShrinkingHyperRectangle.cs" />
      <Compile Include="Assets\Resources\Scripts\Primatives\Generators\Path4.cs" />
      <Compile Include="Assets\Resources\Scripts\Primatives\Generators\Shape4DGenerator.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Lines\IndexLine.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Lines\Line2.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Lines\Line3.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Lines\Line4.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Lines\RealLine.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Shapes\Shape.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Shapes\Shape2D.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Shapes\Shape3D.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Shapes\Shape4D.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Triangles\IndexTriangle.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Triangles\Triangle3.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Triangles\Triangle4.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Vectors\MyVector2.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Vectors\MyVector3.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Vectors\Vector.cs" />
      <Compile Include="Assets\Resources\Scripts\Primatives\Vectors\Vector4.cs" />
-     <Compile Include="Assets\Resources\Scripts\Primatives\Vectors\VectorImpl.cs" />
      <Compile Include="Assets\Resources\Scripts\Renderer\SceneRenderer.cs" />
      <Compile Include="Assets\Resources\Scripts\Renderer\Shape3DRenderer.cs" />
      <Compile Include="Assets\Resources\Scripts\Renderer\Shape4DRenderer.cs" />
-     <Compile Include="Assets\Resources\Scripts\Utils\Face.cs" />
-     <Compile Include="Assets\Resources\Scripts\Utils\LinePoint.cs" />
-     <Compile Include="Assets\Resources\Scripts\Utils\ShapeOperator.cs" />
-     <Compile Include="Assets\Resources\Scripts\Utils\ShapeSimplifier.cs" />
-     <Compile Include="Assets\Resources\Scripts\Utils\Triangulator.cs" />
-     <Compile Include="Assets\Resources\Scripts\Utils\Visualiser.cs" />
-     <Compile Include="Assets\Resources\Scripts\Utils\Walk.cs" />
-     <Compile Include="Assets\Resources\Scripts\Utils\Walks.cs" />
      <Compile Include="Assets\Squench\SquenchLink.cs" />
      <None Include="Assets\OutlineToolkit\Shader\NamedStandard.shader" />
      <None Include="Assets\OutlineToolkit\Shader\StandardSurfaceOutlined.shader" />
@@ -687,6 +664,10 @@
     <ProjectReference Include="Assembly-CSharp-firstpass.csproj">
       <Project>{D2C01050-AE5F-28B0-CF70-7B8EE5C27847}</Project>
       <Name>Assembly-CSharp-firstpass</Name>
+    </ProjectReference>
+    <ProjectReference Include="Fordyland.Cells.csproj">
+      <Project>{37872F94-C6DC-40AA-ED1E-E5F6B2EB60D4}</Project>
+      <Name>Fordyland.Cells</Name>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

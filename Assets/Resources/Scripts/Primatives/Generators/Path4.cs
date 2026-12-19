@@ -6,7 +6,10 @@ public class Path4 : Shape4DGenerator
     const double height = 5, bottomRadius = 5, topRadius = 7.5;
     const int sides = 12;
 
-    public override Mesh4 getShape() { return Shapes4.SweptPlatform(start, end, height, bottomRadius, topRadius, sides); }
+    /// <summary>The same path, for levels that are built in code (Levels.cs).</summary>
+    public static Mesh4 Shape() { return Shapes4.SweptPlatform(start, end, height, bottomRadius, topRadius, sides); }
+
+    public override Mesh4 getShape() { return Shape(); }
 
     public override float getMass() { return 50; }
 }

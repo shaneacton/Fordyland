@@ -62,6 +62,23 @@ public class Entity : MonoBehaviour
         setPosition(position + movement);
     }
 
+    /// <summary>Puts the entity somewhere at once, standing still, forgetting any movement not yet applied.</summary>
+    public void teleport(Vector4 newPos)
+    {
+        pendingMovement = Vector4.zero;
+        setPosition(newPos, true);
+        foreach (Shape3DRenderer part in new[] { shape3, shape2 })
+        {
+            if (part == null || part.body == null) continue;
+            part.body.position = part.transform.position;
+            if (!part.body.isKinematic)
+            {
+                part.body.velocity = Vector3.zero;
+                part.body.angularVelocity = Vector3.zero;
+            }
+        }
+    }
+
     public void setPosition(Vector4 newPos, bool force = false) {
         position = newPos * 1;
         updateSubshapePhysicalPositions(force);

@@ -661,6 +661,10 @@
       <Project>{9967B9A9-963C-24F0-106F-DD69A107BD0B}</Project>
       <Name>Assembly-CSharp-Editor-firstpass</Name>
     </ProjectReference>
+    <ProjectReference Include="Fordyland.Cells.csproj">
+      <Project>{37872F94-C6DC-40AA-ED1E-E5F6B2EB60D4}</Project>
+      <Name>Fordyland.Cells</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 

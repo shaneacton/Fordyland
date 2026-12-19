@@ -35,6 +35,8 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (LevelManager.MenuOpen) return; // the level picker is open: the game stands still
+
         Vector4 keysMovement = Vector4.zero;
         if (Input.GetKey(KeyCode.Z))
         {
