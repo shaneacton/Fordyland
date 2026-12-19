@@ -64,8 +64,18 @@ public class SceneRenderer : MonoBehaviour
         }
     }
 
+    // Where the side view looks along q. It stays put while you move near the middle, so moving through the 4th
+    // dimension (Z/X) shows as your cube moving across the side view, and follows only when you near its edge.
+    static float? camera2Q;
+    const float camera2FreeShare = 0.6f; // of the half-width of the side view, at your distance
+
     public static void updateCameras() {
-        camera2.transform.position = new Vector3(player.getPosition().q, player.getPosition().y, 0) + camera2DOffset; ;
+        float playerQ = player.getPosition().q;
+        float halfWidth = -camera2DOffset.z * Mathf.Tan(camera2.fieldOfView * 0.5f * Mathf.Deg2Rad) * camera2.aspect;
+        float free = halfWidth * camera2FreeShare;
+        if (!camera2Q.HasValue || Mathf.Abs(playerQ - camera2Q.Value) > halfWidth * 2) camera2Q = playerQ; // start or teleport
+        else camera2Q = Mathf.Clamp(camera2Q.Value, playerQ - free, playerQ + free);
+        camera2.transform.position = new Vector3(camera2Q.Value, player.getPosition().y, 0) + camera2DOffset;
         //Debug.Log("setting cam3 pos to: " + player.playerController.cameraAnchor.transform.position);
         camera3.transform.position = player.playerController.cameraAnchor.transform.position;
         camera3.transform.rotation = player.playerController.cameraAnchor.transform.rotation;
