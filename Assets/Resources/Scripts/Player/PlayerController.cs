@@ -63,6 +63,7 @@ public class PlayerController : MonoBehaviour
     float landingDip;          // the camera dips a little on a hard landing
     float fallSpeedLastStep;
     Vector4 lastPosition;
+    Vector3 lastCarry;         // how fast the piece under you was carrying you last step
 
     static PhysicMaterial slippery;
 
@@ -198,7 +199,9 @@ public class PlayerController : MonoBehaviour
         if (p2.y != y || p2.z != 0) b2.position = new Vector3(p2.x, y, 0);
 
         bool wasGrounded = grounded;
-        grounded = vy <= 0.01f && (OnGround(player.shape3) || OnGround(player.shape2));
+        Collider under3, under2;
+        bool on3 = OnGround(player.shape3, out under3), on2 = OnGround(player.shape2, out under2);
+        grounded = vy <= 0.01f && (on3 || on2);
         if (grounded)
         {
             lastGroundedAt = Time.time;
@@ -224,11 +227,27 @@ public class PlayerController : MonoBehaviour
         else if (vy < 0) vy = 0;
         fallSpeedLastStep = -vy;
 
-        // x and z, relative to where the camera looks
+        // q, across the side view
+        float vq = b2.velocity.x;
+        float wishQ = qInput * qSpeed;
+        vq = Mathf.MoveTowards(vq, wishQ, Rate(new Vector3(vq, 0, 0), new Vector3(wishQ, 0, 0), dt));
+        b2.velocity = new Vector3(vq, vy, 0);
+
+        // standing on a piece that drifts with q (the shuttle): moving in q moves it in 3D, and it takes you along
+        Vector3 carry = Vector3.zero;
+        if (grounded && on3)
+        {
+            Vector3 drift = LevelManager.DriftOf(under3) * vq;
+            carry = new Vector3(drift.x, 0, drift.z);
+        }
+
+        // x and z, relative to where the camera looks (and to the piece under you, if it is carrying you)
         Quaternion facing = Quaternion.Euler(0, yaw, 0);
         Vector3 wish = facing * new Vector3(moveInput.x, 0, moveInput.y) * moveSpeed;
-        Vector3 flat = new Vector3(b3.velocity.x, 0, b3.velocity.z);
+        Vector3 flat = new Vector3(b3.velocity.x, 0, b3.velocity.z) - lastCarry;
         flat = Vector3.MoveTowards(flat, wish, Rate(flat, wish, dt));
+        lastCarry = carry;
+        flat += carry;
         b3.velocity = new Vector3(flat.x, vy, flat.z);
 
         // the cube turns to face where it is going
@@ -237,12 +256,6 @@ public class PlayerController : MonoBehaviour
             Quaternion to = Quaternion.LookRotation(wish.normalized, Vector3.up);
             b3.MoveRotation(Quaternion.RotateTowards(b3.rotation, to, turnSpeed * dt));
         }
-
-        // q, across the side view
-        float vq = b2.velocity.x;
-        float wishQ = qInput * qSpeed;
-        vq = Mathf.MoveTowards(vq, wishQ, Rate(new Vector3(vq, 0, 0), new Vector3(wishQ, 0, 0), dt));
-        b2.velocity = new Vector3(vq, vy, 0);
     }
 
     // how much the velocity may change this step: quick to speed up, quicker to stop, less in the air
@@ -254,8 +267,9 @@ public class PlayerController : MonoBehaviour
     }
 
     // something to stand on just under this body, in its own view
-    bool OnGround(Shape3DRenderer part)
+    bool OnGround(Shape3DRenderer part, out Collider under)
     {
+        under = null;
         Collider own = part.meshCollider;
         if (own == null || !own.enabled || !part.gameObject.activeInHierarchy) return false;
         Bounds bounds = own.bounds;
@@ -266,7 +280,7 @@ public class PlayerController : MonoBehaviour
         {
             if (hit.collider == own) continue;
             if (hit.distance == 0 && hit.point == Vector3.zero) continue; // started inside it: not something under us
-            if (hit.normal.y > 0.55f) return true;
+            if (hit.normal.y > 0.55f) { under = hit.collider; return true; }
         }
         return false;
     }

@@ -8,6 +8,8 @@ public static class Levels
         public string name, kind;
         public Func<Mesh4> shape;
         public Vector4 position = Vector4.zero;
+        // how far the piece moves in x, y, z for each step in q: a player standing on it is carried along
+        public UnityEngine.Vector3 drift = UnityEngine.Vector3.zero;
     }
 
     public class Level
@@ -72,12 +74,14 @@ public static class Levels
     }
 
     // A round island that drifts from one place to another as q goes from 'from.q' to 'to.q'.
-    static Piece Island(string name, Vec4 from, Vec4 to)
+    static Piece Island(string name, Vec4 from, Vec4 to, string kind = "island")
     {
+        double dq = to.q - from.q;
         return new Piece
         {
-            name = name, kind = "island",
-            shape = () => Shapes4.SweptPlatform(from, to, stoneHeight, stoneBottom, stoneTop, sides)
+            name = name, kind = kind,
+            shape = () => Shapes4.SweptPlatform(from, to, stoneHeight, stoneBottom, stoneTop, sides),
+            drift = new UnityEngine.Vector3((float)((to.x - from.x) / dq), (float)((to.y - from.y) / dq), (float)((to.z - from.z) / dq))
         };
     }
 
@@ -85,12 +89,31 @@ public static class Levels
     {
         new Level
         {
-            name = "The sliding path",
-            hint = "Reach the pink finish! W A S D move, Space jumps, Z / X slide through the 4th dimension",
-            start = new Vector4(0, 15, 0, 0),
-            pieces = new[] { new Piece { name = "Path", kind = "path", shape = Path4.Shape } },
-            // the far end of the path, where it has slid to by q 10 (Path4: from (0, 0, 0, -5) to (25, 0, 5, 10), 5 high)
-            finish = new Finish { from = new Vec4(20, 5, 4, 7), to = new Vec4(25, 5, 5, 10), radius = 3 }
+            name = "The shuttle",
+            hint = "Reach the pink finish! W A S D move, Space jumps, Z / X move the shuttle",
+            start = new Vector4(0, 8, 0, 0),
+            pieces = new[]
+            {
+                // laid out straight ahead (z), where the camera looks at the start
+                Stone("Starting island", 0, 0, -12, 12),
+                // at q -10 it touches the starting island, at q 10 the far one
+                Island("Shuttle", new Vec4(0, 0, 7, -10), new Vec4(0, 0, 27, 10), "shuttle"),
+                Stone("Far island", 0, 34, -12, 12),
+            },
+            finish = StoneFinish(0, 34, -12, 12)
+        },
+        new Level
+        {
+            name = "Drifting islands",
+            hint = "Islands drift as you move through the 4th dimension: ride them across",
+            start = new Vector4(6, 8, 0, 0),
+            pieces = new[]
+            {
+                Island("First island", new Vec4(0, 0, 0, -6), new Vec4(12, 0, 0, 6)),
+                Island("Second island", new Vec4(24, 0, 0, -6), new Vec4(20, 0, 0, 6)),
+                Stone("Far shore", 30, 0, -6, 6),
+            },
+            finish = StoneFinish(30, 0, -6, 6)
         },
         new Level
         {
@@ -108,16 +131,13 @@ public static class Levels
         },
         new Level
         {
-            name = "Drifting islands",
-            hint = "Islands drift as you move through the 4th dimension: ride them across",
-            start = new Vector4(6, 8, 0, 0),
-            pieces = new[]
-            {
-                Island("First island", new Vec4(0, 0, 0, -6), new Vec4(12, 0, 0, 6)),
-                Island("Second island", new Vec4(24, 0, 0, -6), new Vec4(20, 0, 0, 6)),
-                Stone("Far shore", 30, 0, -6, 6),
-            },
-            finish = StoneFinish(30, 0, -6, 6)
+            name = "The sliding path",
+            hint = "The path slides as you move through the 4th dimension: Z / X to follow it to the pink finish",
+            start = new Vector4(0, 15, 0, 0),
+            pieces = new[] { new Piece { name = "Path", kind = "path", shape = Path4.Shape } },
+            // the far end of the path, where it has slid to by q 10 (Path4: from (0, 0, 0, -5) to (25, 0, 5, 10), 5 high);
+            // LevelManager gives it the scene Path's offset, as the path itself
+            finish = new Finish { from = new Vec4(20, 5, 4, 7), to = new Vec4(25, 5, 5, 10), radius = 3 }
         },
     };
 }

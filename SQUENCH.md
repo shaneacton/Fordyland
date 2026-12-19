@@ -39,9 +39,14 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 ## Levels
 
 `Assets/Resources/Scripts/Levels/`: `Levels.cs` lists every level (name, hint, start, `fallLimit`, pieces built from
-`Shapes4` in world coordinates). `LevelManager` creates itself after the scene loads. Level 1 is the `Path` placed in
-`SampleScene`; picking a level destroys the current pieces (and unregisters them from `SceneRenderer`) and spawns
-the new ones as `Entity` + `LevelPiece`, copying material and physics settings from the scene's path. When you fall
+`Shapes4` in world coordinates). The order: 1 The shuttle (two fixed islands, a shuttle between them that moves in z
+as you move in q), 2 Drifting islands, 3 Stepping stones, 4 The sliding path. `LevelManager` creates itself after the
+scene loads and loads level 1 at once: the `Path` placed in `SampleScene` is only where material, physics settings
+and the path level's offset (for its pieces and its finish) come from. Loading a level destroys the current pieces
+(and unregisters them from `SceneRenderer`) and spawns the new ones as `Entity` + `LevelPiece`. A piece with a
+`drift` (x, y, z per unit of q, set by `Levels.Island`) carries you: while you stand on it in the 3D slice,
+`PlayerController.FixedUpdate` adds `LevelManager.DriftOf(collider)` times your q speed to your x/z velocity (your
+own movement is relative to it), so you ride it instead of it sliding out from under you. When you fall
 below `fallLimit` you are put back at the level's start (`Entity.teleport`). Each level has a `Finish`: a thin pink
 pad (kind `finish`, `LevelPiece.solid = false`, so `Entity` turns its colliders off) on its last platform, swept
 along q like the platform under it. Being over it (`Finish.Reached`, plain 4D position, no physics) shows "Level N

@@ -5,7 +5,9 @@ using UnityEngine;
 /// <summary>
 /// Runs the levels: builds the one picked, puts the player back at its start after a fall, and draws the level
 /// picker (Tab, or the Levels button at the top left). The game stands still while the picker is open.
-/// The first level is the one placed in SampleScene; the others are built from Levels.cs.
+/// Every level is built from Levels.cs; the Path placed in SampleScene only lends its material, physics settings and
+/// place to the levels' pieces, and is replaced by level 1 at the start. A player standing on a piece that drifts
+/// with q is carried along with it when they move in q (DriftOf, used by PlayerController).
 /// </summary>
 public class LevelManager : MonoBehaviour
 {
@@ -59,15 +61,36 @@ public class LevelManager : MonoBehaviour
                 material = e.material;
                 piecesKinematic = e.isKinematic;
                 piecesUseGravity = e.useGravity;
-                if (e.shapeGenerator is Path4) Levels.all[0].pieces[0].position = e.shapeGenerator.getPosition();
             }
+            if (e.shapeGenerator is Path4)
+                foreach (Levels.Level level in Levels.all)
+                    foreach (Levels.Piece piece in level.pieces)
+                        if (piece.kind == "path")
+                        {
+                            piece.position = e.shapeGenerator.getPosition();
+                            if (level.finish != null) level.finish.position = piece.position;
+                        }
         }
         if (material == null) material = Player().material;
-        Levels.all[0].finish.position = Levels.all[0].pieces[0].position;
-        current = 0;
-        SpawnFinish(Levels.all[0]);
-        ShowBanner(0);
+        // the scene's own path is only a template now: level 1 is built from Levels.cs like the others
+        Load(0);
         ready = true;
+    }
+
+    // ------------------------------------------------------------------ riding pieces that drift with q
+
+    readonly Dictionary<Entity, Vector3> drifting = new Dictionary<Entity, Vector3>();
+
+    /// <summary>
+    /// How far the piece with this 3D-view collider moves in x, y, z per unit of q (zero for one that stays put).
+    /// PlayerController adds drift times the player's q speed to their 3D velocity while they stand on it.
+    /// </summary>
+    public static Vector3 DriftOf(Collider c)
+    {
+        if (singleton == null || c == null) return Vector3.zero;
+        foreach (KeyValuePair<Entity, Vector3> kv in singleton.drifting)
+            if (kv.Key != null && kv.Key.shape3 != null && kv.Key.shape3.meshCollider == c) return kv.Value;
+        return Vector3.zero;
     }
 
     static Player Player() { return SceneRenderer.singleton != null ? SceneRenderer.singleton.cameraEntity : null; }
@@ -132,9 +155,14 @@ public class LevelManager : MonoBehaviour
             Destroy(e.gameObject);
         }
         pieces.Clear();
+        drifting.Clear();
 
         Levels.Level level = Levels.all[index];
-        foreach (Levels.Piece piece in level.pieces) Spawn(piece, material, true);
+        foreach (Levels.Piece piece in level.pieces)
+        {
+            Entity e = Spawn(piece, material, true);
+            if (piece.drift != Vector3.zero) drifting[e] = piece.drift;
+        }
         SpawnFinish(level);
         finished = reachedFinish = false;
         current = index;
@@ -143,7 +171,7 @@ public class LevelManager : MonoBehaviour
         SetMenu(false);
     }
 
-    void Spawn(Levels.Piece piece, Material mat, bool solid)
+    Entity Spawn(Levels.Piece piece, Material mat, bool solid)
     {
         var go = new GameObject(piece.name);
         var gen = go.AddComponent<LevelPiece>();
@@ -159,6 +187,7 @@ public class LevelManager : MonoBehaviour
         e.useGravity = false;
         if (solid) { e.isKinematic = piecesKinematic; e.useGravity = piecesUseGravity; }
         pieces.Add(e);
+        return e;
     }
 
     // the finish pad: bright pink in both views, so it stands out from the platforms
