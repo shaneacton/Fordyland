@@ -4,8 +4,7 @@ using Color = UnityEngine.Color;
 
 /// <summary>
 /// Level 1's dusk look: floating grassy islands under a sunset sky. Dress() gives the level's own islands their
-/// look (LevelManager.LookMaterial) and adds the 4D dressing around them: grass carpets whose blades show in the side
-/// view, rocky roots hanging under each island, glowing crystals that grow and sink as you move through q, a tree,
+/// look (LevelManager.LookMaterial) and adds the 4D dressing around them: flat grass carpets with a ragged edge, rocky roots hanging under each island, glowing crystals that grow and sink as you move through q, a tree,
 /// glowing flowers, a lantern riding the shuttle, and, out in the sky, shards that bloom in and out along q, small
 /// islands that rise and sink as you move, and a moon that waxes and wanes. None of it is solid, and all of it stays
 /// inside the level's q range (-10..10), so the end of the 4th dimension (LevelManager.QRange) stays where it was.
@@ -34,20 +33,6 @@ public static class Dusk
         return Decor4.Along(Q0, Q1, n, t => new Vec4(0, 0, dz * t, 0));
     }
 
-    // a carpet's stations: its height goes up and down every half unit of q, so the side view shows grass blades
-    static Decor4.Station[] Blades(int seed, double dz = 0)
-    {
-        var rnd = new Random(seed);
-        var st = new List<Decor4.Station>();
-        for (double q = Q0; q <= Q1 + 1e-9; q += 0.5)
-        {
-            bool tip = st.Count % 2 == 1;
-            double t = (q - Q0) / (Q1 - Q0);
-            st.Add(new Decor4.Station { q = q, scale = 1, height = tip ? 0.75 + 0.25 * rnd.NextDouble() : 0.25 + 0.1 * rnd.NextDouble(), dz = dz * t });
-        }
-        return st.ToArray();
-    }
-
     // an underside's stations: deeper at some q than others
     static Decor4.Station[] Roots(int seed, double dz = 0)
     {
@@ -65,7 +50,7 @@ public static class Dusk
     static IEnumerable<Levels.Piece> Ground(string name, double x, double z, string look, Color color, int seed, double dz = 0)
     {
         yield return Decor(name + " (grass)", "grass", look, color,
-            () => Decor4.Carpet(new Vec4(x, Top - 0.1, z, 0), Radius + 0.06, 0.4, Blades(seed, dz), seed));
+            () => Decor4.Carpet(new Vec4(x, Top - 0.1, z, 0), Radius + 0.06, 0.14, Still(2, dz), seed));
         yield return Decor(name + " (rocky root)", "root", look, color,
             () => Decor4.Underside(new Vec4(x, 0, z, 0), 3.0, 5.5, Roots(seed + 1, dz), seed + 2));
     }

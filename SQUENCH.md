@@ -92,8 +92,8 @@ triangles (`SquenchThings.RayHitsMesh`). New decoration shapes go in `SlicerTest
 ### Level 1's dusk look (`Levels/Dusk.cs`)
 
 Level 1 is styled as floating islands at sunset; the other levels keep the plain look. `Dusk.Dress` gives the
-level's islands a `Levels.Piece.look` and adds non-solid 4D dressing: a grass carpet on each island whose height goes
-up and down along q (the side view shows it as a row of grass blades), a lumpy rocky root under each (deeper at some q
+level's islands a `Levels.Piece.look` and adds non-solid 4D dressing: a thin, flat grass carpet with a ragged edge on
+each island (the same height at every q: the owner wants the side view's floor flat), a lumpy rocky root under each (deeper at some q
 than others), crystals that grow and sink with q (`Decor4.Round`, or `Decor4.Grow` to peak at the level's end),
 a tree, glowing flowers, a lantern riding the shuttle, and out in the sky shards that bloom in and out along q, small
 sky islands that rise or sink as you move in q (`Decor4.Along` with `dy`), and a moon that waxes and wanes. **Keep all
