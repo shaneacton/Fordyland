@@ -18,6 +18,12 @@ public class LevelManager : MonoBehaviour
     readonly List<Entity> pieces = new List<Entity>();
     Material material;
     bool piecesKinematic = true, piecesUseGravity;
+    Material finishMaterial;
+
+    // after the finish line is reached: how long until the next level (or the picker, after the last one)
+    bool finished, reachedFinish; // reachedFinish: this level's finish counts once, until a level is loaded
+    float finishedLeft;
+    const float finishPause = 3f;
 
     // the line at the top of the 3D view, and how long it stays (game time, so it waits while paused)
     string banner;
@@ -57,7 +63,9 @@ public class LevelManager : MonoBehaviour
             }
         }
         if (material == null) material = Player().material;
+        Levels.all[0].finish.position = Levels.all[0].pieces[0].position;
         current = 0;
+        SpawnFinish(Levels.all[0]);
         ShowBanner(0);
         ready = true;
     }
@@ -74,7 +82,30 @@ public class LevelManager : MonoBehaviour
 
         if (bannerLeft > 0) bannerLeft -= Time.deltaTime;
 
+        if (finished)
+        {
+            finishedLeft -= Time.deltaTime;
+            if (finishedLeft <= 0)
+            {
+                finished = false;
+                if (current + 1 < Levels.all.Length) Load(current + 1);
+                else SetMenu(true);
+            }
+            return;
+        }
+
         Player p = Player();
+        Levels.Finish finish = Levels.all[current].finish;
+        if (p != null && finish != null && !reachedFinish && finish.Reached(p.getPosition()))
+        {
+            finished = reachedFinish = true;
+            finishedLeft = finishPause;
+            bool last = current + 1 >= Levels.all.Length;
+            bannerTitle = last ? "You finished every level!" : "Level " + (current + 1) + " complete!";
+            banner = last ? "Pick any level to play it again" : "Next up: " + Levels.all[current + 1].name;
+            bannerLeft = finishPause;
+            return;
+        }
         if (p != null && p.getPosition().y < Levels.all[current].fallLimit)
         {
             p.teleport(Levels.all[current].start);
@@ -103,25 +134,40 @@ public class LevelManager : MonoBehaviour
         pieces.Clear();
 
         Levels.Level level = Levels.all[index];
-        foreach (Levels.Piece piece in level.pieces)
-        {
-            var go = new GameObject(piece.name);
-            var gen = go.AddComponent<LevelPiece>();
-            gen.displayName = piece.name;
-            gen.kind = piece.kind;
-            gen.shape = piece.shape();
-            gen.x = piece.position.x; gen.y = piece.position.y; gen.z = piece.position.z; gen.q = piece.position.q;
-            var e = go.AddComponent<Entity>();
-            e.shapeGenerator = gen;
-            e.material = material;
-            e.isKinematic = piecesKinematic;
-            e.useGravity = piecesUseGravity;
-            pieces.Add(e);
-        }
+        foreach (Levels.Piece piece in level.pieces) Spawn(piece, material, true);
+        SpawnFinish(level);
+        finished = reachedFinish = false;
         current = index;
         Player().teleport(level.start);
         ShowBanner(index);
         SetMenu(false);
+    }
+
+    void Spawn(Levels.Piece piece, Material mat, bool solid)
+    {
+        var go = new GameObject(piece.name);
+        var gen = go.AddComponent<LevelPiece>();
+        gen.displayName = piece.name;
+        gen.kind = piece.kind;
+        gen.solid = solid;
+        gen.shape = piece.shape();
+        gen.x = piece.position.x; gen.y = piece.position.y; gen.z = piece.position.z; gen.q = piece.position.q;
+        var e = go.AddComponent<Entity>();
+        e.shapeGenerator = gen;
+        e.material = mat;
+        e.isKinematic = true;
+        e.useGravity = false;
+        if (solid) { e.isKinematic = piecesKinematic; e.useGravity = piecesUseGravity; }
+        pieces.Add(e);
+    }
+
+    // the finish pad: bright pink in both views, so it stands out from the platforms
+    // (Materials/finish is Unlit/Color: the scene has no lights, so a lit material would come out black)
+    void SpawnFinish(Levels.Level level)
+    {
+        if (level.finish == null) return;
+        if (finishMaterial == null) finishMaterial = Resources.Load<Material>("Materials/finish") ?? material;
+        Spawn(level.finish.Piece(), finishMaterial, false);
     }
 
     void ShowBanner(int index)

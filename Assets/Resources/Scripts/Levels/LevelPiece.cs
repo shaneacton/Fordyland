@@ -4,6 +4,7 @@ public class LevelPiece : Shape4DGenerator
     public string displayName = "Platform";
     public string kind = "platform";
     [System.NonSerialized] public Mesh4 shape;
+    public bool solid = true; // false: drawn, but nothing collides with it (the finish line)
 
     public override Mesh4 getShape() { return shape; }
 

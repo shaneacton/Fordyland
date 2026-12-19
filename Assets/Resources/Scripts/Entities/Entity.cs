@@ -116,8 +116,10 @@ public class Entity : MonoBehaviour
 
     private void configurePhysics()
     {
-        shape3.meshCollider.enabled = true;
-        shape2.meshCollider.enabled = true;
+        LevelPiece piece = shapeGenerator as LevelPiece;
+        bool solid = piece == null || piece.solid;
+        shape3.meshCollider.enabled = solid;
+        shape2.meshCollider.enabled = solid;
 
         shape2.body.isKinematic = isKinematic;
         shape3.body.isKinematic = isKinematic;

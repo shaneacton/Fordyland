@@ -28,8 +28,12 @@ mouse looks around. Tab (or the Levels button) opens the level picker. PC only, 
 `Shapes4` in world coordinates). `LevelManager` creates itself after the scene loads. Level 1 is the `Path` placed in
 `SampleScene`; picking a level destroys the current pieces (and unregisters them from `SceneRenderer`) and spawns
 the new ones as `Entity` + `LevelPiece`, copying material and physics settings from the scene's path. When you fall
-below `fallLimit` you are put back at the level's start (`Entity.teleport`). It draws with IMGUI: the Levels button,
-a banner (level name and hint for 7 s, "Fell off!" after a respawn) and the picker. While the picker is open,
+below `fallLimit` you are put back at the level's start (`Entity.teleport`). Each level has a `Finish`: a thin pink
+pad (kind `finish`, `LevelPiece.solid = false`, so `Entity` turns its colliders off) on its last platform, swept
+along q like the platform under it. Being over it (`Finish.Reached`, plain 4D position, no physics) shows "Level N
+complete!" for 3 s, then loads the next level; after the last one it opens the picker. It counts once per load.
+It draws with IMGUI: the Levels button,
+a banner (level name and hint for 7 s, "Fell off!" after a respawn, the finish message) and the picker. While the picker is open,
 `Time.timeScale` is 0 and `PlayerController.Update` does nothing. Its input is ignored while Squench pauses
 (`SquenchLink.IsPaused`). Every part it draws comes from `LevelManager.Parts()`, which the link lists as things.
 

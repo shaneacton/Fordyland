@@ -17,6 +17,45 @@ public static class Levels
         public Vector4 start;          // where the player appears, and comes back to after a fall
         public float fallLimit = -10;  // below this height the player is put back at the start
         public Piece[] pieces;
+        public Finish finish;          // reaching it ends the level
+    }
+
+    /// <summary>
+    /// The finish line: a thin round pad lying on a platform's top, from 'from' to 'to' (its bottom centre, which
+    /// must differ in q, so a pad on a sliding platform slides with it). It is not solid; the player reaches it by
+    /// standing over it within that q range. 'position' is added, as for pieces.
+    /// </summary>
+    public class Finish
+    {
+        public Vec4 from, to;
+        public double radius = 2.5;
+        public Vector4 position = Vector4.zero;
+        public const double thickness = 0.15;
+        public const float reachHeight = 3; // how far above the pad the player still counts as on it
+
+        public Piece Piece()
+        {
+            Vec4 a = from, b = to; double r = radius;
+            return new Piece { name = "Finish line", kind = "finish", position = position,
+                shape = () => Shapes4.SweptPlatform(a, b, thickness, r, r, sides) };
+        }
+
+        public bool Reached(Vector4 p)
+        {
+            double x = p.x - position.x, y = p.y - position.y, z = p.z - position.z, q = p.q - position.q;
+            double lo = Math.Min(from.q, to.q), hi = Math.Max(from.q, to.q);
+            if (q < lo || q > hi) return false;
+            double t = (q - from.q) / (to.q - from.q);
+            double cx = from.x + (to.x - from.x) * t, cy = from.y + (to.y - from.y) * t, cz = from.z + (to.z - from.z) * t;
+            double dx = x - cx, dz = z - cz;
+            return dx * dx + dz * dz <= radius * radius && y >= cy && y <= cy + thickness + reachHeight;
+        }
+    }
+
+    // a finish pad on top of a stone at (x, z), for its whole q range
+    static Finish StoneFinish(double x, double z, double fromQ, double toQ)
+    {
+        return new Finish { from = new Vec4(x, stoneHeight, z, fromQ), to = new Vec4(x, stoneHeight, z, toQ) };
     }
 
     const double stoneHeight = 4, stoneBottom = 3, stoneTop = 3.5;
@@ -47,9 +86,11 @@ public static class Levels
         new Level
         {
             name = "The sliding path",
-            hint = "W A S D to move, Space to jump, Z / X to slide through the 4th dimension",
+            hint = "Reach the pink finish! W A S D move, Space jumps, Z / X slide through the 4th dimension",
             start = new Vector4(0, 15, 0, 0),
-            pieces = new[] { new Piece { name = "Path", kind = "path", shape = Path4.Shape } }
+            pieces = new[] { new Piece { name = "Path", kind = "path", shape = Path4.Shape } },
+            // the far end of the path, where it has slid to by q 10 (Path4: from (0, 0, 0, -5) to (25, 0, 5, 10), 5 high)
+            finish = new Finish { from = new Vec4(20, 5, 4, 7), to = new Vec4(25, 5, 5, 10), radius = 3 }
         },
         new Level
         {
@@ -62,7 +103,8 @@ public static class Levels
                 Stone("Second stone", 9, 0, -4, 12),
                 Stone("Hidden stone", 18, 0, 6, 12),
                 Stone("Last stone", 27, 0, -4, 4),
-            }
+            },
+            finish = StoneFinish(27, 0, -4, 4)
         },
         new Level
         {
@@ -74,7 +116,8 @@ public static class Levels
                 Island("First island", new Vec4(0, 0, 0, -6), new Vec4(12, 0, 0, 6)),
                 Island("Second island", new Vec4(24, 0, 0, -6), new Vec4(20, 0, 0, 6)),
                 Stone("Far shore", 30, 0, -6, 6),
-            }
+            },
+            finish = StoneFinish(30, 0, -6, 6)
         },
     };
 }
