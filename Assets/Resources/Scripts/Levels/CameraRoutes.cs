@@ -30,25 +30,6 @@ public static class CameraRoutes
 
     static readonly Dictionary<string, Point[]> designed = new Dictionary<string, Point[]>
     {
-        // Slide through the 4th dimension while walking: the path drifts from x 0 to 25 as q goes from -5 to 10.
-        // The camera looks along the path's drift and pulls back a little near the far end, where the finish shows.
-        { "The sliding path", new[]
-        {
-            new Point(0, 0, 0, 26, 4.8f),
-            new Point(12, 2, 3, 26, 5f),
-            new Point(25, 5, 10, 30, 5.6f),
-        } },
-        // Hop along the stones; on the second one, slide until the hidden stone shows, cross it, then slide back
-        // for the last. Waiting on the second stone the camera rises to show the gap the hidden stone fills.
-        { "Stepping stones", new[]
-        {
-            new Point(0, 0, 0),
-            new Point(9, 0, 0, 30, 5.2f),
-            new Point(9, 0, 8, 34, 6f),
-            new Point(18, 0, 8, 30, 5.2f),
-            new Point(18, 0, 3, 30, 5.2f),
-            new Point(27, 0, 3),
-        } },
         // Ride the first island forward (q up), step across, ride the second one forward (q down), step ashore.
         { "Drifting islands", new[]
         {

@@ -115,29 +115,5 @@ public static class Levels
             },
             finish = StoneFinish(30, 0, -6, 6)
         },
-        new Level
-        {
-            name = "Stepping stones",
-            hint = "A stone missing? Press Z or X to find it in the 4th dimension",
-            start = new Vector4(0, 8, 0, 0),
-            pieces = new[]
-            {
-                Stone("First stone", 0, 0, -4, 4),
-                Stone("Second stone", 9, 0, -4, 12),
-                Stone("Hidden stone", 18, 0, 6, 12),
-                Stone("Last stone", 27, 0, -4, 4),
-            },
-            finish = StoneFinish(27, 0, -4, 4)
-        },
-        new Level
-        {
-            name = "The sliding path",
-            hint = "The path slides as you move through the 4th dimension: Z / X to follow it to the pink finish",
-            start = new Vector4(0, 15, 0, 0),
-            pieces = new[] { new Piece { name = "Path", kind = "path", shape = Path4.Shape } },
-            // the far end of the path, where it has slid to by q 10 (Path4: from (0, 0, 0, -5) to (25, 0, 5, 10), 5 high);
-            // LevelManager gives it the scene Path's offset, as the path itself
-            finish = new Finish { from = new Vec4(20, 5, 4, 7), to = new Vec4(25, 5, 5, 10), radius = 3 }
-        },
     };
 }
