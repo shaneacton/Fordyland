@@ -12,7 +12,7 @@ public class SceneRenderer : MonoBehaviour
     HashSet<Entity> entities;
 
     public Camera camera2D;
-    public static Vector3 camera2DOffset = new Vector3(0,0,-20);
+    public static Vector3 camera2DOffset = new Vector3(0,0,-9); // close enough that the cube reads in the side view
     public Camera camera3D;
 
     public static Camera camera2 { get => singleton.camera2D; }
@@ -69,13 +69,23 @@ public class SceneRenderer : MonoBehaviour
     static float? camera2Q;
     const float camera2FreeShare = 0.6f; // of the half-width of the side view, at your distance
 
-    public static void updateCameras() {
+    // Its height follows softly, so a jump moves the cube up the view instead of the whole world down.
+    static float camera2Y, camera2YVelocity;
+    const float camera2YFollowTime = 0.18f;
+
+    public static void updateCameras(bool snap = false) {
         float playerQ = player.getPosition().q;
+        float playerY = player.getPosition().y;
         float halfWidth = -camera2DOffset.z * Mathf.Tan(camera2.fieldOfView * 0.5f * Mathf.Deg2Rad) * camera2.aspect;
         float free = halfWidth * camera2FreeShare;
-        if (!camera2Q.HasValue || Mathf.Abs(playerQ - camera2Q.Value) > halfWidth * 2) camera2Q = playerQ; // start or teleport
-        else camera2Q = Mathf.Clamp(camera2Q.Value, playerQ - free, playerQ + free);
-        camera2.transform.position = new Vector3(camera2Q.Value, player.getPosition().y, 0) + camera2DOffset;
+        bool jump = snap || !camera2Q.HasValue || Mathf.Abs(playerQ - camera2Q.Value) > halfWidth * 2; // start or teleport
+        if (jump) { camera2Q = playerQ; camera2Y = playerY; camera2YVelocity = 0; }
+        else
+        {
+            camera2Q = Mathf.Clamp(camera2Q.Value, playerQ - free, playerQ + free);
+            camera2Y = Mathf.SmoothDamp(camera2Y, playerY, ref camera2YVelocity, camera2YFollowTime, Mathf.Infinity, Time.deltaTime);
+        }
+        camera2.transform.position = new Vector3(camera2Q.Value, camera2Y, 0) + camera2DOffset;
         //Debug.Log("setting cam3 pos to: " + player.playerController.cameraAnchor.transform.position);
         camera3.transform.position = player.playerController.cameraAnchor.transform.position;
         camera3.transform.rotation = player.playerController.cameraAnchor.transform.rotation;

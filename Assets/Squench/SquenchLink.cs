@@ -395,7 +395,9 @@ public static class SquenchThings
         if (LevelManager.singleton != null)
         {
             float W = Screen.width, H = Screen.height;
-            foreach (var part in LevelManager.singleton.Parts())
+            var hud = LevelManager.singleton.Parts();
+            hud.InsertRange(0, PlayerController.HudParts());
+            foreach (var part in hud)
             {
                 Rect r = part.rect;
                 float x0 = Mathf.Clamp(r.xMin, 0, W), x1 = Mathf.Clamp(r.xMax, 0, W);

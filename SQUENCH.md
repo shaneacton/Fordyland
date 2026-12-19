@@ -14,13 +14,27 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
   Its camera does not stay locked on you along Q (`SceneRenderer.updateCameras`): you move freely over the middle
   60% of its width and it follows only past that, so Z/X shows as your cube moving across this view. On the left,
   Z/X never moves you in 3D: what slides there are the platforms, which are a different 3D shape at every Q. On a respawn or level change
-  more than a view's width away, the side camera jumps straight to you;
+  more than a view's width away, the side camera jumps straight to you. Its height follows you softly (`camera2Y`);
 - a thin gap between them.
 
-Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`): W/S and
-A/D move, Z/X move along the 4th dimension Q, Space jumps (only when standing on something: `isGrounded`, a ray
-down in the 3D slice, or not moving up or down; it sets the vertical velocity of both slices' bodies), and the
-mouse looks around. Tab (or the Levels button) opens the level picker. PC only, no mobile version.
+Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`, all tuning numbers are constants at its top):
+W/S/A/D move relative to the camera, Z/X move along the 4th dimension Q, Space jumps, the mouse orbits the camera.
+Tab (or the Levels button) opens the level picker. PC only, no mobile version.
+
+- Movement is **velocity-driven in `FixedUpdate`**: x/z on `shape3.body`, q on `shape2.body.velocity.x`, with
+  acceleration/braking (less in the air). Never move the player with `Entity.movePosition`/`MovePosition` again.
+- Height is shared: each step the controller picks one y for both bodies (falling or resting, the body that is held
+  up wins; rising, the one under a ceiling wins), applies its own gravity (bodies have `useGravity` off, no drag,
+  interpolation on, a frictionless material) and gives both the same vertical velocity.
+- Jump: grounded is a sphere cast down in either view; coyote time, a jump buffer, shorter hop when Space is let
+  go early, faster fall. No double jump.
+- The player's 4D position is recorded each frame from the (interpolated) body transforms with
+  `Entity.recordPosition`; the player no longer uses `checkIfMovedPhysically`.
+- Camera: orbit (yaw/pitch, pitch clamped), smooth follow, pulled in by 3D walls, a small dip on hard landings. It
+  writes `cameraAnchor` (unparented from the cube at start), which `SceneRenderer.updateCameras` copies. A click in
+  the game captures the mouse; Esc, the picker or a Squench pause frees it; right-drag looks while it is free. While
+  free, a "Click to look around" hint shows at the bottom of the 3D view (`PlayerController.HudParts`, listed as a
+  thing by the link).
 
 ## Levels
 

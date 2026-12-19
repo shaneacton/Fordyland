@@ -48,6 +48,11 @@ public class Entity : MonoBehaviour
         return position;
     }
 
+    /// <summary>The player moves its own bodies; this only records where they are, without moving them.</summary>
+    public void recordPosition(Vector4 newPos) {
+        position = newPos;
+    }
+
     public void movePosition(Vector4 movement) {
         pendingMovement += movement;
     }
