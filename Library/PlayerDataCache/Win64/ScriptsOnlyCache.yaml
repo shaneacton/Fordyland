@@ -65,7 +65,7 @@ ScriptsOnlyBuild:
     - Class: 114
       Script: {instanceID: 12306}
     - Class: 114
-      Script: {instanceID: 12656}
+      Script: {instanceID: 12658}
     - Class: 115
       Script: {instanceID: 0}
     - Class: 136
@@ -966,4 +966,4 @@ ScriptsOnlyBuild:
   platform: 19
   scenePathNames:
   - Assets/Scenes/SampleScene.unity
-  playerPath: C:/Users/shane/Documents/squench-games/_work/i-fordyland/2/Fordyland/SquenchBuild/Fordyland.exe
+  playerPath: C:/Users/shane/Documents/squench-games/_work/i-fordyland/1/Fordyland/SquenchBuild/Fordyland.exe

@@ -1,0 +1,184 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// The 3D view's camera is not aimed by the player. Every point in a level gives a camera direction (yaw), pitch
+/// and distance: a flow field built from that level's route, the way through it from start to finish.
+///
+/// A route is a line of waypoints in x, z and q (height is ignored, so any height above the route counts). For a
+/// point anywhere in the level the nearest place on the route is found (x, z and q all count), and the camera looks
+/// from the player towards the route a little further on (lookAhead), so it always shows where to go next. Pitch and
+/// distance are blended between the waypoints, so a level can pull the camera up and back where there is more to see.
+///
+/// Routes are designed per level, by level name, below (world coordinates, before the finish's 'position' is
+/// added, which is how the scene's path is offset). A level without one gets a straight route from its start to the
+/// middle of its finish.
+/// </summary>
+public static class CameraRoutes
+{
+    public struct Point
+    {
+        public float x, z, q;
+        public float pitch, distance; // degrees down, and how far behind the player
+        public Point(float x, float z, float q, float pitch = defaultPitch, float distance = defaultDistance)
+        { this.x = x; this.z = z; this.q = q; this.pitch = pitch; this.distance = distance; }
+    }
+
+    public const float defaultPitch = 24f, defaultDistance = 4.6f;
+    const float lookAhead = 7f;  // how far along the route (in x and z) the camera aims ahead of the player
+    const float step = 0.5f;     // how finely the route is walked to find that point
+
+    static readonly Dictionary<string, Point[]> designed = new Dictionary<string, Point[]>
+    {
+        // Slide through the 4th dimension while walking: the path drifts from x 0 to 25 as q goes from -5 to 10.
+        // The camera looks along the path's drift and pulls back a little near the far end, where the finish shows.
+        { "The sliding path", new[]
+        {
+            new Point(0, 0, 0, 26, 4.8f),
+            new Point(12, 2, 3, 26, 5f),
+            new Point(25, 5, 10, 30, 5.6f),
+        } },
+        // Hop along the stones; on the second one, slide until the hidden stone shows, cross it, then slide back
+        // for the last. Waiting on the second stone the camera rises to show the gap the hidden stone fills.
+        { "Stepping stones", new[]
+        {
+            new Point(0, 0, 0),
+            new Point(9, 0, 0, 30, 5.2f),
+            new Point(9, 0, 8, 34, 6f),
+            new Point(18, 0, 8, 30, 5.2f),
+            new Point(18, 0, 3, 30, 5.2f),
+            new Point(27, 0, 3),
+        } },
+        // Ride the first island forward (q up), step across, ride the second one forward (q down), step ashore.
+        { "Drifting islands", new[]
+        {
+            new Point(6, 0, 0, 28, 5.2f),
+            new Point(12, 0, 6, 30, 5.6f),
+            new Point(20, 0, 6, 30, 5.6f),
+            new Point(24, 0, -6, 28, 5.2f),
+            new Point(30, 0, 0),
+        } },
+        // Slide back (q down) until the shuttle touches the starting island, step on, ride it across through the
+        // 4th dimension (q up), step off onto the far island.
+        { "The shuttle", new[]
+        {
+            new Point(0, 0, 0),
+            new Point(0, 0, -10),
+            new Point(0, 7, -10, 30, 5.6f),
+            new Point(0, 27, 10, 30, 5.6f),
+            new Point(0, 34, 10),
+        } },
+    };
+
+    static Levels.Level routeFor;
+    static Point[] route;
+    static Vector3 routeOffset;
+
+    /// <summary>The route through a level, in world coordinates.</summary>
+    public static Point[] Route(Levels.Level level)
+    {
+        float ox = 0, oz = 0, oq = 0;
+        if (level.finish != null && level.finish.position != null)
+        { ox = level.finish.position.x; oz = level.finish.position.z; oq = level.finish.position.q; }
+        // the scene's path gets its offset only once the level manager has started, so the offset is part of the key
+        if (level == routeFor && route != null && ox == routeOffset.x && oz == routeOffset.y && oq == routeOffset.z) return route;
+        routeFor = level;
+        routeOffset = new Vector3(ox, oz, oq);
+
+        Point[] r;
+        if (!designed.TryGetValue(level.name, out r))
+        {
+            var list = new List<Point> { new Point(level.start.x - ox, level.start.z - oz, level.start.q - oq) };
+            if (level.finish != null)
+            {
+                Levels.Finish f = level.finish;
+                list.Add(new Point((float)(f.from.x + f.to.x) / 2, (float)(f.from.z + f.to.z) / 2, (float)(f.from.q + f.to.q) / 2));
+            }
+            r = list.ToArray();
+        }
+        route = new Point[r.Length];
+        for (int i = 0; i < r.Length; i++)
+        {
+            Point p = r[i];
+            p.x += ox; p.z += oz; p.q += oq;
+            route[i] = p;
+        }
+        return route;
+    }
+
+    /// <summary>
+    /// The camera for a player at (x, z, q) in this level: the direction it looks in (yaw, degrees), its pitch and
+    /// its distance. 'yaw' comes in as the camera's current yaw, kept where the route gives no direction.
+    /// </summary>
+    public static void At(Levels.Level level, float x, float z, float q, ref float yaw, out float pitch, out float distance)
+    {
+        Point[] r = Route(level);
+        pitch = defaultPitch; distance = defaultDistance;
+        if (r.Length == 0) return;
+        if (r.Length == 1) { pitch = r[0].pitch; distance = r[0].distance; return; }
+
+        // the nearest place on the route: segment i, fraction t
+        int best = 0; float bestT = 0, bestD = float.MaxValue;
+        for (int i = 0; i + 1 < r.Length; i++)
+        {
+            float t = Closest(r[i], r[i + 1], x, z, q);
+            float d = Dist2(Lerp(r[i], r[i + 1], t), x, z, q);
+            if (d < bestD) { bestD = d; best = i; bestT = t; }
+        }
+        Point here = Lerp(r[best], r[best + 1], bestT);
+        pitch = here.pitch; distance = here.distance;
+
+        // walk on along the route to the first place far enough away, in x and z, to look towards
+        int seg = best; float t0 = bestT;
+        Vector2 me = new Vector2(x, z);
+        Vector2 aim = Vector2.zero; bool found = false;
+        while (seg + 1 < r.Length)
+        {
+            float len = Mathf.Max(0.001f, Len(r[seg], r[seg + 1]));
+            for (float t = t0; t <= 1f; t += step / len)
+            {
+                Point p = Lerp(r[seg], r[seg + 1], t);
+                Vector2 d = new Vector2(p.x, p.z) - me;
+                if (d.magnitude >= lookAhead) { aim = d; found = true; break; }
+            }
+            if (found) break;
+            seg++; t0 = 0;
+        }
+        if (!found)
+        {
+            // near the end: keep looking the way the route last went in x and z
+            for (int i = r.Length - 1; i > 0 && !found; i--)
+            {
+                Vector2 d = new Vector2(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z);
+                if (d.magnitude > 0.5f) { aim = d; found = true; }
+            }
+        }
+        if (found) yaw = Mathf.Atan2(aim.x, aim.y) * Mathf.Rad2Deg;
+    }
+
+    static Point Lerp(Point a, Point b, float t)
+    {
+        return new Point(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, a.q + (b.q - a.q) * t,
+                         a.pitch + (b.pitch - a.pitch) * t, a.distance + (b.distance - a.distance) * t);
+    }
+
+    static float Len(Point a, Point b)
+    {
+        float dx = b.x - a.x, dz = b.z - a.z, dq = b.q - a.q;
+        return Mathf.Sqrt(dx * dx + dz * dz + dq * dq);
+    }
+
+    static float Dist2(Point p, float x, float z, float q)
+    {
+        float dx = p.x - x, dz = p.z - z, dq = p.q - q;
+        return dx * dx + dz * dz + dq * dq;
+    }
+
+    static float Closest(Point a, Point b, float x, float z, float q)
+    {
+        float dx = b.x - a.x, dz = b.z - a.z, dq = b.q - a.q;
+        float l2 = dx * dx + dz * dz + dq * dq;
+        if (l2 < 1e-6f) return 0;
+        return Mathf.Clamp01(((x - a.x) * dx + (z - a.z) * dz + (q - a.q) * dq) / l2);
+    }
+}

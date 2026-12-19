@@ -18,7 +18,8 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
 - a thin gap between them.
 
 Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`, all tuning numbers are constants at its top):
-W/S/A/D move relative to the camera, Z/X move along the 4th dimension Q, Space jumps, the mouse orbits the camera.
+W/S/A/D move relative to the camera, Z/X move along the 4th dimension Q, Space jumps. The mouse does nothing in play:
+the player cannot aim the camera.
 Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 
 - Movement is **velocity-driven in `FixedUpdate`**: x/z on `shape3.body`, q on `shape2.body.velocity.x`, with
@@ -31,11 +32,13 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
   `airJumpHeight`), given back on landing; it also works after walking off an edge.
 - The player's 4D position is recorded each frame from the (interpolated) body transforms with
   `Entity.recordPosition`; the player no longer uses `checkIfMovedPhysically`.
-- Camera: orbit (yaw/pitch, pitch clamped), smooth follow, pulled in by 3D walls, a small dip on hard landings. It
-  writes `cameraAnchor` (unparented from the cube at start), which `SceneRenderer.updateCameras` copies. A click in
-  the game captures the mouse; Esc, the picker or a Squench pause frees it; right-drag looks while it is free. While
-  free, a "Click to look around" hint shows at the bottom of the 3D view (`PlayerController.HudParts`, listed as a
-  thing by the link).
+- Camera: a flow field per level, `Assets/Resources/Scripts/Levels/CameraRoutes.cs`. Each level has a route (waypoints
+  in x, z, q, each with a pitch and distance, keyed by level name; a level without one gets start -> middle of its
+  finish). At the player's position the nearest place on the route (x, z and q count, height not) gives pitch and
+  distance, and the camera looks from the player towards the route 7 units further on in x/z, so it shows the way to
+  the finish. The controller eases towards that (`cameraTurnTime`, `cameraShapeTime`), snaps on a teleport, follows
+  smoothly, is pulled in by 3D walls and dips a little on hard landings. It writes `cameraAnchor` (unparented from the
+  cube at start), which `SceneRenderer.updateCameras` copies. **When you add or move a level, design its route there.**
 
 ## Levels
 
@@ -90,8 +93,7 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
   creates itself (`RuntimeInitializeOnLoadMethod`), hides the window (Win32 `ShowWindow`, kept hidden until the
   greeting), connects after the first frame, reads on a thread, and answers once per frame at end of frame.
   - **pause**: `Time.timeScale = 0` (physics and falling stop), `AudioListener.pause`, and `PlayerController`
-    is disabled, because its mouse look does not use scaled time and
-    its keys must do nothing. **If you add anything that moves, takes input or uses unscaled time, gate it in
+    is disabled, because its keys must do nothing. **If you add anything that moves, takes input or uses unscaled time, gate it in
     `SquenchLink.KeepPaused`.**
   - **picture**: `ScreenCapture.CaptureScreenshotAsTexture` at end of frame, alpha forced opaque.
   - **things / pick** (`SquenchThings`): for each view, every active `Shape4DRenderer`'s mesh for that view, as

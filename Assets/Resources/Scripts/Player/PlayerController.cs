@@ -10,8 +10,9 @@ using UnityEngine;
 /// to both bodies. The jump has coyote time, a buffer, a variable height (let go of Space early for a short hop) and
 /// falls faster than it rises.
 ///
-/// The camera orbits the cube (mouse, once the mouse is captured by a click; Esc frees it; right-drag looks while
-/// it is free), follows smoothly and is pulled in when a wall is in the way.
+/// The player does not aim the camera. Where it looks from comes from the level's camera route (CameraRoutes): every
+/// point in a level gives a direction, pitch and distance that look along the way to the finish. The camera eases
+/// towards that, follows smoothly and is pulled in when a wall is in the way.
 /// </summary>
 public class PlayerController : MonoBehaviour
 {
@@ -42,10 +43,9 @@ public class PlayerController : MonoBehaviour
     static float JumpSpeed { get { return 2f * jumpHeight / timeToApex; } }
     static float AirJumpSpeed { get { return Mathf.Sqrt(2f * Gravity * airJumpHeight); } }
 
-    // --- camera
-    const float lookSensitivity = 2.2f; // degrees per mouse unit
-    const float minPitch = -25f, maxPitch = 70f;
-    const float cameraDistance = 3.2f;
+    // --- camera (where it looks comes from the level's route: CameraRoutes)
+    const float cameraTurnTime = 0.55f;  // how softly it turns to the direction the route gives
+    const float cameraShapeTime = 0.8f;  // and changes pitch and distance
     const float targetHeight = 0.35f;       // the camera looks this far above the cube
     const float followTimeFlat = 0.04f, followTimeUp = 0.12f;
     const float cameraRadius = 0.15f;
@@ -63,7 +63,8 @@ public class PlayerController : MonoBehaviour
     float lastGroundedAt = -1f;
     bool jumping;              // rising from a jump (for the short hop)
     int airJumpsLeft = airJumps;
-    float yaw, pitch = 18f;
+    float yaw, pitch = CameraRoutes.defaultPitch, cameraDistance = CameraRoutes.defaultDistance;
+    float yawVelocity, pitchVelocity, distanceVelocity;
     Vector3 cameraTarget;
     Vector3 cameraTargetVelocity;
     float landingDip;          // the camera dips a little on a hard landing
@@ -73,8 +74,6 @@ public class PlayerController : MonoBehaviour
 
     static PhysicMaterial slippery;
 
-    public static bool MouseCaptured { get { return Cursor.lockState == CursorLockMode.Locked; } }
-    static PlayerController current;
 
     bool Init()
     {
@@ -107,26 +106,13 @@ public class PlayerController : MonoBehaviour
         if (cameraAnchor != null) cameraAnchor.SetParent(null, true);
         yaw = player.shape3.transform.eulerAngles.y;
         lastPosition = player.getPosition();
+        RouteCamera(out yaw, out pitch, out cameraDistance);
         cameraTarget = FollowPoint();
         ready = true;
         return true;
     }
 
     Shape3DRenderer[] Parts() { return new[] { player.shape3, player.shape2 }; }
-
-    void OnEnable() { current = this; }
-
-    void OnDisable()
-    {
-        // paused by Squench, or gone: give the mouse back
-        FreeMouse();
-    }
-
-    static void FreeMouse()
-    {
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-    }
 
     // ------------------------------------------------------------------ input (every frame)
 
@@ -135,7 +121,6 @@ public class PlayerController : MonoBehaviour
         if (!Init()) return;
         if (LevelManager.MenuOpen)
         {
-            FreeMouse();
             moveInput = Vector2.zero; qInput = 0; jumpHeld = false;
             return; // the level picker is open: the game stands still
         }
@@ -154,35 +139,12 @@ public class PlayerController : MonoBehaviour
         jumpHeld = Input.GetKey(KeyCode.Space);
         if (Input.GetKeyDown(KeyCode.Space)) jumpPressedAt = Time.time;
 
-        // the mouse: a click in the game captures it, Esc frees it
-        if (MouseCaptured && Input.GetKeyDown(KeyCode.Escape)) FreeMouse();
-        else if (!MouseCaptured && Input.GetMouseButtonDown(0) && !OverHud(Input.mousePosition))
-        {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-        }
-
-        if (MouseCaptured || Input.GetMouseButton(1))
-        {
-            yaw += Input.GetAxis("Mouse X") * lookSensitivity;
-            pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * lookSensitivity, minPitch, maxPitch);
-        }
-
         // where the bodies are now (interpolated between physics steps), as the 4D position everything is cut at
         Vector3 p3 = player.shape3.transform.position;
         Vector3 p2 = player.shape2.transform.position;
         player.recordPosition(new Vector4(p3.x, Mathf.Max(p3.y, p2.y), p3.z, p2.x));
         SceneRenderer.update2DMeshes();
         SceneRenderer.update3DMeshes();
-    }
-
-    static bool OverHud(Vector3 mouse)
-    {
-        if (LevelManager.singleton == null) return false;
-        Vector2 m = new Vector2(mouse.x, Screen.height - mouse.y); // IMGUI counts from the top
-        foreach (LevelManager.Part part in LevelManager.singleton.Parts())
-            if (!part.isBackground && part.rect.Contains(m)) return true;
-        return false;
     }
 
     // ------------------------------------------------------------------ moving (every physics step)
@@ -302,6 +264,16 @@ public class PlayerController : MonoBehaviour
 
     // ------------------------------------------------------------------ camera (every frame, after moving)
 
+    // what the level's camera route asks for where the player is now
+    void RouteCamera(out float wantYaw, out float wantPitch, out float wantDistance)
+    {
+        wantYaw = yaw;
+        int i = LevelManager.singleton != null ? LevelManager.singleton.current : 0;
+        Levels.Level level = Levels.all[Mathf.Clamp(i, 0, Levels.all.Length - 1)];
+        Vector3 p3 = player.shape3.transform.position;
+        CameraRoutes.At(level, p3.x, p3.z, player.shape2.transform.position.x, ref wantYaw, out wantPitch, out wantDistance);
+    }
+
     Vector3 FollowPoint()
     {
         return player.shape3.transform.position + Vector3.up * targetHeight;
@@ -318,7 +290,14 @@ public class PlayerController : MonoBehaviour
 
         // follow: tight across the ground, softer up and down, so a jump does not jerk the view
         Vector3 goal = FollowPoint();
-        if (teleported) { cameraTarget = goal; cameraTargetVelocity = Vector3.zero; landingDip = 0; }
+        float wantYaw, wantPitch, wantDistance;
+        RouteCamera(out wantYaw, out wantPitch, out wantDistance);
+        if (teleported)
+        {
+            cameraTarget = goal; cameraTargetVelocity = Vector3.zero; landingDip = 0;
+            yaw = wantYaw; pitch = wantPitch; cameraDistance = wantDistance;
+            yawVelocity = pitchVelocity = distanceVelocity = 0;
+        }
         else
         {
             float x = Mathf.SmoothDamp(cameraTarget.x, goal.x, ref cameraTargetVelocity.x, followTimeFlat, Mathf.Infinity, dt);
@@ -327,6 +306,9 @@ public class PlayerController : MonoBehaviour
             // never so far behind that a fast fall or jump leaves the cube out of view
             yy = Mathf.Clamp(yy, goal.y - maxCameraLag, goal.y + maxCameraLag);
             cameraTarget = new Vector3(x, yy, z);
+            yaw = Mathf.SmoothDampAngle(yaw, wantYaw, ref yawVelocity, cameraTurnTime, Mathf.Infinity, dt);
+            pitch = Mathf.SmoothDamp(pitch, wantPitch, ref pitchVelocity, cameraShapeTime, Mathf.Infinity, dt);
+            cameraDistance = Mathf.SmoothDamp(cameraDistance, wantDistance, ref distanceVelocity, cameraShapeTime, Mathf.Infinity, dt);
         }
         landingDip = Mathf.MoveTowards(landingDip, 0, dt * 1.2f);
 
@@ -348,45 +330,8 @@ public class PlayerController : MonoBehaviour
         SceneRenderer.updateCameras(teleported);
     }
 
-    // ------------------------------------------------------------------ the hint, and what Squench can point at
+    // ------------------------------------------------------------------ what Squench can point at
 
-    static Rect HintRect()
-    {
-        float s = Mathf.Max(0.5f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
-        Camera cam3 = SceneRenderer.singleton != null ? SceneRenderer.singleton.camera3D : null;
-        Rect view = cam3 != null ? cam3.pixelRect : new Rect(0, 0, Screen.width, Screen.height);
-        float w = Mathf.Min(view.width - 24 * s, 360 * s), h = 36 * s;
-        return new Rect(view.x + (view.width - w) / 2, Screen.height - view.y - h - 16 * s, w, h);
-    }
-
-    static bool ShowHint { get { return current != null && current.isActiveAndEnabled && current.ready &&!MouseCaptured && !LevelManager.MenuOpen; } }
-
-    void OnGUI()
-    {
-        if (!ShowHint) return;
-        Rect r = HintRect();
-        Color was = GUI.color;
-        GUI.color = new Color(0, 0, 0, 0.45f);
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = was;
-        var st = new GUIStyle(GUI.skin.label)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = Mathf.RoundToInt(17 * Mathf.Max(0.5f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f)))
-        };
-        GUI.Label(r, "Click to look around with the mouse", st);
-    }
-
-    /// <summary>What this draws over the game, for Squench to point at.</summary>
-    public static List<LevelManager.Part> HudParts()
-    {
-        var parts = new List<LevelManager.Part>();
-        if (ShowHint)
-            parts.Add(new LevelManager.Part
-            {
-                id = "mouse-hint", name = "Hint: click to look around", kind = "text", rect = HintRect(),
-                about = "{\"text\":\"Click to look around with the mouse\",\"shown\":\"while the mouse is free (Esc frees it)\",\"code\":\"Assets/Resources/Scripts/Player/PlayerController.cs\"}"
-            });
-        return parts;
-    }
+    /// <summary>What this draws over the game, for Squench to point at: nothing now (the camera needs no hint).</summary>
+    public static List<LevelManager.Part> HudParts() { return new List<LevelManager.Part>(); }
 }
