@@ -34,8 +34,13 @@ public class PlayerController : MonoBehaviour
     const float coyoteTime = 0.12f;  // a jump still works this long after running off an edge
     const float jumpBuffer = 0.15f;  // Space pressed this long before landing still jumps
 
+    const int airJumps = 1;              // jumps in mid-air before landing again (the double jump)
+    const float airJumpHeight = 1.1f;    // a little lower than the jump from the ground
+    const float airJumpWindow = 0.06f;   // a press in the air counts only right away, so it can't fire late
+
     static float Gravity { get { return 2f * jumpHeight / (timeToApex * timeToApex); } }
     static float JumpSpeed { get { return 2f * jumpHeight / timeToApex; } }
+    static float AirJumpSpeed { get { return Mathf.Sqrt(2f * Gravity * airJumpHeight); } }
 
     // --- camera
     const float lookSensitivity = 2.2f; // degrees per mouse unit
@@ -57,6 +62,7 @@ public class PlayerController : MonoBehaviour
     bool grounded;
     float lastGroundedAt = -1f;
     bool jumping;              // rising from a jump (for the short hop)
+    int airJumpsLeft = airJumps;
     float yaw, pitch = 18f;
     Vector3 cameraTarget;
     Vector3 cameraTargetVelocity;
@@ -206,6 +212,7 @@ public class PlayerController : MonoBehaviour
         {
             lastGroundedAt = Time.time;
             jumping = false;
+            airJumpsLeft = airJumps;
             if (!wasGrounded && fallSpeedLastStep > 6f) landingDip = Mathf.Min(0.25f, (fallSpeedLastStep - 6f) * 0.02f);
         }
 
@@ -217,6 +224,14 @@ public class PlayerController : MonoBehaviour
             grounded = false;
             jumpPressedAt = -1f;
             lastGroundedAt = -1f;
+        }
+        // double jump: Space pressed just now in the air, once until the cube stands on something again
+        else if (!grounded && airJumpsLeft > 0 && jumpPressedAt >= 0 && Time.time - jumpPressedAt <= airJumpWindow)
+        {
+            vy = AirJumpSpeed;
+            jumping = true;
+            airJumpsLeft--;
+            jumpPressedAt = -1f;
         }
 
         // gravity: lighter going up while Space is held, heavier coming down

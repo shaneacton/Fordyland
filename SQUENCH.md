@@ -27,7 +27,8 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
   up wins; rising, the one under a ceiling wins), applies its own gravity (bodies have `useGravity` off, no drag,
   interpolation on, a frictionless material) and gives both the same vertical velocity.
 - Jump: grounded is a sphere cast down in either view; coyote time, a jump buffer, shorter hop when Space is let
-  go early, faster fall. No double jump.
+  go early, faster fall. One double jump in mid-air (`airJumps`,
+  `airJumpHeight`), given back on landing; it also works after walking off an edge.
 - The player's 4D position is recorded each frame from the (interpolated) body transforms with
   `Entity.recordPosition`; the player no longer uses `checkIfMovedPhysically`.
 - Camera: orbit (yaw/pitch, pitch clamped), smooth follow, pulled in by 3D walls, a small dip on hard landings. It
