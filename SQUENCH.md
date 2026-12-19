@@ -48,7 +48,7 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 
 `Assets/Resources/Scripts/Levels/`: `Levels.cs` lists every level (name, hint, start, `fallLimit`, pieces built from
 `Shapes4` in world coordinates). The order: 1 The shuttle (two fixed islands, a shuttle between them that moves in z
-as you move in q), 2 Drifting islands. (The old test levels, the sliding path and stepping stones, were deleted at
+as you move in q), 2 Drifting islands, 3 The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
 the owner's word.) `LevelManager` creates itself after the scene loads and loads level 1 at once: the `Path` placed
 in `SampleScene` is only where material and physics settings come from (and the offset of any level piece of kind
 `path`, none now). Loading a level destroys the current pieces
@@ -67,6 +67,27 @@ It draws with IMGUI: the Levels button,
 a banner (level name and hint for 7 s, "Fell off!" after a respawn, the finish message) and the picker. While the picker is open,
 `Time.timeScale` is 0 and `PlayerController.Update` does nothing. Its input is ignored while Squench pauses
 (`SquenchLink.IsPaused`). Every part it draws comes from `LevelManager.Parts()`, which the link lists as things.
+
+### Decorations (level 3, the 4D garden)
+
+`Garden.cs` lays out a lawn with a paved path and a showcase of 4D decorations from `Cells/Decor4.cs`: crystals,
+pine and round trees, mushrooms, rocks, a gateway, a picnic table and chairs, people (one with a party hat) and a giant
+you walk between, plus a few things only found further along q. Every decoration is a real 4D solid, so it shows in
+both views. Two ways of making them:
+
+- `Decor4.Loft`: rings stacked up y, given at stations along q (`Decor4.Round` spaces them so the shape is round in q,
+  and can twist it); lean in x, z or q. Crystals, rocks, trunks, crowns, balls, caps.
+- Built things (`Table`, `Chair`, `Arch`, `MakePerson`): a 3D object spanning a little q range, combined
+  (`Mesh4.Combine`) with its flat twin: the same object drawn in q and y on the object's own x, z. The 3D view shows
+  the object; standing inside it, the side view shows the twin. A person has four legs and four arms, like a plus sign.
+
+The side view is the slice at the player's exact x and z, so a decoration shows there only while you stand inside
+it. That is why decorations are not solid (`Levels.Piece.solid = false`), except rocks. A piece with a
+`Levels.Piece.color` is drawn with `Assets/Resources/Shaders/Decor.shader` (one material per colour,
+`LevelManager.DecorMaterial`) instead of the platforms' normal-colour look. A collider that is switched off is never
+given a slice (`Shape3DRenderer.updateMesh`, cooking every step would be slow); `Entity.configurePhysics` hands a
+solid piece its first one (`refreshCollider`). The link's `pick` finds things with no collider on their drawn
+triangles (`SquenchThings.RayHitsMesh`). New decoration shapes go in `SlicerTests.DecorationSlicesAreClosed`.
 
 Each `Entity` (`Assets/Resources/Scripts/Entities/Entity.cs`) has a 4D shape from a `Shape4DGenerator`
 (`Assets/Resources/Scripts/Primatives/Generators/`). Its `Shape4DRenderer` keeps two 3D meshes: `shape3Rend` for

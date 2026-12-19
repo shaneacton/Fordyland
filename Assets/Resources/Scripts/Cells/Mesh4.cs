@@ -40,6 +40,21 @@ public class Mesh4
         return new Mesh4(moved, (int[])tets.Clone());
     }
 
+    /// <summary>One shape made of several (they may overlap or lie apart): their boundaries side by side.</summary>
+    public static Mesh4 Combine(params Mesh4[] parts)
+    {
+        var verts = new List<Vec4>();
+        var tets = new List<int>();
+        foreach (Mesh4 part in parts)
+        {
+            int offset = verts.Count;
+            verts.AddRange(part.verts);
+            foreach (int v in part.tets) tets.Add(v + offset);
+        }
+        if (verts.Count > MaxVertices) throw new Exception("too many vertices in a 4D shape");
+        return new Mesh4(verts.ToArray(), tets.ToArray());
+    }
+
     /// <summary>4D volume.</summary>
     public double Volume()
     {

@@ -368,6 +368,7 @@ public static class SquenchThings
         public Rect box;           // window fractions, from the top left
         public Camera camera;      // the view it is drawn in (null for the gap)
         public Collider[] colliders = new Collider[0];
+        public Shape3DRenderer part; // its drawn slice, for things nothing collides with (decorations)
         public bool isBackground;
         public bool isHud;         // drawn over the views (LevelManager)
         public string about;       // JSON object
@@ -489,6 +490,7 @@ public static class SquenchThings
                 box = box,
                 camera = cam,
                 colliders = Array.FindAll(part.GetComponentsInChildren<Collider>(), c => c.enabled),
+                part = part,
                 about = About(e, part, sideView)
             };
             float dist = (bounds.ClosestPoint(cam.transform.position) - cam.transform.position).sqrMagnitude;
@@ -537,10 +539,22 @@ public static class SquenchThings
             Ray ray = cam.ScreenPointToRay(new Vector3(x * Screen.width, (1f - y) * Screen.height, 0));
             var hits = Physics.RaycastAll(ray, cam.farClipPlane, cam.cullingMask, QueryTriggerInteraction.Collide);
             Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            Thing nearest = null; float nearestAt = float.MaxValue;
             foreach (var h in hits)
+            {
                 foreach (var t in things)
                     if (t.camera == cam && !t.isBackground && Array.IndexOf(t.colliders, h.collider) >= 0)
-                        return t;
+                    { nearest = t; nearestAt = h.distance; break; }
+                if (nearest != null) break;
+            }
+            // things nothing collides with (decorations you walk through) are hit on their drawn triangles
+            foreach (var t in things)
+            {
+                if (t.camera != cam || t.isBackground || t.colliders.Length > 0 || t.part == null) continue;
+                float d;
+                if (RayHitsMesh(ray, t.part, out d) && d < nearestAt) { nearest = t; nearestAt = d; }
+            }
+            if (nearest != null) return nearest;
             // A thing seen from inside, or without a collider: fall back to the drawn boxes, front first.
             foreach (var t in things)
                 if (t.camera == cam && !t.isBackground && t.colliders.Length == 0 && t.box.Contains(p))
@@ -551,6 +565,35 @@ public static class SquenchThings
         foreach (var t in things)
             if (t.box.Contains(p)) return t;
         return null;
+    }
+
+    // the nearest place the ray meets the part's drawn triangles (both faces count)
+    static bool RayHitsMesh(Ray ray, Shape3DRenderer part, out float distance)
+    {
+        distance = float.MaxValue;
+        var mf = part.meshFilter;
+        if (mf == null || mf.sharedMesh == null || !part.gameObject.activeInHierarchy) return false;
+        Mesh mesh = mf.sharedMesh;
+        Vector3[] v = mesh.vertices;
+        int[] tri = mesh.triangles;
+        Matrix4x4 m = part.transform.localToWorldMatrix;
+        for (int i = 0; i + 2 < tri.Length; i += 3)
+        {
+            Vector3 a = m.MultiplyPoint3x4(v[tri[i]]), b = m.MultiplyPoint3x4(v[tri[i + 1]]), c = m.MultiplyPoint3x4(v[tri[i + 2]]);
+            Vector3 e1 = b - a, e2 = c - a, h = Vector3.Cross(ray.direction, e2);
+            float det = Vector3.Dot(e1, h);
+            if (Mathf.Abs(det) < 1e-9f) continue;
+            float f = 1f / det;
+            Vector3 s0 = ray.origin - a;
+            float u = f * Vector3.Dot(s0, h);
+            if (u < 0 || u > 1) continue;
+            Vector3 qv = Vector3.Cross(s0, e1);
+            float w = f * Vector3.Dot(ray.direction, qv);
+            if (w < 0 || u + w > 1) continue;
+            float t = f * Vector3.Dot(e2, qv);
+            if (t > 0 && t < distance) distance = t;
+        }
+        return distance < float.MaxValue;
     }
 
     static string KindOf(Entity e)

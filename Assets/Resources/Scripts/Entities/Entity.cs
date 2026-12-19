@@ -125,6 +125,8 @@ public class Entity : MonoBehaviour
         bool solid = piece == null || piece.solid;
         shape3.meshCollider.enabled = solid;
         shape2.meshCollider.enabled = solid;
+        shape3.refreshCollider();
+        shape2.refreshCollider();
 
         shape2.body.isKinematic = isKinematic;
         shape3.body.isKinematic = isKinematic;

@@ -190,7 +190,7 @@ public class LevelManager : MonoBehaviour
         Levels.Level level = Levels.all[index];
         foreach (Levels.Piece piece in level.pieces)
         {
-            Entity e = Spawn(piece, material, true);
+            Entity e = Spawn(piece, piece.color.HasValue ? DecorMaterial(piece.color.Value) : material, piece.solid);
             if (piece.drift != Vector3.zero) drifting[e] = piece.drift;
         }
         SpawnFinish(level);
@@ -228,6 +228,19 @@ public class LevelManager : MonoBehaviour
         if (level.finish == null) return;
         if (finishMaterial == null) finishMaterial = Resources.Load<Material>("Materials/finish") ?? material;
         Spawn(level.finish.Piece(), finishMaterial, false);
+    }
+
+    // decorations (Garden.cs): one material per colour, with the Decor shader (in Resources, so it is in the build)
+    readonly Dictionary<Color, Material> decorMaterials = new Dictionary<Color, Material>();
+
+    Material DecorMaterial(Color color)
+    {
+        Material m;
+        if (decorMaterials.TryGetValue(color, out m)) return m;
+        Shader shader = Shader.Find("Fordyland/Decor") ?? Shader.Find("Unlit/Color");
+        m = new Material(shader) { color = color };
+        decorMaterials[color] = m;
+        return m;
     }
 
     void ShowBanner(int index)

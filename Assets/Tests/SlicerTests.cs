@@ -117,6 +117,52 @@ public class SlicerTests
         Assert.Greater(Volume(slice), 0, "inside out at " + where);
     }
 
+    static Mesh4 Decoration(string name)
+    {
+        var at = new Vec4(1, 4, 2, 0.5);
+        switch (name)
+        {
+            case "crystal": return Decor4.Crystal(at, 3, 0.5, 1, 1.4, 0.3, -0.2, 0.4);
+            case "rock": return Decor4.Rock(at, 1.5, 7);
+            case "pine": return Mesh4.Combine(Decor4.Trunk(at, 2, 0.3, -0.3), Decor4.PineCrown(at, 1.2, 4, 2));
+            case "ball": return Decor4.Ball(at, 2);
+            case "cap": return Decor4.Cap(at, 0.5, 0.6);
+            case "table": return Decor4.Table(at, 1, 1.1, 1);
+            case "chair": return Decor4.Chair(at, 1, -1);
+            case "arch": return Decor4.Arch(at, 2.2, 3.4);
+            default: // person
+                Decor4.Person p = Decor4.MakePerson(at, 1.5, 1.4, true, true);
+                return Mesh4.Combine(p.legs, p.body, p.head, p.hat);
+        }
+    }
+
+    // Decorations are many shapes, some apart and some overlapping, with cells that are not flat: every slice of
+    // each must still be closed and the right way out.
+    [Test]
+    public void DecorationSlicesAreClosed([Values("crystal", "rock", "pine", "ball", "cap", "table", "chair", "arch", "person")] string name)
+    {
+        Mesh4 mesh = Decoration(name);
+        double x0 = double.MaxValue, x1 = double.MinValue, z0 = x0, z1 = x1, q0 = x0, q1 = x1;
+        foreach (Vec4 v in mesh.verts)
+        {
+            x0 = Math.Min(x0, v.x); x1 = Math.Max(x1, v.x); z0 = Math.Min(z0, v.z); z1 = Math.Max(z1, v.z);
+            q0 = Math.Min(q0, v.q); q1 = Math.Max(q1, v.q);
+        }
+        var random = new System.Random(4);
+        int full = 0;
+        for (int i = 0; i < 400; i++)
+        {
+            double q = q0 + (q1 - q0) * random.NextDouble();
+            slicer.SliceQ(mesh, q, slice);
+            AssertClosed(slice, "q=" + q);
+            if (!slice.IsEmpty) { full++; Assert.Greater(Volume(slice), 0, "inside out at q=" + q); }
+            double x = x0 + (x1 - x0) * random.NextDouble(), z = z0 + (z1 - z0) * random.NextDouble();
+            slicer.SliceXZ(mesh, x, z, slice);
+            AssertClosed(slice, "x=" + x + " z=" + z);
+        }
+        Assert.Greater(full, 100, "the 3D view hardly ever shows it");
+    }
+
     // The case the old engine broke on: the cut goes exactly through vertices.
     [Test]
     public void ExactHitsAreClosed([Values("cube", "block", "path", "tapered")] string name)

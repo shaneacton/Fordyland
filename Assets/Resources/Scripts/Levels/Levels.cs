@@ -10,6 +10,9 @@ public static class Levels
         public Vector4 position = Vector4.zero;
         // how far the piece moves in x, y, z for each step in q: a player standing on it is carried along
         public UnityEngine.Vector3 drift = UnityEngine.Vector3.zero;
+        // a decoration: drawn in this colour (Shaders/Decor) instead of the platforms' look; solid false: walk through it
+        public UnityEngine.Color? color;
+        public bool solid = true;
     }
 
     public class Level
@@ -116,5 +119,6 @@ public static class Levels
             },
             finish = StoneFinish(30, 0, -6, 6)
         },
+        Garden.level, // Garden.cs: a garden of 4D decorations
     };
 }

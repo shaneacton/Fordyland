@@ -41,6 +41,12 @@ public static class CameraRoutes
         } },
         // Slide back (q down) until the shuttle touches the starting island, step on, ride it across through the
         // 4th dimension (q up), step off onto the far island.
+        // Straight up the garden path (Garden.cs), a little higher and further back to take in the decorations.
+        { "The 4D garden", new[]
+        {
+            new Point(0, -15, 0, 22, 6f),
+            new Point(0, 16, 0, 22, 6f),
+        } },
         { "The shuttle", new[]
         {
             new Point(0, 0, 0),

@@ -81,6 +81,14 @@ public class Shape3DRenderer : MonoBehaviour
         mesh.SetTriangles(triangles, 0);
 
         meshCollider.sharedMesh = null; // or the collider keeps the old slice
-        if (!slice.IsEmpty) meshCollider.sharedMesh = mesh;
+        // a piece nothing collides with (decorations) is never cooked into a collider: that would cost a lot every step
+        if (!slice.IsEmpty && meshCollider.enabled) meshCollider.sharedMesh = mesh;
+    }
+
+    /// <summary>Gives the collider the current slice, once it has been switched on (Entity.configurePhysics).</summary>
+    public void refreshCollider()
+    {
+        meshCollider.sharedMesh = null;
+        if (mesh != null && gameObject.activeSelf && meshCollider.enabled) meshCollider.sharedMesh = mesh;
     }
 }
