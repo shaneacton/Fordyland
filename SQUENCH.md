@@ -89,6 +89,27 @@ given a slice (`Shape3DRenderer.updateMesh`, cooking every step would be slow); 
 solid piece its first one (`refreshCollider`). The link's `pick` finds things with no collider on their drawn
 triangles (`SquenchThings.RayHitsMesh`). New decoration shapes go in `SlicerTests.DecorationSlicesAreClosed`.
 
+### Level 1's dusk look (`Levels/Dusk.cs`)
+
+Level 1 is styled as floating islands at sunset; the other levels keep the plain look. `Dusk.Dress` gives the
+level's islands a `Levels.Piece.look` and adds non-solid 4D dressing: a grass carpet on each island whose height goes
+up and down along q (the side view shows it as a row of grass blades), a lumpy rocky root under each (deeper at some q
+than others), crystals that grow and sink with q (`Decor4.Round`, or `Decor4.Grow` to peak at the level's end),
+a tree, glowing flowers, a lantern riding the shuttle, and out in the sky shards that bloom in and out along q, small
+sky islands that rise or sink as you move in q (`Decor4.Along` with `dy`), and a moon that waxes and wanes. **Keep all
+of it inside q -10..10**: `LevelManager.MeasureQ` counts every piece, so anything past that moves the end of the 4th
+dimension away from where the shuttle docks (no `leanQ` on pieces that span the whole range).
+
+A piece with a `look` gets `LevelManager.LookMaterial(look, color)`: `isle`/`moss`/`farisle` (Shaders/Isle: grass on
+top and on a ragged lip found by height `_TopY`, so the side view shows it too; strata below; `moss` adds the
+shuttle's pulsing runes), `foliage`/`bark` (Shaders/Foliage, foliage sways), `glow`/`shard`/`moon` (Shaders/Glow,
+shards bob). Vertex motion in those shaders is a smooth function of world position, so every copy of a slice corner
+moves alike and slices stay closed. `Levels.Level.sky = "dusk"` makes `LevelManager.ApplySky` set the skybox to
+Shaders/Sky and the looks' own haze (`_HazeRange`, `_HazeColor`; not Unity's fog, whose variants the build strips);
+other levels get the scene's sky back and no haze. `LevelManager.Update` sets `_PlayerQ` every frame: the sky's sun
+sets as q goes from -10 to 10. Shared shader code is in `Shaders/Dusk.cginc`. All shader time is `_Time`, which stops
+while Squench pauses.
+
 Each `Entity` (`Assets/Resources/Scripts/Entities/Entity.cs`) has a 4D shape from a `Shape4DGenerator`
 (`Assets/Resources/Scripts/Primatives/Generators/`). Its `Shape4DRenderer` keeps two 3D meshes: `shape3Rend` for
 the 3D view and `shape2Rend` for the side view. In the scene, only `Player Variant` (you, a `HyperCube`) and

@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using Color = UnityEngine.Color;
+
+/// <summary>
+/// Level 1's dusk look: floating grassy islands under a sunset sky. Dress() gives the level's own islands their
+/// look (LevelManager.LookMaterial) and adds the 4D dressing around them: grass carpets whose blades show in the side
+/// view, rocky roots hanging under each island, glowing crystals that grow and sink as you move through q, a tree,
+/// glowing flowers, a lantern riding the shuttle, and, out in the sky, shards that bloom in and out along q, small
+/// islands that rise and sink as you move, and a moon that waxes and wanes. None of it is solid, and all of it stays
+/// inside the level's q range (-10..10), so the end of the 4th dimension (LevelManager.QRange) stays where it was.
+/// </summary>
+public static class Dusk
+{
+    const double Q0 = -10, Q1 = 10;   // the level's q range: nothing may reach past it
+    const double Top = 4;             // the islands' top
+    const double Radius = 3.5;        // the islands' top radius (Levels.stoneTop)
+
+    public static readonly Color grass = new Color(0.55f, 0.86f, 0.42f), moss = new Color(0.74f, 0.56f, 1f),
+        leaves = new Color(0.36f, 0.7f, 0.42f), bark = new Color(0.42f, 0.27f, 0.25f), cyan = new Color(0.35f, 0.95f, 1f),
+        violet = new Color(0.75f, 0.45f, 1f), amber = new Color(1f, 0.75f, 0.35f), pink = new Color(1f, 0.45f, 0.7f),
+        moon = new Color(1f, 0.93f, 0.85f), blade = new Color(0.45f, 0.78f, 0.4f);
+
+    static Levels.Piece Decor(string name, string kind, string look, Color color, Func<Mesh4> shape)
+    {
+        return new Levels.Piece { name = name, kind = kind, look = look, color = color, solid = false, shape = shape };
+    }
+
+    static Vec4 At(double x, double z, double y = Top) { return new Vec4(x, y, z, 0); }
+
+    // stations for something that lasts the whole level, riding along with an island that moves 'dz' over q
+    static Decor4.Station[] Still(int n = 2, double dz = 0)
+    {
+        return Decor4.Along(Q0, Q1, n, t => new Vec4(0, 0, dz * t, 0));
+    }
+
+    // a carpet's stations: its height goes up and down every half unit of q, so the side view shows grass blades
+    static Decor4.Station[] Blades(int seed, double dz = 0)
+    {
+        var rnd = new Random(seed);
+        var st = new List<Decor4.Station>();
+        for (double q = Q0; q <= Q1 + 1e-9; q += 0.5)
+        {
+            bool tip = st.Count % 2 == 1;
+            double t = (q - Q0) / (Q1 - Q0);
+            st.Add(new Decor4.Station { q = q, scale = 1, height = tip ? 0.75 + 0.25 * rnd.NextDouble() : 0.25 + 0.1 * rnd.NextDouble(), dz = dz * t });
+        }
+        return st.ToArray();
+    }
+
+    // an underside's stations: deeper at some q than others
+    static Decor4.Station[] Roots(int seed, double dz = 0)
+    {
+        var rnd = new Random(seed);
+        var st = new List<Decor4.Station>();
+        for (double q = Q0; q <= Q1 + 1e-9; q += 2.5)
+        {
+            double t = (q - Q0) / (Q1 - Q0);
+            st.Add(new Decor4.Station { q = q, scale = 0.93 + 0.07 * rnd.NextDouble(), height = 0.75 + 0.4 * rnd.NextDouble(), dz = dz * t });
+        }
+        return st.ToArray();
+    }
+
+    // grass and roots for one island at (x, z), which moves dz over the level's q (the shuttle)
+    static IEnumerable<Levels.Piece> Ground(string name, double x, double z, string look, Color color, int seed, double dz = 0)
+    {
+        yield return Decor(name + " (grass)", "grass", look, color,
+            () => Decor4.Carpet(new Vec4(x, Top - 0.1, z, 0), Radius + 0.06, 0.4, Blades(seed, dz), seed));
+        yield return Decor(name + " (rocky root)", "root", look, color,
+            () => Decor4.Underside(new Vec4(x, 0, z, 0), 3.0, 5.5, Roots(seed + 1, dz), seed + 2));
+    }
+
+    // a tuft of grass blades at (x, z), leaning outwards
+    static Levels.Piece Tuft(double x, double z, int seed)
+    {
+        return Decor("Grass tuft", "grass", "foliage", blade, () =>
+        {
+            var rnd = new Random(seed);
+            var blades = new List<Mesh4>();
+            for (int i = 0; i < 5; i++)
+            {
+                double a = rnd.NextDouble() * 2 * Math.PI, h = 0.5 + 0.5 * rnd.NextDouble();
+                blades.Add(Decor4.Loft(At(x + 0.12 * Math.Cos(a), z + 0.12 * Math.Sin(a)), new[] { 0, h }, new[] { 0.07, 0.01 },
+                                       Still(), 4, 0.35 * Math.Cos(a), 0.35 * Math.Sin(a)));
+            }
+            return Mesh4.Combine(blades.ToArray());
+        });
+    }
+
+    // a flower with a glowing head that bobs
+    static IEnumerable<Levels.Piece> Flower(double x, double z, double h, Color head, int seed)
+    {
+        yield return Decor("Flower (stem)", "flower", "foliage", blade, () =>
+            Decor4.Loft(At(x, z), new[] { 0, h }, new[] { 0.05, 0.035 }, Still(), 5, 0.08));
+        yield return Decor("Glowing flower", "flower", "glow", head, () =>
+            Decor4.Ball(new Vec4(x + 0.08 * h, Top + h + 0.12, z, 0), 0.2, 7, 4, 0,
+                        Decor4.Along(Q0, Q1, 9, null, t => 0.8 + 0.25 * Math.Sin(t * Math.PI * 6 + seed))));
+    }
+
+    /// <summary>Gives level 1's islands the dusk look and adds its 4D dressing. The islands are kept as they were.</summary>
+    public static Levels.Piece[] Dress(Levels.Piece[] islands)
+    {
+        var list = new List<Levels.Piece>();
+        foreach (Levels.Piece p in islands)
+        {
+            p.look = p.kind == "shuttle" ? "moss" : "isle";
+            p.color = p.kind == "shuttle" ? moss : grass;
+            list.Add(p);
+        }
+
+        // ---- the starting island, at z 0
+        list.AddRange(Ground("Starting island", 0, 0, "isle", grass, 11));
+        list.Add(Decor("Crystals that grow and sink along the 4th dimension", "crystal", "glow", cyan, () => Mesh4.Combine(
+            Decor4.Crystal(At(-2.3, 1.2), 2.6, 0.42, 7, 1.6, -0.12, 0.04),
+            Decor4.Crystal(At(-2.75, 0.5), 1.6, 0.3, 6, -1.2, -0.3, -0.1),
+            Decor4.Crystal(At(-1.8, 1.9), 1.2, 0.26, 5, 1.0, -0.1, 0.3))));
+        list.Add(Decor("Tree (trunk)", "tree", "bark", bark, () => Decor4.Trunk(At(2.5, 1.7), 2.4, 0.24, 0.12, 0, Still())));
+        list.Add(Decor("Tree", "tree", "foliage", leaves, () => Mesh4.Combine(
+            Decor4.Ball(At(2.75, 1.7, Top + 3.0), 1.25, 9, 6, 0, Decor4.Along(Q0, Q1, 9, t => new Vec4(0, 0.15 * Math.Sin(t * 12), 0, 0), t => 0.92 + 0.08 * Math.Cos(t * 9))),
+            Decor4.Ball(At(2.1, 2.1, Top + 2.4), 0.8, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.85 + 0.15 * Math.Sin(t * 11))))));
+        list.AddRange(Flower(-1.9, -2.6, 0.7, pink, 1));
+        list.AddRange(Flower(2.9, -0.9, 0.55, amber, 2));
+        list.AddRange(Flower(-3.0, -0.7, 0.5, violet, 3));
+        list.Add(Tuft(1.4, -2.9, 4));
+        list.Add(Tuft(-2.9, 1.8, 5));
+        list.Add(Tuft(2.2, -2.4, 6));
+
+        // ---- the shuttle: violet moss, glowing runes (its look) and a lantern riding along
+        list.AddRange(Ground("Shuttle", 0, 7, "moss", moss, 21, 20));
+        list.Add(Decor("Lantern post on the shuttle", "lantern", "bark", bark, () =>
+            Decor4.Loft(At(2.6, 7.4), new[] { 0, 1.9 }, new[] { 0.09, 0.06 }, Still(2, 20), 6)));
+        list.Add(Decor("Lantern", "lantern", "shard", amber, () =>
+            Decor4.Shard(new Vec4(2.6, Top + 2.3, 7.4, 0), 0.8, 0.22, Decor4.Along(Q0, Q1, 11, t => new Vec4(0, 0, 20 * t, 0)))));
+
+        // ---- the far island, at z 34: crystals rise around the finish as you arrive (q 10)
+        list.AddRange(Ground("Far island", 0, 34, "isle", grass, 31));
+        for (int i = 0; i < 5; i++)
+        {
+            double a = Math.PI * (0.25 + 0.375 * i); // round the back and sides, the way in left open
+            double cx = 2.95 * Math.Cos(a), cz = 34 + 2.95 * Math.Sin(a);
+            Color col = i % 2 == 0 ? violet : cyan;
+            double h = 1.4 + 0.45 * (i % 3);
+            list.Add(Decor("Crystal rising as you arrive", "crystal", "glow", col, () =>
+                Decor4.Crystal(At(cx, cz), h, 0.32, 1, 1.2, cx * 0.06, (cz - 34) * 0.06, 0, Decor4.Grow(2, Q1, 6, 0.1, 1.2))));
+        }
+        list.Add(Decor("Pine tree (trunk)", "tree", "bark", bark, () => Decor4.Trunk(At(-2.6, 32.4), 1.6, 0.2, 0, 0, Still())));
+        list.Add(Decor("Pine tree", "tree", "foliage", leaves, () => Decor4.PineCrown(At(-2.6, 32.4), 0.9, 3.4, 1.2,
+            Decor4.Along(Q0, Q1, 7, null, t => 0.9 + 0.1 * Math.Sin(t * 10)))));
+        list.Add(Tuft(2.7, 32.0, 7));
+        list.AddRange(Flower(2.2, 31.6, 0.6, pink, 8));
+        for (int i = 0; i < 3; i++)
+        {
+            double a = 2 * Math.PI * i / 3;
+            double lx = 1.6 * Math.Cos(a), lz = 34 + 1.6 * Math.Sin(a), ly = Top + 2.6 + 0.4 * i;
+            list.Add(Decor("Lantern over the finish", "lantern", "shard", amber, () =>
+                Decor4.Shard(new Vec4(lx, ly, lz, 0), 0.7, 0.2, Decor4.Grow(3, Q1, 6, 0.1, 2.0))));
+        }
+
+        // ---- out in the sky
+        // shards that bloom in and out as you move through q, each around its own q
+        double[][] shards =
+        {
+            new double[] { -7, 6, -2, -6 }, new double[] { 8, 8, 4, -2 }, new double[] { -9, 3, 14, 2 }, new double[] { 7, 5, 20, 6 },
+            new double[] { -6, 9, 26, -3 }, new double[] { 9, 2, 30, 1 }, new double[] { -8, 7, 40, 7 }, new double[] { 6, 10, 12, -7 },
+        };
+        for (int i = 0; i < shards.Length; i++)
+        {
+            double[] s = shards[i];
+            Color col = i % 3 == 0 ? cyan : i % 3 == 1 ? violet : pink;
+            list.Add(Decor("Floating shard, there only near one place in the 4th dimension", "shard", "shard", col, () =>
+                Decor4.Shard(new Vec4(s[0], s[1], s[2], 0), 1.6, 0.42, Decor4.Round(s[3], 2.8, 7, 0.1, 2.5))));
+        }
+
+        // small islands far off, rising or sinking as you move through q
+        double[][] isles =
+        {
+            // x, y, z, radius, rise over the level's q
+            new[] { -17, 3, 10, 2.6, 5 }, new[] { 19, 6, 20, 3.2, -6 }, new[] { -24, 9, 34, 3.5, -4 },
+            new[] { 15, -2, 44, 2.4, 7 }, new[] { -6, 14, 62, 4.5, 3 },
+        };
+        for (int i = 0; i < isles.Length; i++)
+        {
+            double[] s = isles[i];
+            Func<Decor4.Station[]> st = () => Decor4.Along(Q0, Q1, 5, t => new Vec4(0, s[4] * (t - 0.5), 0, 0));
+            list.Add(Decor("Sky island, rising and sinking along the 4th dimension", "sky-island", "farisle", grass, () =>
+                Decor4.SkyIsle(new Vec4(s[0], s[1], s[2], 0), s[3], st(), 40 + i)));
+            if (i % 2 == 0)
+                list.Add(Decor("Pine tree on a sky island", "tree", "foliage", leaves, () =>
+                    Decor4.PineCrown(new Vec4(s[0] + 0.3 * s[3], s[1], s[2], 0), 0.2, 2.2 * s[3] * 0.6, 0.45 * s[3], st())));
+            else
+                list.Add(Decor("Crystal on a sky island", "crystal", "glow", i == 1 ? cyan : violet, () =>
+                    Decor4.Crystal(new Vec4(s[0] - 0.2 * s[3], s[1], s[2], 0), 1.3 * s[3], 0.22 * s[3], 1, 0, 0.1, 0, 0, st())));
+        }
+
+        // a moon that waxes and wanes as you move through q
+        list.Add(Decor("A 4D moon", "moon", "moon", moon, () =>
+            Decor4.Ball(new Vec4(-30, 42, 95, 0), 9, 14, 9, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.7 + 0.3 * Math.Sin(Math.PI * t)))));
+
+        return list.ToArray();
+    }
+}

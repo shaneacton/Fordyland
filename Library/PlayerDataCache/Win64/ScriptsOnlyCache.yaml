@@ -12,6 +12,7 @@ ScriptsOnlyBuild:
     - Shape4DRenderer
     UnityEditor.TestRunner.dll:
     - UnityEditor.TestTools.TestRunner.Api.CallbacksHolder
+    - UnityEditor.TestTools.TestRunner.TestListCacheData
   sceneClasses:
     Assets/Scenes/SampleScene.unity:
     - Class: 1
@@ -49,23 +50,23 @@ ScriptsOnlyBuild:
     - Class: 109
       Script: {instanceID: 0}
     - Class: 114
-      Script: {instanceID: 11402}
+      Script: {instanceID: 11410}
     - Class: 114
-      Script: {instanceID: 11588}
+      Script: {instanceID: 11596}
     - Class: 114
-      Script: {instanceID: 11674}
+      Script: {instanceID: 11682}
     - Class: 114
-      Script: {instanceID: 11784}
+      Script: {instanceID: 11792}
     - Class: 114
-      Script: {instanceID: 11946}
+      Script: {instanceID: 11956}
     - Class: 114
-      Script: {instanceID: 12102}
+      Script: {instanceID: 12112}
     - Class: 114
-      Script: {instanceID: 12138}
+      Script: {instanceID: 12148}
     - Class: 114
-      Script: {instanceID: 12312}
+      Script: {instanceID: 12322}
     - Class: 114
-      Script: {instanceID: 12664}
+      Script: {instanceID: 12674}
     - Class: 115
       Script: {instanceID: 0}
     - Class: 136

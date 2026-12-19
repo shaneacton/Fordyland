@@ -15,10 +15,43 @@ using System;
 /// </summary>
 public static class Decor4
 {
-    /// <summary>The rings' shape at one q: their scale (1 = as given), how tall, a turn, and a shift in x and z.</summary>
+    /// <summary>The rings' shape at one q: their scale (1 = as given), how tall, a turn, and a shift in x, y and z.</summary>
     public struct Station
     {
-        public double q, scale, height, twist, dx, dz;
+        public double q, scale, height, twist, dx, dy, dz;
+    }
+
+    /// <summary>
+    /// n stations from q0 to q1 that grow from minScale at q0 to full size at q1, along a quarter circle: the shape
+    /// rises out of nothing as you move towards q1 and is at its biggest there (for things at the end of a level's q).
+    /// </summary>
+    public static Station[] Grow(double q0, double q1, int n, double minScale, double twist = 0)
+    {
+        var st = new Station[n];
+        for (int s = 0; s < n; s++)
+        {
+            double t = (double)s / (n - 1);
+            double scale = Math.Max(minScale, Math.Sin(0.5 * Math.PI * t));
+            st[s] = new Station { q = q0 + (q1 - q0) * t, scale = scale, height = scale, twist = twist * (t - 1) };
+        }
+        return st;
+    }
+
+    /// <summary>
+    /// n stations evenly from q0 to q1 at full size, each moved by move(t) (t 0..1: dx, dy, dz) and scaled by size(t)
+    /// (null: 1). For things that last the whole q range of a level and ride or bob along with it.
+    /// </summary>
+    public static Station[] Along(double q0, double q1, int n, Func<double, Vec4> move = null, Func<double, double> size = null)
+    {
+        var st = new Station[n];
+        for (int s = 0; s < n; s++)
+        {
+            double t = (double)s / (n - 1);
+            Vec4 m = move != null ? move(t) : new Vec4(0, 0, 0, 0);
+            double k = size != null ? size(t) : 1;
+            st[s] = new Station { q = q0 + (q1 - q0) * t, scale = k, height = k, dx = m.x, dy = m.y, dz = m.z };
+        }
+        return st;
     }
 
     /// <summary>
@@ -54,7 +87,7 @@ public static class Decor4
             for (int j = 0; j < rings; j++)
             {
                 double y = ys[j] * st[s].height;
-                var centre = new Vec4(at.x + st[s].dx + leanX * y, at.y + y, at.z + st[s].dz + leanZ * y, st[s].q + leanQ * y);
+                var centre = new Vec4(at.x + st[s].dx + leanX * y, at.y + st[s].dy + y, at.z + st[s].dz + leanZ * y, st[s].q + leanQ * y);
                 for (int k = 0; k < sides; k++)
                 {
                     double angle = 2 * Math.PI * k / sides + st[s].twist;
@@ -108,7 +141,7 @@ public static class Decor4
     // ------------------------------------------------------------------ round things
 
     /// <summary>A 4D ball (a glome, cut into rings): a ball in the 3D view that grows and shrinks, a disc in the side view.</summary>
-    public static Mesh4 Ball(Vec4 centre, double radius, int sides = 9, int rings = 6, int stations = 7)
+    public static Mesh4 Ball(Vec4 centre, double radius, int sides = 9, int rings = 6, int stations = 7, Station[] st = null)
     {
         var ys = new double[rings]; var rs = new double[rings];
         for (int j = 0; j < rings; j++)
@@ -117,7 +150,7 @@ public static class Decor4
             ys[j] = -radius * Math.Cos(a);
             rs[j] = radius * Math.Sin(a);
         }
-        return Loft(centre, ys, rs, Round(centre.q, radius, stations, 0.12), sides);
+        return Loft(centre, ys, rs, st ?? Round(centre.q, radius, stations, 0.12), sides);
     }
 
     /// <summary>
@@ -125,10 +158,10 @@ public static class Decor4
     /// in the middle of its q range and sinks back in towards the ends.
     /// </summary>
     public static Mesh4 Crystal(Vec4 at, double height, double radius, double qHalf, double twist = 1.2,
-                                double leanX = 0, double leanZ = 0, double leanQ = 0)
+                                double leanX = 0, double leanZ = 0, double leanQ = 0, Station[] st = null)
     {
         return Loft(at, new[] { 0, 0.22 * height, 0.7 * height, height }, new[] { 0.7 * radius, radius, 0.75 * radius, 0.03 },
-                    Round(at.q, qHalf, 7, 0.1, twist), 6, leanX, leanZ, leanQ);
+                    st ?? Round(at.q, qHalf, 7, 0.1, twist), 6, leanX, leanZ, leanQ);
     }
 
     /// <summary>A rough boulder: seven lumpy sides, a different lump at every corner, turning slowly through q.</summary>
@@ -143,19 +176,19 @@ public static class Decor4
     }
 
     /// <summary>A trunk or post: a tapering cylinder, round in q too (it is as thick in q as in x and z).</summary>
-    public static Mesh4 Trunk(Vec4 at, double height, double radius, double leanX = 0, double leanQ = 0)
+    public static Mesh4 Trunk(Vec4 at, double height, double radius, double leanX = 0, double leanQ = 0, Station[] st = null)
     {
         return Loft(at, new[] { 0, height }, new[] { radius * 1.25, radius * 0.8 },
-                    Round(at.q, radius * 1.1, 5, 0.35, 0, false), 7, leanX, 0, leanQ);
+                    st ?? Round(at.q, radius * 1.1, 5, 0.35, 0, false), 7, leanX, 0, leanQ);
     }
 
     /// <summary>A pine tree's crown: three tiers of cones, smaller towards the top, starting 'from' above 'at'.</summary>
-    public static Mesh4 PineCrown(Vec4 at, double from, double height, double width)
+    public static Mesh4 PineCrown(Vec4 at, double from, double height, double width, Station[] st = null)
     {
         double h = height;
         var ys = new[] { 0, 0.36 * h, 0.38 * h, 0.66 * h, 0.68 * h, h };
         var rs = new[] { width, 0.42 * width, 0.78 * width, 0.3 * width, 0.55 * width, 0.03 };
-        return Loft(new Vec4(at.x, at.y + from, at.z, at.q), ys, rs, Round(at.q, width, 6, 0.12, 0.5, false), 8);
+        return Loft(new Vec4(at.x, at.y + from, at.z, at.q), ys, rs, st ?? Round(at.q, width, 6, 0.12, 0.5, false), 8);
     }
 
     /// <summary>A mushroom's cap: a dome, round in q, standing 'from' above 'at'.</summary>
@@ -282,5 +315,56 @@ public static class Decor4
         };
         if (hat) person.hat = Crystal(new Vec4(x, headY + headR * 0.6, z, q), 0.55 * s, 0.17 * s, headR * 0.9, 0.6);
         return person;
+    }
+
+    // ------------------------------------------------------------------ floating islands (level 1's dusk look)
+
+    static double[,] Lumps(int rings, int sides, int seed, double lo, double hi, int keepLastRings = 0)
+    {
+        var rnd = new Random(seed);
+        var j = new double[rings, sides];
+        for (int r = 0; r < rings; r++)
+            for (int k = 0; k < sides; k++)
+                j[r, k] = r >= rings - keepLastRings ? 1 : lo + (hi - lo) * rnd.NextDouble();
+        return j;
+    }
+
+    /// <summary>
+    /// The rocky root hanging under a floating island: a lumpy upside-down cone from 'depth' below 'at' (the island's
+    /// bottom centre) up into the island, 'radius' wide at the top. Its stations' heights make it deeper at some q
+    /// than at others, so the side view shows a jagged underside and the 3D view one that shifts as you move in q.
+    /// </summary>
+    public static Mesh4 Underside(Vec4 at, double radius, double depth, Station[] st, int seed)
+    {
+        double d = depth;
+        return Loft(at, new[] { -d, -0.72 * d, -0.4 * d, 0.3 }, new[] { 0.12 * radius, 0.42 * radius, 0.78 * radius, 0.97 * radius },
+                    st, 9, 0, 0, 0, Lumps(4, 9, seed, 0.72, 1.18, 1));
+    }
+
+    /// <summary>
+    /// A grass carpet on an island's top: a lumpy-edged disc, 'radius' wide, sunk a little into the top at 'at'. Give
+    /// it stations whose heights go up and down along q, and the side view shows a row of grass blades on the island.
+    /// </summary>
+    public static Mesh4 Carpet(Vec4 at, double radius, double tall, Station[] st, int seed)
+    {
+        return Loft(at, new[] { 0, tall }, new[] { 0.9 * radius, radius }, st, 16, 0, 0, 0, Lumps(2, 16, seed, 1.0, 1.08));
+    }
+
+    /// <summary>A floating shard: a long five-sided double point, centred on 'centre', turning through q.</summary>
+    public static Mesh4 Shard(Vec4 centre, double height, double radius, Station[] st)
+    {
+        return Loft(new Vec4(centre.x, centre.y - height / 2, centre.z, centre.q), new[] { 0, 0.45 * height, height },
+                    new[] { 0.03, radius, 0.03 }, st, 5);
+    }
+
+    /// <summary>
+    /// A small island far out in the sky: a flat grassy top and a lumpy root under it, 'radius' wide, its top
+    /// centre at 'at'. The stations move it (dy: it rises or sinks as you move through q).
+    /// </summary>
+    public static Mesh4 SkyIsle(Vec4 at, double radius, Station[] st, int seed)
+    {
+        double r = radius;
+        return Loft(at, new[] { -1.7 * r, -1.1 * r, -0.5 * r, -0.15 * r, 0 }, new[] { 0.1 * r, 0.4 * r, 0.8 * r, r, 0.94 * r },
+                    st, 9, 0, 0, 0, Lumps(5, 9, seed, 0.75, 1.15, 2));
     }
 }

@@ -13,6 +13,8 @@ public static class Levels
         // a decoration: drawn in this colour (Shaders/Decor) instead of the platforms' look; solid false: walk through it
         public UnityEngine.Color? color;
         public bool solid = true;
+        // a look from LevelManager.LookMaterial ("isle", "moss", "glow", ...; Dusk.cs), tinted by color; null: as above
+        public string look;
     }
 
     public class Level
@@ -23,6 +25,7 @@ public static class Levels
         public float fallLimit = -10;  // below this height the player is put back at the start
         public Piece[] pieces;
         public Finish finish;          // reaching it ends the level
+        public string sky;             // "dusk": the sunset sky and haze of LevelManager.ApplySky; null: the plain sky
     }
 
     /// <summary>
@@ -95,7 +98,9 @@ public static class Levels
             name = "The shuttle",
             hint = "Reach the pink finish! W A S D move, Space jumps, Z / X move the shuttle",
             start = new Vector4(0, 8, 0, 0),
-            pieces = new[]
+            sky = "dusk",
+            // Dusk.cs gives these the floating-island look and adds the 4D dressing round them
+            pieces = Dusk.Dress(new[]
             {
                 // laid out straight ahead (z), where the camera looks at the start
                 // every piece spans the same q, so the 4th dimension ends (a wall: LevelManager.QRange) where the
@@ -103,7 +108,7 @@ public static class Levels
                 Stone("Starting island", 0, 0, -10, 10),
                 Island("Shuttle", new Vec4(0, 0, 7, -10), new Vec4(0, 0, 27, 10), "shuttle"),
                 Stone("Far island", 0, 34, -10, 10),
-            },
+            }),
             finish = StoneFinish(0, 34, -10, 10)
         },
         new Level

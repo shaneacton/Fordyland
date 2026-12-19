@@ -61,6 +61,7 @@
      <Compile Include="Assets\OutlineToolkit\Script\MeshProcessor.cs" />
      <Compile Include="Assets\Resources\Scripts\Entities\Entity.cs" />
      <Compile Include="Assets\Resources\Scripts\Levels\CameraRoutes.cs" />
+     <Compile Include="Assets\Resources\Scripts\Levels\Dusk.cs" />
      <Compile Include="Assets\Resources\Scripts\Levels\Garden.cs" />
      <Compile Include="Assets\Resources\Scripts\Levels\LevelManager.cs" />
      <Compile Include="Assets\Resources\Scripts\Levels\LevelPiece.cs" />
@@ -81,12 +82,17 @@
      <None Include="Assets\Resources\Shaders\Decor.shader" />
      <None Include="Assets\OutlineToolkit\Shader\StandardSurfaceOutlined.shader" />
      <None Include="Assets\OutlineToolkit\Happy Flower\happy flower care instructions.txt" />
+     <None Include="Assets\Resources\Shaders\Foliage.shader" />
      <None Include="Assets\OutlineToolkit\Shader\Outline.shader" />
      <None Include="Assets\OutlineToolkit\Shader\OutlineDepthDependant.shader" />
      <None Include="Assets\OutlineToolkit\Shader\EncodedDepth.shader" />
+     <None Include="Assets\Resources\Shaders\Sky.shader" />
+     <None Include="Assets\Resources\Shaders\Dusk.cginc" />
      <None Include="Assets\OutlineToolkit\Shader\EdgeDetect.shader" />
      <None Include="Assets\OutlineToolkit\Shader\Normals.shader" />
      <None Include="Assets\OutlineToolkit\README.txt" />
+     <None Include="Assets\Resources\Shaders\Glow.shader" />
+     <None Include="Assets\Resources\Shaders\Isle.shader" />
      <None Include="Assets\OutlineToolkit\Shader\EdgeCombine.shader" />
      <None Include="Assets\OutlineToolkit\Shader\ProcessedEdges.shader" />
  <Reference Include="Unity.Timeline.Editor">

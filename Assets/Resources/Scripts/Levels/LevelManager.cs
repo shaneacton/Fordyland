@@ -128,7 +128,10 @@ public class LevelManager : MonoBehaviour
 
     void Update()
     {
-        if (!ready || SquenchLink.IsPaused) return;
+        if (!ready) return;
+        Player who = Player();
+        if (who != null) Shader.SetGlobalFloat("_PlayerQ", who.getPosition().q); // the dusk sky and looks shift with q
+        if (SquenchLink.IsPaused) return;
 
         if (Input.GetKeyDown(KeyCode.Tab)) SetMenu(!menuOpen);
         else if (menuOpen && Input.GetKeyDown(KeyCode.Escape)) SetMenu(false);
@@ -191,11 +194,14 @@ public class LevelManager : MonoBehaviour
         Levels.Level level = Levels.all[index];
         foreach (Levels.Piece piece in level.pieces)
         {
-            Entity e = Spawn(piece, piece.color.HasValue ? DecorMaterial(piece.color.Value) : material, piece.solid);
+            Material mat = piece.look != null ? LookMaterial(piece.look, piece.color ?? Color.white)
+                         : piece.color.HasValue ? DecorMaterial(piece.color.Value) : material;
+            Entity e = Spawn(piece, mat, piece.solid);
             if (piece.drift != Vector3.zero) drifting[e] = piece.drift;
         }
         SpawnFinish(level);
         MeasureQ(level);
+        ApplySky(level);
         finished = reachedFinish = false;
         current = index;
         Player().teleport(level.start);
@@ -242,6 +248,56 @@ public class LevelManager : MonoBehaviour
         m = new Material(shader) { color = color };
         decorMaterials[color] = m;
         return m;
+    }
+
+    // ------------------------------------------------------------------ looks (Dusk.cs: level 1's floating islands)
+
+    readonly Dictionary<string, Material> lookMaterials = new Dictionary<string, Material>();
+
+    /// <summary>
+    /// A material for one of the looks in Assets/Resources/Shaders, tinted by 'color':
+    /// isle and moss (Isle: grass on top, strata on the sides; moss adds glowing runes), farisle (the same, for sky
+    /// islands, whose tops move), foliage and bark (Foliage: soft banded light; foliage sways in the wind), glow, shard
+    /// and moon (Glow: pulsing light with a bright rim; shards bob).
+    /// </summary>
+    public Material LookMaterial(string look, Color color)
+    {
+        string key = look + "/" + color;
+        Material m;
+        if (lookMaterials.TryGetValue(key, out m)) return m;
+        string shader = look == "isle" || look == "moss" || look == "farisle" ? "Fordyland/Isle"
+                      : look == "foliage" || look == "bark" ? "Fordyland/Foliage" : "Fordyland/Glow";
+        m = new Material(Shader.Find(shader) ?? Shader.Find("Unlit/Color")) { color = color };
+        switch (look)
+        {
+            case "moss": m.SetFloat("_Runes", 1); m.SetColor("_GrassDark", new Color(0.32f, 0.22f, 0.6f)); break;
+            case "farisle": m.SetFloat("_TopY", -1000); break;
+            case "foliage": m.SetFloat("_Sway", 0.09f); break;
+            case "shard": m.SetFloat("_Bob", 0.3f); break;
+            case "moon": m.SetFloat("_Haze", 0.25f); m.SetFloat("_Bands", 0); break;
+        }
+        lookMaterials[key] = m;
+        return m;
+    }
+
+    Material defaultSky, duskSky;
+    bool skySaved;
+
+    /// <summary>The level's sky and haze: "dusk" is the sunset sky (Shaders/Sky) with a lilac haze far off; others get
+    /// the scene's own sky back and no haze.</summary>
+    void ApplySky(Levels.Level level)
+    {
+        if (!skySaved) { defaultSky = RenderSettings.skybox; skySaved = true; }
+        bool dusk = level.sky == "dusk";
+        if (dusk && duskSky == null)
+        {
+            Shader sky = Shader.Find("Fordyland/Sky");
+            if (sky != null) duskSky = new Material(sky);
+        }
+        RenderSettings.skybox = dusk && duskSky != null ? duskSky : defaultSky;
+        // the looks' own haze (they do not use Unity's fog): colour, where it starts and where it is thickest
+        Shader.SetGlobalColor("_HazeColor", new Color(0.86f, 0.6f, 0.72f));
+        Shader.SetGlobalVector("_HazeRange", dusk ? new UnityEngine.Vector4(18, 120, 0.8f, 0) : UnityEngine.Vector4.zero);
     }
 
     void ShowBanner(int index)
