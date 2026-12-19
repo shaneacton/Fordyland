@@ -17,6 +17,7 @@ public class LevelManager : MonoBehaviour
     public int current;
     bool menuOpen;
     bool ready;
+    public bool Ready { get { return ready; } }
     readonly List<Entity> pieces = new List<Entity>();
     Material material;
     bool piecesKinematic = true, piecesUseGravity;

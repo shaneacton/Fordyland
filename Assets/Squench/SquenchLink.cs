@@ -227,6 +227,9 @@ public class SquenchLink : MonoBehaviour
                         Send("{\"id\":" + id + ",\"error\":" + Str("Fordyland has no screen called '" + name + "': it has only play and 'Level select'") + "}");
                     break;
                 }
+                case "play":
+                    StartCoroutine(PlayAt(id, msg.ContainsKey("at") ? msg["at"] as string : null));
+                    break;
                 case "mode":
                     if ((msg.ContainsKey("mode") ? msg["mode"] as string : null) == "pc")
                         Send("{\"id\":" + id + ",\"ok\":true}");
@@ -242,6 +245,24 @@ public class SquenchLink : MonoBehaviour
         {
             Send("{\"id\":" + id + ",\"error\":" + Str(e.GetType().Name + ": " + e.Message) + "}");
         }
+    }
+
+    /// <summary>Starts the level with this name, or this number (1 is the first), for a look at it in the check.</summary>
+    IEnumerator PlayAt(string id, string at)
+    {
+        while (LevelManager.singleton == null || !LevelManager.singleton.Ready) yield return null;
+        var names = new List<string>();
+        for (int i = 0; i < Levels.all.Length; i++)
+        {
+            if (string.Equals(Levels.all[i].name, at, StringComparison.OrdinalIgnoreCase) || (i + 1).ToString() == at)
+            {
+                LevelManager.singleton.Load(i);
+                yield return AnswerAfterDrawn(id);
+                yield break;
+            }
+            names.Add((i + 1) + " " + Levels.all[i].name);
+        }
+        Send("{\"id\":" + id + ",\"error\":" + Str("Fordyland has no level called '" + at + "'. Its levels: " + string.Join(", ", names.ToArray())) + "}");
     }
 
     IEnumerator AnswerAfterDrawn(string id)

@@ -134,6 +134,8 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
     type**. Ids: `player-3d`, `player-side`, `<kind>-<instanceId>-3d|-side`.
   - **screens**: `Level select` (the picker; `screen` opens it). If you add another, list it in `screens`, put it
     up in `screen`, and list each of its buttons and texts as things. Resume keeps `timeScale` 0 while the picker is open.
+  - **play**: loads a level by its name or number (`PlayAt`), so the check can look at any level:
+    `check.mjs . --at "The 4D garden"`. New levels in `Levels.all` are found by themselves.
 - `Assets/Squench/Editor/SquenchBuild.cs`: `SquenchBuild.Build`, a release Windows 64-bit player in
   `SquenchBuild/`. Not a development build, so no "Development Build" mark or error console is drawn over the
   game. It sets windowed and resizable only for this build and puts the player settings back afterwards.
