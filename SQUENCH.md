@@ -70,6 +70,13 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
   `Logs/squench-build.log`. It takes about 1–2 minutes when little has changed.
 - `squench.json`: build, files (`SquenchBuild`), run (windowed).
 
+## Building it for Squench
+
+Squench plays the build in this project's own `SquenchBuild/` and offers a restart when a new one is there. Windows does
+not let a program's files be replaced while it runs, so `squench-build.ps1` fails while the game is open in Squench. Either
+close the game there first, or leave the build to Squench: it notices changed code by itself, builds and checks it to the
+side, and puts the new build here when the game is restarted.
+
 ## Side effects of building
 
 `Library/`, `obj/`, the `.csproj`/`.sln` files and `Build/` are in version control in this project, so every
