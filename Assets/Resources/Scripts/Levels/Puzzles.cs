@@ -169,25 +169,25 @@ public static class Puzzles
 
     // ------------------------------------------------------------------ 6. The sweeper
 
-    // a band of fire across the walkway from z0 to z1, 'high' tall, 1.6 wide in q, sliding along q by itself; and
+    // a band of fire across the walkway from z0 to z1, 'high' tall, 2.4 wide in q (slow and wide, so it reads as something sliding past, not a flicker), sliding along q by itself; and
     // under it, from 'trail' on, its trail of embers: harmless, flat on the floor, sliding with it, so the floor ahead
     // glows when the flame passes your q, and the side view shows where it is before you step in
     static IEnumerable<Levels.Piece> Flame(string name, double trail, double z0, double z1, double high, double amplitude, double period, double phase)
     {
         var sweep = new UnityEngine.Vector3((float)amplitude, (float)period, (float)phase);
         yield return new Levels.Piece { name = name, kind = "hazard", look = "glow", color = fire, solid = false, hazard = true,
-            shape = () => Decor4.Block(-2.5, 2.5, 4, 4 + high, z0, z1, -0.8, 0.8), sweep = sweep };
+            shape = () => Decor4.Block(-2.5, 2.5, 4, 4 + high, z0, z1, -1.2, 1.2), sweep = sweep };
         yield return new Levels.Piece { name = name + " (its trail of embers: harmless)", kind = "embers", look = "glow",
-            color = embers, solid = false, shape = () => Decor4.Block(-2.5, 2.5, 4.02, 4.14, trail, z1, -0.8, 0.8), sweep = sweep };
+            color = embers, solid = false, shape = () => Decor4.Block(-2.5, 2.5, 4.02, 4.14, trail, z1, -1.2, 1.2), sweep = sweep };
     }
 
     static Levels.Piece[] SweeperPieces()
     {
         var list = new List<Levels.Piece> { Ground("Walkway", -2.5, 2.5, -3, 40, -6, 6) };
-        list.AddRange(Flame("Low flame", -3, 8, 12, 0.6, 5, 4, 0));
-        list.AddRange(Flame("Wall of fire", 12, 17, 21, 5, 4, 4.4, 1.2));
-        list.AddRange(Flame("Low flame (fast)", 21, 26, 30, 0.6, 5, 3, 0));
-        list.AddRange(Flame("Low flame (slow)", 21, 26, 30, 0.6, 5, 5.2, 2.5));
+        list.AddRange(Flame("Low flame", -3, 8, 12, 0.6, 5, 8, 0));
+        list.AddRange(Flame("Wall of fire", 12, 17, 21, 5, 4, 8.8, 1.2));
+        list.AddRange(Flame("Low flame (fast)", 21, 26, 30, 0.6, 5, 6, 0));
+        list.AddRange(Flame("Low flame (slow)", 21, 26, 30, 0.6, 5, 10.4, 2.5));
         return list.ToArray();
     }
 
