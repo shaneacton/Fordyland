@@ -64,10 +64,14 @@ public class SceneRenderer : MonoBehaviour
         }
     }
 
-    // Where the side view looks along q. It stays put while you move near the middle, so moving through the 4th
-    // dimension (Z/X) shows as your cube moving across the side view, and follows only when you near its edge.
+    // Where the side view looks along q: centred on you, plus a small lead in the direction you move along q,
+    // so you see a little more of what you are heading into. The lead eases in and out.
     static float? camera2Q;
-    const float camera2FreeShare = 0.6f; // of the half-width of the side view, at your distance
+    static float camera2QVelocity, lastPlayerQ, smoothedQSpeed;
+    const float camera2LeadShare = 0.22f;   // of the half-width of the side view, at your distance, at full speed
+    const float camera2LeadFullSpeed = 6f;  // q speed (units/s) at which the lead is full
+    const float camera2LeadSmoothing = 12f; // how fast the measured q speed settles (1/s)
+    const float camera2LeadTime = 0.3f;     // how long the camera takes to settle on its target (s)
 
     // Its height follows softly, so a jump moves the cube up the view instead of the whole world down.
     static float camera2Y, camera2YVelocity;
@@ -77,14 +81,26 @@ public class SceneRenderer : MonoBehaviour
         float playerQ = player.getPosition().q;
         float playerY = player.getPosition().y;
         float halfWidth = -camera2DOffset.z * Mathf.Tan(camera2.fieldOfView * 0.5f * Mathf.Deg2Rad) * camera2.aspect;
-        float free = halfWidth * camera2FreeShare;
-        bool jump = snap || !camera2Q.HasValue || Mathf.Abs(playerQ - camera2Q.Value) > halfWidth * 2; // start or teleport
-        if (jump) { camera2Q = playerQ; camera2Y = playerY; camera2YVelocity = 0; }
+        float dt = Time.deltaTime;
+        bool jump = snap || !camera2Q.HasValue || Mathf.Abs(playerQ - camera2Q.Value) > halfWidth * 2
+                    || Mathf.Abs(playerQ - lastPlayerQ) > halfWidth; // start, respawn or teleport
+        if (jump)
+        {
+            camera2Q = playerQ; camera2QVelocity = 0; smoothedQSpeed = 0;
+            camera2Y = playerY; camera2YVelocity = 0;
+        }
         else
         {
-            camera2Q = Mathf.Clamp(camera2Q.Value, playerQ - free, playerQ + free);
+            if (dt > 0)
+            {
+                float qSpeed = (playerQ - lastPlayerQ) / dt;
+                smoothedQSpeed += (qSpeed - smoothedQSpeed) * (1f - Mathf.Exp(-camera2LeadSmoothing * dt));
+            }
+            float lead = Mathf.Clamp(smoothedQSpeed / camera2LeadFullSpeed, -1f, 1f) * camera2LeadShare * halfWidth;
+            camera2Q = Mathf.SmoothDamp(camera2Q.Value, playerQ + lead, ref camera2QVelocity, camera2LeadTime, Mathf.Infinity, dt);
             camera2Y = Mathf.SmoothDamp(camera2Y, playerY, ref camera2YVelocity, camera2YFollowTime, Mathf.Infinity, Time.deltaTime);
         }
+        lastPlayerQ = playerQ;
         camera2.transform.position = new Vector3(camera2Q.Value, camera2Y, 0) + camera2DOffset;
         //Debug.Log("setting cam3 pos to: " + player.playerController.cameraAnchor.transform.position);
         camera3.transform.position = player.playerController.cameraAnchor.transform.position;

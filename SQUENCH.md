@@ -11,8 +11,8 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
 
 - left, about 60%: the **3D view**, the 3D slice of the 4D world at your Q, seen from behind you (`camera3D`, layer `3D`);
 - right, about 40%: the **side view**, the slice at your X and Z, with Q across and height Y up (`camera2D`, layer `2D`).
-  Its camera does not stay locked on you along Q (`SceneRenderer.updateCameras`): you move freely over the middle
-  60% of its width and it follows only past that, so Z/X shows as your cube moving across this view. On the left,
+  Its camera keeps you centred along Q (`SceneRenderer.updateCameras`), plus a small lead in the direction you move
+  along Q (smoothed Q speed / 6, clamped to ±1, times 0.22 of the half-width, eased with SmoothDamp over 0.3 s). On the left,
   Z/X never moves you in 3D: what slides there are the platforms, which are a different 3D shape at every Q. On a respawn or level change
   more than a view's width away, the side camera jumps straight to you. Its height follows you softly (`camera2Y`);
 - a thin gap between them.
