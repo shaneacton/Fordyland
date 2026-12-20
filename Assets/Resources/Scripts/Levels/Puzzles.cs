@@ -200,4 +200,54 @@ public static class Puzzles
         pieces = SweeperPieces(),
         finish = Pad(0, 4, 36, -6, 6, 2.2)
     };
+
+    // ------------------------------------------------------------------ 7. The tower
+
+    // A climb of 24 steps, 1.3 apart: one jump up, but two steps (2.6) are higher than a double jump reaches, so you
+    // can't stay on one side. The steps take turns left and right of the middle, and each is there only over a band
+    // of q, a different band from the step before: standing on one, the next one up is missing until you jump and
+    // shift into its band in mid-air. The two sides overlap a little in the middle, so standing at a step's inner edge
+    // the side view shows the next step's band. Every 8 steps a wide landing, solid at every q, catches a fall.
+    const double towerRise = 1.3, towerBase = 4;
+
+    static Levels.Piece[] TowerPieces()
+    {
+        var list = new List<Levels.Piece> { Ground("Foot of the tower", -4, 4, -3, 3, -6, 6) };
+        // each section's bands, in q: wide and simple, then three places, then narrow ones far apart
+        double[][] bands =
+        {
+            new[] { -6, -0.8 }, new[] { 0.8, 6 },
+            new[] { -6, -3.0 }, new[] { -1.2, 1.2 }, new[] { 3.0, 6 }, new[] { -1.2, 1.2 },
+            new[] { -5.7, -4.3 }, new[] { -2.7, -1.3 }, new[] { 0.3, 1.7 }, new[] { 3.3, 4.7 }, new[] { 0.3, 1.7 }, new[] { -2.7, -1.3 },
+        };
+        int[][] sections = { new[] { 0, 1 }, new[] { 2, 3, 4, 5 }, new[] { 6, 7, 8, 9, 10, 11 } };
+        int step = 0;
+        for (int s = 0; s < 3; s++)
+        {
+            for (int i = 0; i < 7; i++)
+            {
+                step++;
+                double top = towerBase + towerRise * step;
+                double[] band = bands[sections[s][i % sections[s].Length]];
+                bool left = step % 2 == 1;
+                list.Add(Box("Step " + step + (left ? " (left)" : " (right)"), "step", "rune", moss,
+                    left ? -3.2 : -0.4, left ? 0.4 : 3.2, top - 0.4, top, -1.2, 1.2, band[0], band[1]));
+            }
+            step++;
+            double landing = towerBase + towerRise * step;
+            list.Add(Box(s < 2 ? "Landing " + (s + 1) : "Top of the tower", "island", "farisle", grass,
+                -3.4, 3.4, landing - 0.8, landing, -1.4, 1.4, -6, 6));
+        }
+        return list.ToArray();
+    }
+
+    public static readonly Levels.Level tower = new Levels.Level
+    {
+        name = "The tower",
+        hint = "Climb! Each step up is on the other side of the 4th dimension: jump, then tap Z or X",
+        start = new Vector4(0, 5, -2, -2),
+        sky = "dusk",
+        pieces = TowerPieces(),
+        finish = Pad(0, towerBase + towerRise * 24, 0, -6, 6, 1.3)
+    };
 }

@@ -135,6 +135,7 @@ public static class Levels
         Puzzles.squeezeChimney,
         Puzzles.blindLeap,
         Puzzles.sweeper,
+        Puzzles.tower,
         Garden.level, // Garden.cs: a garden of 4D decorations
     };
 }

@@ -101,6 +101,12 @@ public static class CameraRoutes
             new Point(0, -1, 0, 24, 5.5f),
             new Point(0, 36, 0, 24, 5.5f),
         } },
+        // The tower: always looking at its face, nearly level and well back, so the steps above are in view.
+        { "The tower", new[]
+        {
+            new Point(0, -2, 0, 6, 9f),
+            new Point(0, 2, 0, 6, 9f),
+        } },
         { "The shuttle", new[]
         {
             new Point(0, 0, 0),
