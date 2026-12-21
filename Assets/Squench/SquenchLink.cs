@@ -227,6 +227,19 @@ public class SquenchLink : MonoBehaviour
                         Send("{\"id\":" + id + ",\"error\":" + Str("Fordyland has no screen called '" + name + "': it has only play and 'Level select'") + "}");
                     break;
                 }
+                case "places":
+                {
+                    // What "play" takes, in the order they are played.
+                    var sb = new StringBuilder("{\"id\":" + id + ",\"ok\":true,\"places\":[");
+                    for (int i = 0; i < Levels.all.Length; i++)
+                    {
+                        if (i > 0) sb.Append(',');
+                        sb.Append(Str(Levels.all[i].name));
+                    }
+                    sb.Append("]}");
+                    Send(sb.ToString());
+                    break;
+                }
                 case "play":
                     StartCoroutine(PlayAt(id, msg.ContainsKey("at") ? msg["at"] as string : null));
                     break;
@@ -247,7 +260,7 @@ public class SquenchLink : MonoBehaviour
         }
     }
 
-    /// <summary>Starts the level with this name, or this number (1 is the first), for a look at it in the check.</summary>
+    /// <summary>Starts the level with this name, or this number (1 is the first), as if the player had picked it.</summary>
     IEnumerator PlayAt(string id, string at)
     {
         while (LevelManager.singleton == null || !LevelManager.singleton.Ready) yield return null;
