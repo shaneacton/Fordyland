@@ -55,6 +55,51 @@ public class Mesh4
         return new Mesh4(verts.ToArray(), tets.ToArray());
     }
 
+    /// <summary>
+    /// The separate pieces this shape is made of (tetrahedra joined by shared vertices), each its own shape. A shape
+    /// in one piece comes back as itself. Used to give every part of a solid decoration its own (convex) collider.
+    /// </summary>
+    public Mesh4[] Parts()
+    {
+        var root = new int[verts.Length];
+        for (int i = 0; i < root.Length; i++) root[i] = i;
+        Func<int, int> find = null;
+        find = v => { while (root[v] != v) { root[v] = root[root[v]]; v = root[v]; } return v; };
+        for (int t = 0; t < TetCount; t++)
+            for (int k = 1; k < 4; k++)
+            {
+                int a = find(tets[4 * t]), b = find(tets[4 * t + k]);
+                if (a != b) root[b] = a;
+            }
+        var groups = new Dictionary<int, List<int>>(); // by root vertex index (an index, not a position)
+        var order = new List<int>();
+        for (int t = 0; t < TetCount; t++)
+        {
+            int r = find(tets[4 * t]);
+            List<int> g;
+            if (!groups.TryGetValue(r, out g)) { g = new List<int>(); groups[r] = g; order.Add(r); }
+            g.Add(t);
+        }
+        if (order.Count == 1) return new[] { this };
+        var parts = new Mesh4[order.Count];
+        var map = new int[verts.Length];
+        for (int p = 0; p < order.Count; p++)
+        {
+            for (int i = 0; i < map.Length; i++) map[i] = -1;
+            var pv = new List<Vec4>();
+            var pt = new List<int>();
+            foreach (int t in groups[order[p]])
+                for (int k = 0; k < 4; k++)
+                {
+                    int v = tets[4 * t + k];
+                    if (map[v] < 0) { map[v] = pv.Count; pv.Add(verts[v]); }
+                    pt.Add(map[v]);
+                }
+            parts[p] = new Mesh4(pv.ToArray(), pt.ToArray());
+        }
+        return parts;
+    }
+
     /// <summary>4D volume.</summary>
     public double Volume()
     {

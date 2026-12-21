@@ -5,8 +5,9 @@ using Color = UnityEngine.Color;
 /// <summary>
 /// Level 3, the 4D garden: one big lawn with a paved path from the start to the finish, and along it a showcase of 4D
 /// decorations (Cells/Decor4.cs): woods, mushrooms, crystals, a gateway, a picnic table with chairs, rocks, a giant you
-/// walk between, and a few things that are only there further along q. Decorations are not solid (walk into them to
-/// see their side-view slice), except the rocks. Coordinates are world coordinates; the lawn's top is at y = 4.
+/// walk between, and a few things that are only there further along q. Decorations are solid, each part on its own
+/// (LevelManager.Load), except the flat path; the side view shows the flat twins when you stand under the giant or
+/// the gateway. Coordinates are world coordinates; the lawn's top is at y = 4.
 /// </summary>
 public static class Garden
 {
@@ -20,9 +21,9 @@ public static class Garden
 
     static Vec4 At(double x, double z, double q = 0) { return new Vec4(x, G, z, q); }
 
-    static Levels.Piece Decor(string name, string kind, Color color, Func<Mesh4> shape, bool solid = false)
+    static Levels.Piece Decor(string name, string kind, Color color, Func<Mesh4> shape, bool solid = true)
     {
-        return new Levels.Piece { name = name, kind = kind, color = color, solid = solid, shape = shape };
+        return new Levels.Piece { name = name, kind = kind, color = color, solid = solid, decoration = true, shape = shape };
     }
 
     static IEnumerable<Levels.Piece> Pine(string name, double x, double z, double q, double height)
@@ -54,7 +55,7 @@ public static class Garden
                 var stones = new List<Mesh4>();
                 for (double z = -15; z <= 12.1; z += 3) stones.Add(Decor4.Block(-1.3, 1.3, G, G + 0.06, z - 1.3, z + 1.3, -12, 12));
                 return Mesh4.Combine(stones.ToArray());
-            }),
+            }, false), // flat on the lawn: walked over, not bumped into
         };
 
         // the woods by the start: pines, and a round tree leaning over the path
@@ -126,7 +127,7 @@ public static class Garden
     public static readonly Levels.Level level = new Levels.Level
     {
         name = "The 4D garden",
-        hint = "Walk into things to see them on the right; Z / X reshapes them",
+        hint = "Stand under the giant or the gateway to see it on the right; Z / X reshapes things",
         start = new Vector4(0, 8, -15, 0),
         pieces = Pieces(),
         finish = new Levels.Finish { from = new Vec4(0, G, 16, -12), to = new Vec4(0, G, 16, 12) },

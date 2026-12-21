@@ -169,6 +169,19 @@ public class SlicerTests
         Assert.Greater(full, 100, "the 3D view hardly ever shows it");
     }
 
+    // A solid decoration gets one collider per separate part, so Parts must give back exactly the pieces combined.
+    [Test]
+    public void PartsAreTheCombinedPieces()
+    {
+        Mesh4 a = Decor4.Block(0, 1, 0, 2, 0, 3, 0, 4), b = Decor4.Block(5, 6, 0, 1, 0, 1, 0, 1), c = Decor4.Crystal(new Vec4(9, 0, 0, 0), 2, 0.4, 1);
+        Mesh4[] parts = Mesh4.Combine(a, b, c).Parts();
+        Assert.AreEqual(3, parts.Length);
+        Assert.AreEqual(a.Volume(), parts[0].Volume(), 1e-9);
+        Assert.AreEqual(b.Volume(), parts[1].Volume(), 1e-9);
+        Assert.AreEqual(c.Volume(), parts[2].Volume(), 1e-9);
+        Assert.AreEqual(1, a.Parts().Length);
+    }
+
     // The case the old engine broke on: the cut goes exactly through vertices.
     [Test]
     public void ExactHitsAreClosed([Values("cube", "block", "path", "tapered")] string name)

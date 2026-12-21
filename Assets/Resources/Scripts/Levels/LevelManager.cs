@@ -271,10 +271,17 @@ public class LevelManager : MonoBehaviour
         {
             Material mat = piece.look != null ? LookMaterial(piece.look, piece.color ?? Color.white)
                          : piece.color.HasValue ? DecorMaterial(piece.color.Value) : material;
-            Entity e = Spawn(piece, mat, piece.solid);
-            if (piece.drift != Vector3.zero) drifting[e] = piece.drift;
-            if (piece.sweep != Vector3.zero) sweeping.Add(new Mover { entity = e, piece = piece });
-            if (piece.hazard) hazards.Add(new Mover { entity = e, piece = piece });
+            // a solid decoration made of separate parts (a crystal cluster, a chair, a person) gets one entity per
+            // part: colliders are convex, so one collider round all of them would fill the gaps between them
+            Mesh4 shape = piece.shape();
+            Mesh4[] parts = piece.solid && piece.decoration ? shape.Parts() : new[] { shape };
+            foreach (Mesh4 part in parts)
+            {
+                Entity e = Spawn(piece, mat, piece.solid, part);
+                if (piece.drift != Vector3.zero) drifting[e] = piece.drift;
+                if (piece.sweep != Vector3.zero) sweeping.Add(new Mover { entity = e, piece = piece });
+                if (piece.hazard) hazards.Add(new Mover { entity = e, piece = piece });
+            }
         }
         SpawnFinish(level);
         MeasureQ(level);
@@ -286,14 +293,15 @@ public class LevelManager : MonoBehaviour
         SetMenu(false);
     }
 
-    Entity Spawn(Levels.Piece piece, Material mat, bool solid)
+    Entity Spawn(Levels.Piece piece, Material mat, bool solid, Mesh4 shape = null)
     {
         var go = new GameObject(piece.name);
         var gen = go.AddComponent<LevelPiece>();
         gen.displayName = piece.name;
         gen.kind = piece.kind;
         gen.solid = solid;
-        gen.shape = piece.shape();
+        gen.decoration = piece.decoration;
+        gen.shape = shape ?? piece.shape();
         gen.x = piece.position.x; gen.y = piece.position.y; gen.z = piece.position.z; gen.q = piece.position.q;
         var e = go.AddComponent<Entity>();
         e.shapeGenerator = gen;

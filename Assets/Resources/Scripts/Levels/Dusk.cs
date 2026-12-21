@@ -6,7 +6,8 @@ using Color = UnityEngine.Color;
 /// Level 1's dusk look: floating grassy islands under a sunset sky. Dress() gives the level's own islands their
 /// look (LevelManager.LookMaterial) and adds the 4D dressing around them: flat grass carpets with a ragged edge, rocky roots hanging under each island, glowing crystals that grow and sink as you move through q, a tree,
 /// glowing flowers, a lantern riding the shuttle, and, out in the sky, shards that bloom in and out along q, small
-/// islands that rise and sink as you move, and a moon that waxes and wanes. None of it is solid, and all of it stays
+/// islands that rise and sink as you move, and a moon that waxes and wanes. The crystals, trees and the lantern post
+/// are solid (each part its own collider, LevelManager.Load); grass, flowers and the sky are not. All of it stays
 /// inside the level's q range (-10..10), so the end of the 4th dimension (LevelManager.QRange) stays where it was.
 /// </summary>
 public static class Dusk
@@ -20,9 +21,10 @@ public static class Dusk
         violet = new Color(0.75f, 0.45f, 1f), amber = new Color(1f, 0.75f, 0.35f), pink = new Color(1f, 0.45f, 0.7f),
         moon = new Color(1f, 0.93f, 0.85f), blade = new Color(0.45f, 0.78f, 0.4f);
 
-    static Levels.Piece Decor(string name, string kind, string look, Color color, Func<Mesh4> shape)
+    // solid: you bump into it (crystals, trees, the lantern post); the rest (grass, flowers, the sky) you pass through
+    static Levels.Piece Decor(string name, string kind, string look, Color color, Func<Mesh4> shape, bool solid = false)
     {
-        return new Levels.Piece { name = name, kind = kind, look = look, color = color, solid = false, shape = shape };
+        return new Levels.Piece { name = name, kind = kind, look = look, color = color, solid = solid, decoration = true, shape = shape };
     }
 
     static Vec4 At(double x, double z, double y = Top) { return new Vec4(x, y, z, 0); }
@@ -98,11 +100,11 @@ public static class Dusk
         list.Add(Decor("Crystals that grow and sink along the 4th dimension", "crystal", "glow", cyan, () => Mesh4.Combine(
             Decor4.Crystal(At(-2.3, 1.2), 2.6, 0.42, 7, 1.6, -0.12, 0.04),
             Decor4.Crystal(At(-2.75, 0.5), 1.6, 0.3, 6, -1.2, -0.3, -0.1),
-            Decor4.Crystal(At(-1.8, 1.9), 1.2, 0.26, 5, 1.0, -0.1, 0.3))));
-        list.Add(Decor("Tree (trunk)", "tree", "bark", bark, () => Decor4.Trunk(At(2.5, 1.7), 2.4, 0.24, 0.12, 0, Still())));
+            Decor4.Crystal(At(-1.8, 1.9), 1.2, 0.26, 5, 1.0, -0.1, 0.3)), true));
+        list.Add(Decor("Tree (trunk)", "tree", "bark", bark, () => Decor4.Trunk(At(2.5, 1.7), 2.4, 0.24, 0.12, 0, Still()), true));
         list.Add(Decor("Tree", "tree", "foliage", leaves, () => Mesh4.Combine(
             Decor4.Ball(At(2.75, 1.7, Top + 3.0), 1.25, 9, 6, 0, Decor4.Along(Q0, Q1, 9, t => new Vec4(0, 0.15 * Math.Sin(t * 12), 0, 0), t => 0.92 + 0.08 * Math.Cos(t * 9))),
-            Decor4.Ball(At(2.1, 2.1, Top + 2.4), 0.8, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.85 + 0.15 * Math.Sin(t * 11))))));
+            Decor4.Ball(At(2.1, 2.1, Top + 2.4), 0.8, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.85 + 0.15 * Math.Sin(t * 11)))), true));
         list.AddRange(Flower(-1.9, -2.6, 0.7, pink, 1));
         list.AddRange(Flower(2.9, -0.9, 0.55, amber, 2));
         list.AddRange(Flower(-3.0, -0.7, 0.5, violet, 3));
@@ -113,9 +115,9 @@ public static class Dusk
         // ---- the shuttle: violet moss, glowing runes (its look) and a lantern riding along
         list.AddRange(Ground("Shuttle", 0, 7, "moss", moss, 21, 20));
         list.Add(Decor("Lantern post on the shuttle", "lantern", "bark", bark, () =>
-            Decor4.Loft(At(2.6, 7.4), new[] { 0, 1.9 }, new[] { 0.09, 0.06 }, Still(2, 20), 6)));
+            Decor4.Loft(At(2.6, 7.4), new[] { 0, 1.9 }, new[] { 0.09, 0.06 }, Still(2, 20), 6), true));
         list.Add(Decor("Lantern", "lantern", "shard", amber, () =>
-            Decor4.Shard(new Vec4(2.6, Top + 2.3, 7.4, 0), 0.8, 0.22, Decor4.Along(Q0, Q1, 11, t => new Vec4(0, 0, 20 * t, 0)))));
+            Decor4.Shard(new Vec4(2.6, Top + 2.3, 7.4, 0), 0.8, 0.22, Decor4.Along(Q0, Q1, 11, t => new Vec4(0, 0, 20 * t, 0))), true));
 
         // ---- the far island, at z 34: crystals rise around the finish as you arrive (q 10)
         list.AddRange(Ground("Far island", 0, 34, "isle", grass, 31));
@@ -126,11 +128,11 @@ public static class Dusk
             Color col = i % 2 == 0 ? violet : cyan;
             double h = 1.4 + 0.45 * (i % 3);
             list.Add(Decor("Crystal rising as you arrive", "crystal", "glow", col, () =>
-                Decor4.Crystal(At(cx, cz), h, 0.32, 1, 1.2, cx * 0.06, (cz - 34) * 0.06, 0, Decor4.Grow(2, Q1, 6, 0.1, 1.2))));
+                Decor4.Crystal(At(cx, cz), h, 0.32, 1, 1.2, cx * 0.06, (cz - 34) * 0.06, 0, Decor4.Grow(2, Q1, 6, 0.1, 1.2)), true));
         }
-        list.Add(Decor("Pine tree (trunk)", "tree", "bark", bark, () => Decor4.Trunk(At(-2.6, 32.4), 1.6, 0.2, 0, 0, Still())));
+        list.Add(Decor("Pine tree (trunk)", "tree", "bark", bark, () => Decor4.Trunk(At(-2.6, 32.4), 1.6, 0.2, 0, 0, Still()), true));
         list.Add(Decor("Pine tree", "tree", "foliage", leaves, () => Decor4.PineCrown(At(-2.6, 32.4), 0.9, 3.4, 1.2,
-            Decor4.Along(Q0, Q1, 7, null, t => 0.9 + 0.1 * Math.Sin(t * 10)))));
+            Decor4.Along(Q0, Q1, 7, null, t => 0.9 + 0.1 * Math.Sin(t * 10))), true));
         list.Add(Tuft(2.7, 32.0, 7));
         list.AddRange(Flower(2.2, 31.6, 0.6, pink, 8));
         for (int i = 0; i < 3; i++)

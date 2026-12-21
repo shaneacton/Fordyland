@@ -100,8 +100,14 @@ both views. Two ways of making them:
   (`Mesh4.Combine`) with its flat twin: the same object drawn in q and y on the object's own x, z. The 3D view shows
   the object; standing inside it, the side view shows the twin. A person has four legs and four arms, like a plus sign.
 
-The side view is the slice at the player's exact x and z, so a decoration shows there only while you stand inside
-it. That is why decorations are not solid (`Levels.Piece.solid = false`), except rocks. A piece with a
+Decorations are solid (the owner asked for it): crystals, trees, mushrooms, furniture, people, the gateway, rocks,
+and in level 1 the crystals, trees and the lantern post. Not solid: paths, grass, flowers, tufts and everything out
+in the sky. Every piece made by `Dusk.Decor`/`Garden.Decor` has `Levels.Piece.decoration`. A solid decoration is
+split by `Mesh4.Parts` into its separate pieces, one entity each (`LevelManager.Load`), because colliders are convex:
+one round a whole chair or crystal cluster would fill its gaps (the giant's legs, the gateway). The 3D camera is not
+pulled in by decorations (`PlayerController.IsDecoration`), so passing a tree doesn't jolt the view. The side view is
+the slice at the player's exact x and z, so with solid decorations it shows a flat twin only where you can stand
+inside the thing: under the giant and the gateway. A piece with a
 `Levels.Piece.color` is drawn with `Assets/Resources/Shaders/Decor.shader` (one material per colour,
 `LevelManager.DecorMaterial`) instead of the platforms' normal-colour look. A collider that is switched off is never
 given a slice (`Shape3DRenderer.updateMesh`, cooking every step would be slow); `Entity.configurePhysics` hands a
@@ -111,7 +117,7 @@ triangles (`SquenchThings.RayHitsMesh`). New decoration shapes go in `SlicerTest
 ### Level 1's dusk look (`Levels/Dusk.cs`)
 
 Level 1 is styled as floating islands at sunset; the other levels keep the plain look. `Dusk.Dress` gives the
-level's islands a `Levels.Piece.look` and adds non-solid 4D dressing: a thin, flat grass carpet with a ragged edge on
+level's islands a `Levels.Piece.look` and adds 4D dressing (crystals, trees and the lantern post solid, the rest not, see Decorations): a thin, flat grass carpet with a ragged edge on
 each island (the same height at every q: the owner wants the side view's floor flat), a lumpy rocky root under each (deeper at some q
 than others), crystals that grow and sink with q (`Decor4.Round`, or `Decor4.Grow` to peak at the level's end),
 a tree, glowing flowers, a lantern riding the shuttle, and out in the sky shards that bloom in and out along q, small

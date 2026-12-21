@@ -5,6 +5,7 @@ public class LevelPiece : Shape4DGenerator
     public string kind = "platform";
     [System.NonSerialized] public Mesh4 shape;
     public bool solid = true; // false: drawn, but nothing collides with it (the finish line)
+    public bool decoration;   // Levels.Piece.decoration: the camera looks past it
 
     public override Mesh4 getShape() { return shape; }
 

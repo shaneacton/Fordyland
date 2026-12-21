@@ -125,6 +125,14 @@ public class PlayerController : MonoBehaviour
 
     Shape3DRenderer[] Parts() { return new[] { player.shape3, player.shape2 }; }
 
+    // is this collider a decoration's (a tree, a crystal: Levels.Piece.decoration)?
+    static bool IsDecoration(Collider c)
+    {
+        var r4 = c != null ? c.GetComponentInParent<Shape4DRenderer>() : null;
+        var piece = r4 != null && r4.ownerEntity != null ? r4.ownerEntity.shapeGenerator as LevelPiece : null;
+        return piece != null && piece.decoration;
+    }
+
     // ------------------------------------------------------------------ input (every frame)
 
     void Update()
@@ -391,11 +399,13 @@ public class PlayerController : MonoBehaviour
         Vector3 target = cameraTarget + Vector3.down * landingDip;
         float distance = cameraDistance;
         // a wall between the cube and the camera pulls the camera in
-        RaycastHit hit;
         int mask = 1 << player.shape3.gameObject.layer;
-        if (Physics.SphereCast(target, cameraRadius, look * Vector3.back, out hit, cameraDistance, mask, QueryTriggerInteraction.Ignore)
-            && hit.collider != player.shape3.meshCollider)
-            distance = Mathf.Max(0.4f, hit.distance);
+        // (decorations don't count: passing a tree or a crystal would jolt the view in and out)
+        foreach (RaycastHit hit in Physics.SphereCastAll(target, cameraRadius, look * Vector3.back, cameraDistance, mask, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.collider == player.shape3.meshCollider || IsDecoration(hit.collider)) continue;
+            distance = Mathf.Min(distance, Mathf.Max(0.4f, hit.distance));
+        }
 
         if (cameraAnchor != null)
         {
