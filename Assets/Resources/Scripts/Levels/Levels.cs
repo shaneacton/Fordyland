@@ -49,9 +49,16 @@ public static class Levels
         // alongQ (Ridge.cs, a side-view level): the band is across q instead, from at.q - 0.5 to at.q + depth, at any
         // x and z; its lantern stands at q at.q - 1 and keeps to your x and z, so the side view always shows it
         public bool alongQ;
+        // ring (Switchback.cs): a gold ring on the ground at 'at' (its centre, at.y - 2) instead of a band and a lantern,
+        // reached by standing in it: within ringRadius in x, z and q. It marks where control hands over between views
+        public bool ring;
+        public const float ringRadius = 2.1f;
 
         public bool Reached(Vector4 p)
         {
+            if (ring)
+                return System.Math.Abs(p.x - at.x) <= ringRadius && System.Math.Abs(p.z - at.z) <= ringRadius
+                    && System.Math.Abs(p.q - at.q) <= ringRadius && p.y > at.y - 3;
             if (alongQ) return p.q >= at.q - 0.5f && p.q <= at.q + depth && p.y > at.y - 3;
             return System.Math.Abs(p.x - at.x) <= halfWidth && p.z >= at.z - 0.5f && p.z <= at.z + depth && p.y > at.y - 3;
         }
@@ -69,6 +76,10 @@ public static class Levels
         // x and z instead, so the side view always shows it and only q and height decide a touch
         public bool alongQ;
         public float q0, q1;
+        // shown (and able to touch you) only while you are within these q and z (Switchback.cs: each stretch's own
+        // enemies); outside it is hidden. The defaults: everywhere
+        public float qMin = float.NegativeInfinity, qMax = float.PositiveInfinity;
+        public float zMin = float.NegativeInfinity, zMax = float.PositiveInfinity;
     }
 
     /// <summary>A message shown once per visit, the first time you are within 'radius' of 'at' (x and z).</summary>
@@ -144,8 +155,8 @@ public static class Levels
     public static readonly Level[] all =
     {
         Meadow.level, // Meadow.cs: an easy 3D run with waddlers and checkpoints
-        Switchback.level, // Switchback.cs: 3D and side-view stretches by turns, a gold ring at each hand-over
         Ridge.level,  // Ridge.cs: a side-view platformer along the 4th dimension
+        Switchback.level, // Switchback.cs: 3D and side-view stretches by turns, a gold ring at each hand-over
         new Level
         {
             name = "The shuttle",

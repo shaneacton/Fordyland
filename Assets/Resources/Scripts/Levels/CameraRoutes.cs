@@ -117,6 +117,17 @@ public static class CameraRoutes
             new Point(0, -2, 0, 6, 9f),
             new Point(0, 2, 0, 6, 9f),
         } },
+        // Switchback isles (Switchback.cs): along z, along q (the side view), along z, along q, along z to the
+        // finish. The way in x and z is always +z, so the camera keeps looking ahead the whole way.
+        { "Switchback isles", new[]
+        {
+            new Point(0, -3, 0, 26, 5.6f),
+            new Point(0, 30, 0, 26, 5.6f),
+            new Point(0, 30, 37, 26, 5.6f),
+            new Point(0, 70, 37, 26, 5.6f),
+            new Point(0, 70, 86, 26, 5.6f),
+            new Point(0, 103, 86, 24, 5.4f),
+        } },
         { "The shuttle", new[]
         {
             new Point(0, 0, 0),

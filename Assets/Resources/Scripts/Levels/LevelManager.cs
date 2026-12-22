@@ -168,11 +168,14 @@ public class LevelManager : MonoBehaviour
         public float q;      // walkers along q (Ridge.cs): where it is in q now
         public float face = 1; // and which way along q it faces: the side view's cube is mirrored for -1
         public float yaw;
+        public bool shown = true;   // false: you are outside its Walker.qMin..qMax / zMin..zMax, so it is hidden
     }
     readonly List<Waddler> waddlers = new List<Waddler>();
     const float waddlerRadius = 0.62f, waddlerHeight = 1.05f;
     int checkpoint = -1;                 // the last one passed, -1: none yet (the start)
     readonly List<Entity> checkpointLights = new List<Entity>();
+    readonly HashSet<Entity> rings = new HashSet<Entity>(); // the gold rings among them (Levels.Checkpoint.ring)
+    static readonly Color ringOff = new Color(0.85f, 0.62f, 0.22f), ringOn = new Color(1f, 0.86f, 0.4f);
     readonly HashSet<int> tipsShown = new HashSet<int>();
     float safeUntil;                     // just after a respawn or a squash, bumps don't count
 
@@ -229,6 +232,10 @@ public class LevelManager : MonoBehaviour
         foreach (Waddler w in waddlers)
         {
             if (w.parts[0] == null) continue;
+            // each stretch's own enemies (Switchback.cs): hidden while you are elsewhere
+            bool inArea = me.q >= w.walk.qMin && me.q <= w.walk.qMax && me.z >= w.walk.zMin && me.z <= w.walk.zMax;
+            if (inArea != w.shown) { w.shown = inArea; if (w.squashedAt < 0) SetActive(w, inArea); }
+            if (!w.shown) continue;
             Vector3 a = w.walk.from, b = w.walk.to;
             if (w.walk.alongQ) { a = new Vector3(w.walk.q0, w.walk.from.y, 0); b = new Vector3(w.walk.q1, w.walk.from.y, 0); }
             float len = Mathf.Max(0.1f, Vector3.Distance(a, b));
@@ -287,7 +294,7 @@ public class LevelManager : MonoBehaviour
         float vy = PlayerController.current != null ? PlayerController.current.VerticalSpeed : 0;
         foreach (Waddler w in waddlers)
         {
-            if (w.squashedAt >= 0) continue;
+            if (w.squashedAt >= 0 || !w.shown) continue;
             if (w.walk.alongQ)
             {
                 // only q and height count: it keeps to your x and z
@@ -319,10 +326,26 @@ public class LevelManager : MonoBehaviour
     void SpawnCheckpoints(Levels.Level level)
     {
         checkpointLights.Clear();
+        rings.Clear();
         followingLanterns.Clear();
         if (level.checkpoints == null) return;
         foreach (Levels.Checkpoint c in level.checkpoints)
         {
+            if (c.ring)
+            {
+                // a gold ring on the ground (Switchback.cs): a gold disc with a grass disc in it, both round in q, so
+                // the 3D view shows a ring and the side view a strip, gold at both ends
+                Vec4 at = new Vec4(c.at.x, c.at.y - 2, c.at.z, c.at.q);
+                var inner = new Levels.Piece { name = c.name + " (middle)", kind = "checkpoint", color = Dusk.grass, decoration = true, solid = false,
+                    shape = () => Decor4.Loft(at, new[] { 0.03, 0.125 }, new[] { 1.0, 1.0 }, Decor4.Round(at.q, 1.45, 9, 0.3, 0, false), 20) };
+                var gold = new Levels.Piece { name = c.name, kind = "checkpoint", solid = false,
+                    shape = () => Decor4.Loft(at, new[] { 0.03, 0.1 }, new[] { 1.55, 1.55 }, Decor4.Round(at.q, Levels.Checkpoint.ringRadius, 9, 0.3, 0, false), 24) };
+                Spawn(inner, DecorMaterial(Dusk.grass), false);
+                Entity ge = Spawn(gold, LookMaterial("gold", ringOff), false);
+                checkpointLights.Add(ge);
+                rings.Add(ge);
+                continue;
+            }
             if (c.alongQ)
             {
                 // a lantern at one q that keeps to your x and z (MoveLanterns), so the side view always shows it
@@ -368,7 +391,7 @@ public class LevelManager : MonoBehaviour
             {
                 Entity lamp = checkpointLights[k];
                 if (lamp == null || lamp.shape3 == null) continue;
-                Material lit = LookMaterial("shard", lampOn);
+                Material lit = rings.Contains(lamp) ? LookMaterial("gold", ringOn) : LookMaterial("shard", lampOn);
                 lamp.shape3.meshRenderer.material = lit; lamp.shape2.meshRenderer.material = lit;
             }
             bannerTitle = "Checkpoint!";
@@ -612,6 +635,7 @@ public class LevelManager : MonoBehaviour
             case "shard": m.SetFloat("_Bob", 0.3f); break;
             case "flame": m.SetFloat("_Flame", 1); m.SetFloat("_Haze", 0); break; // solid, licking tongues of fire
             case "ember": m.SetFloat("_Haze", 0.1f); break;
+            case "gold": m.SetFloat("_Haze", 0.1f); break; // the gold rings of Switchback.cs: steady, not fire
             case "moon": m.SetFloat("_Haze", 0.25f); m.SetFloat("_Bands", 0); break;
         }
         lookMaterials[key] = m;
