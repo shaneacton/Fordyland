@@ -57,8 +57,9 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 ## Levels
 
 `Assets/Resources/Scripts/Levels/`: `Levels.cs` lists every level (name, hint, start, `fallLimit`, pieces built from
-`Shapes4` in world coordinates). The order: 1 Bounce meadow (`Meadow.cs`, below), 2 The shuttle (two fixed islands, a shuttle between them that moves in z
-as you move in q), 3 Drifting islands, 4-9 the puzzle levels of `Puzzles.cs` (below), 10 The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
+`Shapes4` in world coordinates). The order: 1 Bounce meadow (`Meadow.cs`, below), 2 Ridge run (`Ridge.cs`, below), 3 Switchback isles (`Switchback.cs`),
+then The shuttle (two fixed islands, a shuttle between them that moves in z
+as you move in q), Drifting islands, the puzzle levels of `Puzzles.cs` (below), and last The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
 the owner's word.) `LevelManager` creates itself after the scene loads and loads the first level at once: the `Path` placed
 in `SampleScene` is only where material and physics settings come from (and the offset of any level piece of kind
 `path`, none now). Loading a level destroys the current pieces
@@ -97,7 +98,17 @@ scenery, and a `Levels.Tip` says so. Three new `Levels.Level` fields, run by `Le
   shows its tip. Falls, bumps and hazards all go to `RespawnPoint()`: the last checkpoint, or the start.
 - `tips` (`Levels.Tip`): a banner the first time you come within its radius, once per visit.
 
-### The puzzle levels (`Puzzles.cs`, levels 4-9)
+### Ridge run (`Ridge.cs`, level 2)
+
+A side-view platformer: the way runs along q (Z / X) from q 0 to the finish at q 81-86, so it is played in the side
+view. Every stretch is a `Decor4.Block` 8 wide in x and z (no falling off sideways in 3D), look `farisle` (grass by
+slope, so any top height works): gaps of 2-3 in q, steps of 1-1.2, and two walls 2.2 and 2.4 tall (double jump or a
+wall jump). Its waddlers and checkpoints are the q kind: `Walker.alongQ` walks from `q0` to `q1` at `from.y` and keeps
+to your x and z (touches count only q and height); each also gets a side eye at the front in q (`SideEyeShapes`), and
+the side view's copy is mirrored to face the way it walks. `Checkpoint.alongQ` is a band across q; its lantern stands
+at q `at.q - 1` and keeps to your x and z (`MoveLanterns`). Camera route: always looking +z, high and back.
+
+### The puzzle levels (`Puzzles.cs`)
 
 Each teaches one more use of q: Phantom bridge (the bridge halves exist only at other q: jump, shift in mid-air),
 Ghost doors (walls too tall and wide to pass, each open over a slice of q), Rising pillars (`SweptPlatform` whose y
