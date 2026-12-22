@@ -82,7 +82,7 @@ The picker's rows get shorter when there are many levels, so it always fits the 
 
 ### Bounce meadow (`Meadow.cs`, level 1)
 
-An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 1.5-2.5, one low wall a normal jump clears).
+An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 0.8-1.8, one low wall a normal jump clears).
 Every island spans q -30..30 and is the same at every q, so Z/X never change the way: at three spots (flowers that
 bloom in a wave, sky islands that rise with trees that grow, shards that circle the finish) they change only the
 scenery, and a `Levels.Tip` says so. Three new `Levels.Level` fields, run by `LevelManager` for any level:

@@ -83,10 +83,10 @@ public static class Meadow
             Decor4.Ball(At(x + 0.1 * s, z - 0.2 * s, Top + 3.5 * s), 0.55 * s, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.9 + 0.1 * Math.Cos(t * 7)))), true));
     }
 
-    // the islands' centres (z) and top radii: gaps of 1.5 to 2.5 between them, an easy hop each
+    // the islands' centres (z) and top radii: gaps of 0.8 to 1.8 between them, an easy hop each
     static readonly double[][] isles =
     {
-        new[] { 0.0, 4.5 }, new[] { 11.5, 4.5 }, new[] { 23.5, 5 }, new[] { 33.0, 3 }, new[] { 44, 5.5 }, new[] { 54.0, 3 }, new[] { 63.5, 5 },
+        new[] { 0.0, 4.85 }, new[] { 11.5, 4.85 }, new[] { 23.5, 5.35 }, new[] { 33.0, 3.35 }, new[] { 44, 5.85 }, new[] { 54.0, 3 }, new[] { 63.5, 5 },
     };
     static readonly string[] isleNames =
     {
