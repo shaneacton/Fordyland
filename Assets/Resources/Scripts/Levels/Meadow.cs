@@ -86,7 +86,7 @@ public static class Meadow
     // the islands' centres (z) and top radii: gaps of 1.5 to 2.5 between them, an easy hop each
     static readonly double[][] isles =
     {
-        new[] { 0, 4.5 }, new[] { 11.5, 4.5 }, new[] { 23.5, 5 }, new[] { 33, 3 }, new[] { 44, 5.5 }, new[] { 54, 3 }, new[] { 63.5, 5 },
+        new[] { 0.0, 4.5 }, new[] { 11.5, 4.5 }, new[] { 23.5, 5 }, new[] { 33.0, 3 }, new[] { 44, 5.5 }, new[] { 54.0, 3 }, new[] { 63.5, 5 },
     };
     static readonly string[] isleNames =
     {
