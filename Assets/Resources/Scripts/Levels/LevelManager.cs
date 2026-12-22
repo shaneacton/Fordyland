@@ -201,7 +201,14 @@ public class LevelManager : MonoBehaviour
     // through its middle in x and z, where the 3D eyes are not
     static Mesh4[] SideEyeShapes()
     {
-        return new[] { Decor4.Ball(new Vec4(0, 0.7, 0, 0.4), 0.17, 8, 5), Decor4.Ball(new Vec4(0, 0.72, 0, 0.53), 0.075, 6, 4) };
+        return new[] { Decor4.Ball(new Vec4(0, 0.55, 0, 0.42), 0.17, 8, 5), Decor4.Ball(new Vec4(0, 0.57, 0, 0.52), 0.075, 6, 4) };
+    }
+
+    // and its body is a dome in q too (its height shrinks towards its ends in q), so the side view shows a dome, not a box
+    static Mesh4 DomeInQ()
+    {
+        return Decor4.Loft(new Vec4(0, 0, 0, 0), new double[] { 0, 0.12, 0.45, 0.8, 1.0, 1.05 },
+                           new double[] { 0.45, 0.6, 0.62, 0.5, 0.28, 0.06 }, Decor4.Round(0, 0.6, 9, 0.15), 12);
     }
 
     void SpawnWaddlers(Levels.Level level)
@@ -219,7 +226,8 @@ public class LevelManager : MonoBehaviour
             {
                 int k = i < 3 ? i : i - 2; // the side eye is eye white and pupil again
                 var piece = new Levels.Piece { name = i == 0 ? w.name : names[k], kind = "waddler", solid = false, color = colors[k] };
-                wd.parts[i] = Spawn(piece, DecorMaterial(colors[k]), false, i < 3 ? shapes[i] : side[i - 3]);
+                Mesh4 shape = i >= 3 ? side[i - 3] : i == 0 && w.alongQ ? DomeInQ() : shapes[i];
+                wd.parts[i] = Spawn(piece, DecorMaterial(colors[k]), false, shape);
             }
             waddlers.Add(wd);
         }
@@ -269,11 +277,17 @@ public class LevelManager : MonoBehaviour
             if (w.walk.alongQ && w.squashedAt >= 0) w.at = new Vector3(me.x, w.at.y, me.z);
             Quaternion turn = Quaternion.Euler(0, w.yaw, 0) * Quaternion.Euler(0, 0, roll);
             float wq = w.walk.alongQ ? w.q : q;
-            foreach (Entity e in w.parts)
+            for (int i = 0; i < w.parts.Length; i++)
             {
+                Entity e = w.parts[i];
                 e.teleport(new Vector4(w.at.x, w.at.y + bob, w.at.z, wq));
                 if (e.shape3 != null) { e.shape3.transform.rotation = turn; e.shape3.transform.localScale = new Vector3(wide, squash, wide); }
-                if (e.shape2 != null) e.shape2.transform.localScale = new Vector3(wide * w.face, squash, 1);
+                if (e.shape2 != null)
+                {
+                    e.shape2.transform.localScale = new Vector3(wide * w.face, squash, 1);
+                    // the side view's slices are all as deep as each other: eyes a hair nearer its camera, pupils nearer still
+                    if (w.walk.alongQ && i >= 3) e.shape2.transform.position += new Vector3(0, 0, -0.02f * (i - 2));
+                }
             }
         }
     }
