@@ -379,10 +379,11 @@ public class LevelManager : MonoBehaviour
                 if (e != null) e.teleport(new Vector4(me.x, l.Key.at.y - 2, me.z, l.Key.at.q - lanternBehind));
     }
 
-    void CheckCheckpoints(Levels.Level level, Player p)
+    void CheckCheckpoints(Levels.Level level, Player p) { CheckCheckpointsAt(level, p.getPosition()); }
+
+    void CheckCheckpointsAt(Levels.Level level, Vector4 at)
     {
         if (level.checkpoints == null) return;
-        Vector4 at = p.getPosition();
         for (int i = checkpoint + 1; i < level.checkpoints.Length; i++)
         {
             if (!level.checkpoints[i].Reached(at)) continue;
@@ -420,6 +421,18 @@ public class LevelManager : MonoBehaviour
         Levels.Level level = Levels.all[current];
         Vector4 at = checkpoint >= 0 && level.checkpoints != null ? level.checkpoints[checkpoint].at : level.start;
         return new Vector4(at.x, at.y, at.z, at.q);
+    }
+
+    /// <summary>For Squench's moments: as though checkpoint n (1 is the first) had just been passed, and you were put
+    /// back there.</summary>
+    public void StartAtCheckpoint(int n)
+    {
+        Levels.Level level = Levels.all[current];
+        if (level.checkpoints == null || n < 1) return;
+        n = Mathf.Min(n, level.checkpoints.Length);
+        Player p = Player();
+        if (p != null) CheckCheckpointsAt(level, level.checkpoints[n - 1].at);
+        if (p != null) p.teleport(RespawnPoint());
     }
 
     void Respawn(string title, string text)

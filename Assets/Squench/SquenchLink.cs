@@ -241,7 +241,8 @@ public class SquenchLink : MonoBehaviour
                     break;
                 }
                 case "play":
-                    StartCoroutine(PlayAt(id, msg.ContainsKey("at") ? msg["at"] as string : null));
+                    StartCoroutine(PlayAt(id, msg.ContainsKey("at") ? msg["at"] as string : null,
+                                          msg.ContainsKey("checkpoint") ? Convert.ToInt32(msg["checkpoint"]) : 0));
                     break;
                 case "mode":
                     if ((msg.ContainsKey("mode") ? msg["mode"] as string : null) == "pc")
@@ -261,7 +262,7 @@ public class SquenchLink : MonoBehaviour
     }
 
     /// <summary>Starts the level with this name, or this number (1 is the first), as if the player had picked it.</summary>
-    IEnumerator PlayAt(string id, string at)
+    IEnumerator PlayAt(string id, string at, int checkpoint = 0)
     {
         while (LevelManager.singleton == null || !LevelManager.singleton.Ready) yield return null;
         var names = new List<string>();
@@ -270,6 +271,7 @@ public class SquenchLink : MonoBehaviour
             if (string.Equals(Levels.all[i].name, at, StringComparison.OrdinalIgnoreCase) || (i + 1).ToString() == at)
             {
                 LevelManager.singleton.Load(i);
+                if (checkpoint > 0) LevelManager.singleton.StartAtCheckpoint(checkpoint); // for moments: play(level, { checkpoint: n })
                 yield return AnswerAfterDrawn(id);
                 yield break;
             }
