@@ -95,12 +95,6 @@ public static class CameraRoutes
             new Point(0, 21, 0, 40, 6f),
             new Point(0, 27, 0, 30, 5.5f),
         } },
-        // The sweeper: straight down the walkway.
-        { "The sweeper", new[]
-        {
-            new Point(0, -1, 0, 24, 5.5f),
-            new Point(0, 36, 0, 24, 5.5f),
-        } },
         // The tower: always looking at its face, nearly level and well back, so the steps above are in view.
         { "The tower", new[]
         {

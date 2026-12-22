@@ -17,7 +17,7 @@ public static class Levels
         public string look;
         // sweep: slides back and forth along q by itself (amplitude in q, seconds per swing, phase), LevelManager
         public UnityEngine.Vector3 sweep = UnityEngine.Vector3.zero;
-        // hazard: touching it puts you back at the level's start (Puzzles.cs: the sweeper's fire)
+        // hazard: touching it puts you back at the level's start (no level has one now: the sweeper was removed)
         public bool hazard;
         // decoration (Dusk.cs, Garden.cs): when solid, each separate part gets its own collider (LevelManager.Load),
         // and the 3D camera is never pulled in by it (PlayerController), so passing a tree doesn't jolt the view
@@ -138,7 +138,6 @@ public static class Levels
         Puzzles.risingPillars,
         Puzzles.squeezeChimney,
         Puzzles.blindLeap,
-        Puzzles.sweeper,
         Puzzles.tower,
         Garden.level, // Garden.cs: a garden of 4D decorations
     };

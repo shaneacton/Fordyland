@@ -2,18 +2,17 @@ using System.Collections.Generic;
 using Color = UnityEngine.Color;
 
 /// <summary>
-/// Six puzzle levels, each teaching one more way to use the 4th dimension (q), in this order:
+/// Seven puzzle levels, each teaching one more way to use the 4th dimension (q), in this order:
 /// Phantom bridge (shift in mid-air), Ghost doors (walls solid over part of q only), Rising pillars (platforms whose
 /// height changes with q: ride them like lifts), Squeeze chimney (walls that close in along q, for wall jumps),
-/// Blind leap (landings only the side view shows), The sweeper (hazards sliding along q by themselves).
+/// Blind leap (landings only the side view shows), The tower (steps on alternating sides and bands of q).
 ///
 /// Looks keep one meaning each: "isle"/"farisle" ground stays put, "rune" (violet moss with glowing runes) is anything
-/// that is different at another q, and the hot "glow" is only ever a hazard. Coordinates are world coordinates.
+/// that is different at another q, and hot fire is only ever a hazard (no level has one since the sweeper was removed). Coordinates are world coordinates.
 /// </summary>
 public static class Puzzles
 {
-    static readonly Color grass = Dusk.grass, moss = Dusk.moss, rock = new Color(0.78f, 0.7f, 0.66f),
-        fire = new Color(1f, 0.38f, 0.16f), embers = new Color(0.75f, 0.2f, 0.1f);
+    static readonly Color grass = Dusk.grass, moss = Dusk.moss, rock = new Color(0.78f, 0.7f, 0.66f);
 
     // a solid 4D box: from x0 to x1, y0 to y1, z0 to z1, q0 to q1
     static Levels.Piece Box(string name, string kind, string look, Color color,
@@ -167,41 +166,7 @@ public static class Puzzles
         finish = Pad(0, -11, 27, -6, 6, 2.5)
     };
 
-    // ------------------------------------------------------------------ 6. The sweeper
-
-    // a band of fire across the walkway from z0 to z1, 'high' tall, 2.4 wide in q (slow and wide, so it reads as something sliding past, not a flicker), sliding along q by itself; and
-    // under it, from 'trail' on, its trail of embers: harmless, flat on the floor, sliding with it, so the floor ahead
-    // glows when the flame passes your q, and the side view shows where it is before you step in
-    static IEnumerable<Levels.Piece> Flame(string name, double trail, double z0, double z1, double high, double amplitude, double period, double phase)
-    {
-        var sweep = new UnityEngine.Vector3((float)amplitude, (float)period, (float)phase);
-        yield return new Levels.Piece { name = name, kind = "hazard", look = "flame", color = fire, solid = false, hazard = true,
-            shape = () => Decor4.Block(-2.5, 2.5, 4, 4 + high, z0, z1, -1.2, 1.2), sweep = sweep };
-        yield return new Levels.Piece { name = name + " (its trail of embers: harmless)", kind = "embers", look = "ember",
-            color = embers, solid = false, shape = () => Decor4.Block(-2.5, 2.5, 4.02, 4.14, trail, z1, -1.2, 1.2), sweep = sweep };
-    }
-
-    static Levels.Piece[] SweeperPieces()
-    {
-        var list = new List<Levels.Piece> { Ground("Walkway", -2.5, 2.5, -3, 40, -6, 6) };
-        list.AddRange(Flame("Low flame", -3, 8, 12, 0.6, 5, 8, 0));
-        list.AddRange(Flame("Wall of fire", 12, 17, 21, 5, 4, 8.8, 1.2));
-        list.AddRange(Flame("Low flame (fast)", 21, 26, 30, 0.6, 5, 6, 0));
-        list.AddRange(Flame("Low flame (slow)", 21, 26, 30, 0.6, 5, 10.4, 2.5));
-        return list.ToArray();
-    }
-
-    public static readonly Levels.Level sweeper = new Levels.Level
-    {
-        name = "The sweeper",
-        hint = "Watch the right-hand view: jump the low flames, dodge the fire wall at the ends",
-        start = new Vector4(0, 6, -1, 0),
-        sky = "dusk",
-        pieces = SweeperPieces(),
-        finish = Pad(0, 4, 36, -6, 6, 2.2)
-    };
-
-    // ------------------------------------------------------------------ 7. The tower
+    // ------------------------------------------------------------------ 6. The tower
 
     // A climb of 24 steps, 1.3 apart: one jump up, but two steps (2.6) are higher than a double jump reaches, so you
     // can't stay on one side. The steps take turns left and right of the middle, and each is there only over a band

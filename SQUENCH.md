@@ -48,7 +48,7 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 
 `Assets/Resources/Scripts/Levels/`: `Levels.cs` lists every level (name, hint, start, `fallLimit`, pieces built from
 `Shapes4` in world coordinates). The order: 1 The shuttle (two fixed islands, a shuttle between them that moves in z
-as you move in q), 2 Drifting islands, 3-9 the puzzle levels of `Puzzles.cs` (below), 10 The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
+as you move in q), 2 Drifting islands, 3-8 the puzzle levels of `Puzzles.cs` (below), 9 The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
 the owner's word.) `LevelManager` creates itself after the scene loads and loads level 1 at once: the `Path` placed
 in `SampleScene` is only where material and physics settings come from (and the offset of any level piece of kind
 `path`, none now). Loading a level destroys the current pieces
@@ -71,21 +71,21 @@ a banner (level name and hint for 7 s, "Fell off!" after a respawn, the finish m
 (`SquenchLink.IsPaused`). Every part it draws comes from `LevelManager.Parts()`, which the link lists as things.
 The picker's rows get shorter when there are many levels, so it always fits the window.
 
-### The puzzle levels (`Puzzles.cs`, levels 3-9)
+### The puzzle levels (`Puzzles.cs`, levels 3-8)
 
 Each teaches one more use of q: Phantom bridge (the bridge halves exist only at other q: jump, shift in mid-air),
 Ghost doors (walls too tall and wide to pass, each open over a slice of q), Rising pillars (`SweptPlatform` whose y
 changes with q, `drift.y` lifts you), Squeeze chimney (two walls sheared in x along q: wide apart at q -6, close
 enough to wall-jump between at q 6), Blind leap (ledges below, at q the cliff does not reach: only the side view shows
-them), The sweeper (fire that slides along q by itself), The tower (24 steps 1.3 apart, alternating left and right,
+them), The tower (24 steps 1.3 apart, alternating left and right,
 each solid only over a band of q that differs from the step below, so every step is a jump plus a shift in mid-air;
 two steps up is out of double-jump reach; a landing solid at every q every 8 steps catches falls). Looks keep one meaning: `isle`/`farisle` ground stays put,
-`rune` (violet moss and violet rock, `LevelManager.LookMaterial`) is what is different at another q, hot `glow` is
-only ever fire. A piece's `sweep` (q amplitude, seconds per swing, phase) makes `LevelManager` move it along q in
+`rune` (violet moss and violet rock, `LevelManager.LookMaterial`) is what is different at another q, hot fire (looks `flame`, `ember`)
+is only ever a hazard. A piece's `sweep` (q amplitude, seconds per swing, phase) makes `LevelManager` move it along q in
 game time (`levelTime`, so it stands still while paused); sweeping pieces do not count for `QRange`. A `hazard`
 piece (not solid) puts you back at the start when your 4D box overlaps its own (`TouchingHazard`, plain 4D bounds,
-"Burnt!"). Each flame has a harmless ember trail on the floor that sweeps with it and starts before it, so the side
-view shows where the flame is before you step into it. Every level has its own camera route in `CameraRoutes.cs`.
+"Burnt!"). No level uses `sweep`, `hazard` or the fire looks now: The sweeper (sliding fire) was removed at the
+owner's word, because its flames read as flicker. Every level has its own camera route in `CameraRoutes.cs`.
 
 ### Decorations (level 3, the 4D garden)
 
@@ -210,7 +210,6 @@ nine old binary files in `ProjectSettings/` into text (same settings), and remov
 empty folders `Assets/Resources/Scripts/Levels` and `Maps`. Opening the project in the editor does the same.
 
 
-The sweeper's fire (`Puzzles.Flame`): looks `flame` (Glow with `_Flame`: solid licking tongues, never glassy) and `ember` (solid glow). Each flame is 2.4 wide in q and swings slowly (periods 6-10 s) so you see it coming in the side view and have time to react; a fast, thin, see-through flame only showed as a red flash.
 
 
 Dusk look everywhere: every level has `sky = "dusk"`; the lettering (`DuskGUI`) is on for all of them. `LevelManager.AutoLook` gives levels written before the looks (Drifting islands, the garden) the isle look for plain ground and stones, foliage/bark for trees and glow for crystals; everything else with a colour uses `Shaders/Decor`, now painted in the same hand (rumpled normals, flecks, banded light, rim, haze). Only level 1 has hand-placed dressing (`Dusk.Dress`).
