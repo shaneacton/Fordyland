@@ -46,9 +46,13 @@ public static class Levels
         public Vector4 at;
         public float halfWidth = 4.5f, depth = 3f;
         public string tip;             // shown under "Checkpoint!" when it is reached
+        // alongQ (Ridge.cs, a side-view level): the band is across q instead, from at.q - 0.5 to at.q + depth, at any
+        // x and z; its lantern stands at q at.q - 1 and keeps to your x and z, so the side view always shows it
+        public bool alongQ;
 
         public bool Reached(Vector4 p)
         {
+            if (alongQ) return p.q >= at.q - 0.5f && p.q <= at.q + depth && p.y > at.y - 3;
             return System.Math.Abs(p.x - at.x) <= halfWidth && p.z >= at.z - 0.5f && p.z <= at.z + depth && p.y > at.y - 3;
         }
     }
@@ -61,6 +65,10 @@ public static class Levels
         public UnityEngine.Vector3 from, to;
         public float speed = 1.4f;
         public float phase;            // 0..1: how far along its walk it starts
+        // alongQ (Ridge.cs): it walks back and forth in q, from q0 to q1, at the height of 'from', and keeps to your
+        // x and z instead, so the side view always shows it and only q and height decide a touch
+        public bool alongQ;
+        public float q0, q1;
     }
 
     /// <summary>A message shown once per visit, the first time you are within 'radius' of 'at' (x and z).</summary>
@@ -136,6 +144,8 @@ public static class Levels
     public static readonly Level[] all =
     {
         Meadow.level, // Meadow.cs: an easy 3D run with waddlers and checkpoints
+        Switchback.level, // Switchback.cs: 3D and side-view stretches by turns, a gold ring at each hand-over
+        Ridge.level,  // Ridge.cs: a side-view platformer along the 4th dimension
         new Level
         {
             name = "The shuttle",

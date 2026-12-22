@@ -39,6 +39,13 @@ public static class CameraRoutes
             new Point(0, 44, 0, 27, 6f),
             new Point(0, 66, 0, 24, 5.4f),
         } },
+        // Ridge run (Ridge.cs): the way is along q, so the 3D view just looks ahead (+z) over the ridge you stand on,
+        // a little high and back so the whole block under you, and its edge in q, are in view
+        { "Ridge run", new[]
+        {
+            new Point(0, -2, 0, 30, 6.5f),
+            new Point(0, 2, 0, 30, 6.5f),
+        } },
         // Ride the first island forward (q up), step across, ride the second one forward (q down), step ashore.
         { "Drifting islands", new[]
         {
