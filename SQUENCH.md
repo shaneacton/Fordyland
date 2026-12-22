@@ -14,7 +14,7 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
   Its camera keeps you centred along Q (`SceneRenderer.updateCameras`), plus a small lead in the direction you move
   along Q (smoothed Q speed / 6, clamped to ±1, times 0.22 of the half-width, eased with SmoothDamp over 0.3 s). On the left,
   Z/X never moves you in 3D: what slides there are the platforms, which are a different 3D shape at every Q. On a respawn or level change
-  more than a view's width away, the side camera jumps straight to you. Its height follows you softly (`camera2Y`);
+  more than half a view's width away, the side camera jumps straight to you. Its height follows you softly (`camera2Y`);
 - a thin gap between them.
 
 Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`, all tuning numbers are constants at its top):
@@ -132,8 +132,12 @@ shards bob). Vertex motion in those shaders is a smooth function of world positi
 moves alike and slices stay closed. `Levels.Level.sky = "dusk"` makes `LevelManager.ApplySky` set the skybox to
 Shaders/Sky and the looks' own haze (`_HazeRange`, `_HazeColor`; not Unity's fog, whose variants the build strips);
 other levels get the scene's sky back and no haze. `LevelManager.Update` sets `_PlayerQ` every frame: the sky's sun
-sets as q goes from -10 to 10. Shared shader code is in `Shaders/Dusk.cginc`. All shader time is `_Time`, which stops
+sets as q goes from -10 to 10. Isle also paints streaky grass blades with gold tips, small white flowers on tops and cracked, sun-streaked rock; Sky adds far mountain ridges, a sun glow and cirrus streaks. Foliage rumples its normals with noise and adds leaf flecks (and bark grain where `_Sway` is 0), so the faceted trees read as painted; level 1's trees are built from several leaf clumps / three pine tiers. Glow (crystals) shares the same paint as the ground and leaves: rumpled normals, cloudy swirls, flecks, a cooler foot and sunset on far faces. Keep the three shaders' texture scale and contrast alike. Isle's grass tops are six layers of blades seen along the view ray (parallax), so they have depth; crystals (`glow`, `_Glass` 1) draw in the Transparent queue in two passes (back faces, then front) with an alpha that varies smoothly with world x/z, so each crystal is clearer or denser than its neighbour. The side view's thin grass strip uses the same six layers drawn flat (along q and up the blade), so both views match. Grass and leaves share one brush scale (about 5-6 cells per unit): keep it so. Shared shader code is in `Shaders/Dusk.cginc`. All shader time is `_Time`, which stops
 while Squench pauses.
+
+Lettering on dusk levels (`LevelManager.DuskGUI`, `Dusky`): when the current level has `sky = "dusk"`, the Levels button, the
+banner and the picker are drawn as cream serif (OS Georgia) on rounded plum panels with thin gold edges (textures made in code);
+other levels keep the plain IMGUI look. The pointable parts are the same rects either way.
 
 Each `Entity` (`Assets/Resources/Scripts/Entities/Entity.cs`) has a 4D shape from a `Shape4DGenerator`
 (`Assets/Resources/Scripts/Primatives/Generators/`). Its `Shape4DRenderer` keeps two 3D meshes: `shape3Rend` for
@@ -204,3 +208,9 @@ side, and puts the new build here when the game is restarted.
 editor run, including Squench's builds, changes files in `Library/`. On its first open, Unity 2019.2 also turned
 nine old binary files in `ProjectSettings/` into text (same settings), and removed the `.meta` files of the
 empty folders `Assets/Resources/Scripts/Levels` and `Maps`. Opening the project in the editor does the same.
+
+
+The sweeper's fire (`Puzzles.Flame`): looks `flame` (Glow with `_Flame`: solid licking tongues, never glassy) and `ember` (solid glow). Each flame is 2.4 wide in q and swings slowly (periods 6-10 s) so you see it coming in the side view and have time to react; a fast, thin, see-through flame only showed as a red flash.
+
+
+Dusk look everywhere: every level has `sky = "dusk"`; the lettering (`DuskGUI`) is on for all of them. `LevelManager.AutoLook` gives levels written before the looks (Drifting islands, the garden) the isle look for plain ground and stones, foliage/bark for trees and glow for crystals; everything else with a colour uses `Shaders/Decor`, now painted in the same hand (rumpled normals, flecks, banded light, rim, haze). Only level 1 has hand-placed dressing (`Dusk.Dress`).

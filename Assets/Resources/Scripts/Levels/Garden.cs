@@ -129,6 +129,7 @@ public static class Garden
         name = "The 4D garden",
         hint = "Stand under the giant or the gateway to see it on the right; Z / X reshapes things",
         start = new Vector4(0, 8, -15, 0),
+        sky = "dusk",
         pieces = Pieces(),
         finish = new Levels.Finish { from = new Vec4(0, G, 16, -12), to = new Vec4(0, G, 16, 12) },
     };

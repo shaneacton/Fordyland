@@ -269,7 +269,9 @@ public class LevelManager : MonoBehaviour
         Levels.Level level = Levels.all[index];
         foreach (Levels.Piece piece in level.pieces)
         {
-            Material mat = piece.look != null ? LookMaterial(piece.look, piece.color ?? Color.white)
+            string look = piece.look; Color? tint = piece.color;
+            AutoLook(level, piece, ref look, ref tint);
+            Material mat = look != null ? LookMaterial(look, tint ?? Color.white)
                          : piece.color.HasValue ? DecorMaterial(piece.color.Value) : material;
             // a solid decoration made of separate parts (a crystal cluster, a chair, a person) gets one entity per
             // part: colliders are convex, so one collider round all of them would fill the gaps between them
@@ -322,6 +324,20 @@ public class LevelManager : MonoBehaviour
         Spawn(level.finish.Piece(), finishMaterial, false);
     }
 
+    /// <summary>Levels written before the dusk look (the drifting islands, the garden) get it by what each piece is:
+    /// plain ground and stones become grass over rock, trees leaves and bark, crystals glass. Anything else with a
+    /// colour keeps the Decor shader, which paints in the same hand.</summary>
+    void AutoLook(Levels.Level level, Levels.Piece piece, ref string look, ref Color? tint)
+    {
+        if (look != null || level.sky != "dusk") return;
+        if (!piece.color.HasValue && (piece.kind == "stone" || piece.kind == "island" || piece.kind == "shuttle"))
+        { look = "isle"; tint = Dusk.grass; return; } // their tops are at 4, where the isle look puts its grass
+        if (!piece.color.HasValue) return;
+        Color c = piece.color.Value;
+        if (piece.kind == "tree") look = c.g > c.r * 1.3f && c.g > c.b ? "foliage" : "bark";
+        else if (piece.kind == "crystal") look = "glow";
+    }
+
     // decorations (Garden.cs): one material per colour, with the Decor shader (in Resources, so it is in the build)
     readonly Dictionary<Color, Material> decorMaterials = new Dictionary<Color, Material>();
 
@@ -353,6 +369,7 @@ public class LevelManager : MonoBehaviour
         string shader = look == "isle" || look == "moss" || look == "farisle" || look == "rune" ? "Fordyland/Isle"
                       : look == "foliage" || look == "bark" ? "Fordyland/Foliage" : "Fordyland/Glow";
         m = new Material(Shader.Find(shader) ?? Shader.Find("Unlit/Color")) { color = color };
+        if (look == "glow") m.SetFloat("_Glass", 1); // crystals are see-through, each a little different
         switch (look)
         {
             case "moss": m.SetFloat("_Runes", 1); m.SetColor("_GrassDark", new Color(0.32f, 0.22f, 0.6f)); break;
@@ -362,6 +379,8 @@ public class LevelManager : MonoBehaviour
                 m.SetColor("_Rock", new Color(0.62f, 0.46f, 0.86f)); m.SetColor("_RockDark", new Color(0.4f, 0.28f, 0.64f)); break;
             case "foliage": m.SetFloat("_Sway", 0.09f); break;
             case "shard": m.SetFloat("_Bob", 0.3f); break;
+            case "flame": m.SetFloat("_Flame", 1); m.SetFloat("_Haze", 0); break; // solid, licking tongues of fire
+            case "ember": m.SetFloat("_Haze", 0.1f); break;
             case "moon": m.SetFloat("_Haze", 0.25f); m.SetFloat("_Bands", 0); break;
         }
         lookMaterials[key] = m;
@@ -454,11 +473,59 @@ public class LevelManager : MonoBehaviour
         return st;
     }
 
+    // ------------------------------------------------------------------ dusk lettering: cream serif on plum panels with thin gold edges
+    Texture2D plumBox, plumBoxHot, plumBoxDown;
+    Font serif;
+
+    static Texture2D RoundBox(Color fill, Color edge)
+    {
+        const int n = 24; const float r = 8f;
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = Mathf.Max(r - x - 0.5f, x + 0.5f - (n - r), 0f), dy = Mathf.Max(r - y - 0.5f, y + 0.5f - (n - r), 0f);
+                float d = Mathf.Sqrt(dx * dx + dy * dy); // distance past the straight part
+                float a = Mathf.Clamp01(r - d + 0.5f);
+                Color c = d > r - 1.6f ? edge : fill;
+                c.a *= a;
+                t.SetPixel(x, y, c);
+            }
+        t.Apply(); t.wrapMode = TextureWrapMode.Clamp; t.hideFlags = HideFlags.HideAndDontSave;
+        return t;
+    }
+
+    GUIStyle Dusky(GUIStyle from, float size, TextAnchor anchor, bool box)
+    {
+        if (plumBox == null)
+        {
+            var gold = new Color(0.93f, 0.74f, 0.42f, 0.9f);
+            plumBox = RoundBox(new Color(0.20f, 0.10f, 0.22f, 0.86f), gold);
+            plumBoxHot = RoundBox(new Color(0.34f, 0.17f, 0.30f, 0.92f), new Color(1f, 0.84f, 0.5f, 1f));
+            plumBoxDown = RoundBox(new Color(0.14f, 0.07f, 0.16f, 0.95f), gold);
+            serif = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Palatino Linotype", "Times New Roman" }, 24);
+        }
+        var st = Style(from, size, anchor);
+        st.font = serif;
+        var cream = new Color(1f, 0.94f, 0.8f);
+        if (box)
+        {
+            st.border = new RectOffset(9, 9, 9, 9);
+            st.normal.background = plumBox; st.hover.background = plumBoxHot; st.active.background = plumBoxDown;
+            st.focused.background = plumBox; st.onNormal.background = plumBox;
+        }
+        st.normal.textColor = st.hover.textColor = st.active.textColor = st.focused.textColor = cream;
+        return st;
+    }
+
+    bool IsDusk() { return true; } // the sunset lettering is for every level and the picker now
+
     void OnGUI()
     {
         if (!ready) return;
         bool input = !SquenchLink.IsPaused;
         Color was = GUI.color;
+        if (IsDusk()) { DuskGUI(input); return; }
 
         if (!menuOpen)
         {
@@ -490,6 +557,35 @@ public class LevelManager : MonoBehaviour
             if (GUI.Button(buttons[i], LevelLabel(i), bs) && input) Load(i);
         }
         if (GUI.Button(back, "Back to the game  [Tab]", Style(GUI.skin.button, 22, TextAnchor.MiddleCenter)) && input) SetMenu(false);
+    }
+
+    void DuskGUI(bool input)
+    {
+        if (!menuOpen)
+        {
+            if (GUI.Button(HudButton(), "Levels  [Tab]", Dusky(GUI.skin.button, 20, TextAnchor.MiddleCenter, true)) && input) SetMenu(true);
+            if (bannerLeft > 0)
+            {
+                Rect r = BannerRect();
+                GUI.Box(r, GUIContent.none, Dusky(GUI.skin.box, 18, TextAnchor.MiddleCenter, true));
+                GUI.Label(new Rect(r.x, r.y + 4 * Scale(), r.width, r.height * 0.5f), bannerTitle, Dusky(GUI.skin.label, 26, TextAnchor.MiddleCenter, false));
+                GUI.Label(new Rect(r.x, r.y + r.height * 0.5f, r.width, r.height * 0.45f), banner, Dusky(GUI.skin.label, 18, TextAnchor.MiddleCenter, false));
+            }
+            return;
+        }
+        Color was = GUI.color;
+        GUI.color = new Color(0.1f, 0.03f, 0.14f, 0.35f);
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+        GUI.color = was;
+        Rect panel, title, back; Rect[] buttons;
+        MenuLayout(out panel, out title, out buttons, out back);
+        GUI.Box(panel, GUIContent.none, Dusky(GUI.skin.box, 18, TextAnchor.MiddleCenter, true));
+        GUI.Label(title, "Pick a level", Dusky(GUI.skin.label, 32, TextAnchor.MiddleCenter, false));
+        GUIStyle bs = Dusky(GUI.skin.button, 22, TextAnchor.MiddleLeft, true);
+        bs.padding.left = Mathf.RoundToInt(18 * Scale());
+        for (int i = 0; i < buttons.Length; i++)
+            if (GUI.Button(buttons[i], LevelLabel(i), bs) && input) Load(i);
+        if (GUI.Button(back, "Back to the game  [Tab]", Dusky(GUI.skin.button, 22, TextAnchor.MiddleCenter, true)) && input) SetMenu(false);
     }
 
     // ------------------------------------------------------------------ for Squench (what can be pointed at)

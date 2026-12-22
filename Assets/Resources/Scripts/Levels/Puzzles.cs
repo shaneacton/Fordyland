@@ -175,9 +175,9 @@ public static class Puzzles
     static IEnumerable<Levels.Piece> Flame(string name, double trail, double z0, double z1, double high, double amplitude, double period, double phase)
     {
         var sweep = new UnityEngine.Vector3((float)amplitude, (float)period, (float)phase);
-        yield return new Levels.Piece { name = name, kind = "hazard", look = "glow", color = fire, solid = false, hazard = true,
+        yield return new Levels.Piece { name = name, kind = "hazard", look = "flame", color = fire, solid = false, hazard = true,
             shape = () => Decor4.Block(-2.5, 2.5, 4, 4 + high, z0, z1, -1.2, 1.2), sweep = sweep };
-        yield return new Levels.Piece { name = name + " (its trail of embers: harmless)", kind = "embers", look = "glow",
+        yield return new Levels.Piece { name = name + " (its trail of embers: harmless)", kind = "embers", look = "ember",
             color = embers, solid = false, shape = () => Decor4.Block(-2.5, 2.5, 4.02, 4.14, trail, z1, -1.2, 1.2), sweep = sweep };
     }
 

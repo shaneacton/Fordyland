@@ -57,6 +57,43 @@ Shader "Fordyland/Isle"
 				half3 grass = lerp(_GrassDark.rgb, _Color.rgb, smoothstep(0.25, 0.75, patch));
 				float wind = sin(dot(p.xz, float2(0.55, 0.8)) * 1.3 - t * 1.6 + patch * 4);
 				grass *= 1 + 0.14 * smoothstep(0.55, 1, wind);
+				half topness0 = step(0.5, n.y);
+				// brush-stroke blades: fine streaks leaning with the wind, gold at the tips where the sun catches them
+				float2 bp = float2(along * 5, p.y * 24) + float2(wind * 0.6, 0);
+				float blade = noise2(bp * float2(1, 2.6)) * 0.6 + noise2(bp * 2.3 + 9.0) * 0.4;
+				half3 shadowCol = grass * half3(0.38, 0.45, 0.62); // the dark, bluish gap between blades
+				half3 tipCol = grass * 1.18 + half3(0.5, 0.4, 0.04) * (0.25 + 0.4 * smoothstep(0.4, 0.8, patch));
+				if (topness0 > 0.5)
+				{
+					// grass with depth: six thin layers of blades at rising heights, each seen along the view ray, so they slide
+					// over one another as you move and dark gaps open between tufts
+					half3 v0 = normalize(_WorldSpaceCameraPos - p);
+					float2 shift = v0.xz / max(v0.y, 0.2);
+					half3 acc = shadowCol;
+					for (int k = 0; k < 6; k++)
+					{
+						float h = (k + 1) / 6.0;
+						float2 sp = (p.xz + shift * h * 0.22) * 6 + float2(wind * 0.25 * h, 0);
+						float nz = noise2(sp) * 0.6 + noise2(sp * 2.1 + 5.0) * 0.4;
+						float cover = smoothstep(h * 0.75 - 0.04, h * 0.75 + 0.04, nz);
+						acc = lerp(acc, lerp(grass * 0.85, tipCol, h), cover);
+					}
+					grass = acc;
+				}
+				else
+				{
+					// the thin strip seen from the side: the same layered tufts, drawn flat along q and up the blade
+					half3 acc = shadowCol;
+					for (int k = 0; k < 6; k++)
+					{
+						float h = (k + 1) / 6.0;
+						float2 sp = float2(along * 6 + h * 2.1, p.y * 22 + h * 3.0 + wind * 0.2 * h);
+						float nz = noise2(sp) * 0.6 + noise2(sp * 2.1 + 5.0) * 0.4;
+						float cover = smoothstep(h * 0.75 - 0.04, h * 0.75 + 0.04, nz);
+						acc = lerp(acc, lerp(grass * 0.85, tipCol, h), cover);
+					}
+					grass = acc;
+				}
 
 				// the ragged edge where grass hangs over the sides
 				float below = _TopY - p.y;
@@ -74,12 +111,33 @@ Shader "Fordyland/Isle"
 				rock = lerp(rock, _RockDark.rgb * 0.75, deep);
 				rock = lerp(rock, rock * half3(0.75, 0.7, 1), saturate(-n.y)); // undersides, cooler
 
+				// cracks and warm sunlit streaks in the stone
+				float crack = abs(noise2(float2(along * 1.7 + p.y * 0.5, p.y * 1.3)) - 0.5);
+				rock *= 0.84 + 0.16 * smoothstep(0.0, 0.09, crack);
+				rock += half3(0.55, 0.22, 0.05) * smoothstep(0.62, 0.9, noise2(float2(along * 2.4, p.y * 0.9 + 5))) * 0.4 * (1 - deep);
+
 				half3 col = lerp(rock, grass, grassy) * bandedLight(n);
+
+				// little white flowers with yellow hearts dotted over the turf
+				if (topness > 0.9)
+				{
+					float2 fc = p.xz * 1.15;
+					float2 cell = floor(fc);
+					float2 off = float2(hash21(cell + 1.7), hash21(cell + 8.3)) * 0.6 + 0.2;
+					float fd = distance(frac(fc), off);
+					float on = step(0.86, hash21(cell));
+					float petals = (1 - smoothstep(0.075, 0.1, fd)) * on;
+					float heart = (1 - smoothstep(0.025, 0.04, fd)) * on;
+					col = lerp(col, half3(1, 0.96, 0.9), petals);
+					col = lerp(col, half3(1, 0.8, 0.2), heart);
+				}
 
 				// the sunset catching the edges
 				half3 v = normalize(_WorldSpaceCameraPos - p);
 				half rim = pow(1 - saturate(dot(n, v)), 3);
 				col += _Rim.rgb * rim * 0.45;
+				// long golden rim light on the grass tips, from the low sun ahead
+				col += half3(1, 0.75, 0.3) * rim * rim * grassy * 0.35;
 
 				// runes round the sides, pulsing in a wave
 				if (_Runes > 0.5 && _TopY > -999)

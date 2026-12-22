@@ -102,9 +102,14 @@ public static class Dusk
             Decor4.Crystal(At(-2.75, 0.5), 1.6, 0.3, 6, -1.2, -0.3, -0.1),
             Decor4.Crystal(At(-1.8, 1.9), 1.2, 0.26, 5, 1.0, -0.1, 0.3)), true));
         list.Add(Decor("Tree (trunk)", "tree", "bark", bark, () => Decor4.Trunk(At(2.5, 1.7), 2.4, 0.24, 0.12, 0, Still()), true));
+        // a full canopy of clumps, each swelling and shrinking a little differently along q
         list.Add(Decor("Tree", "tree", "foliage", leaves, () => Mesh4.Combine(
-            Decor4.Ball(At(2.75, 1.7, Top + 3.0), 1.25, 9, 6, 0, Decor4.Along(Q0, Q1, 9, t => new Vec4(0, 0.15 * Math.Sin(t * 12), 0, 0), t => 0.92 + 0.08 * Math.Cos(t * 9))),
-            Decor4.Ball(At(2.1, 2.1, Top + 2.4), 0.8, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.85 + 0.15 * Math.Sin(t * 11)))), true));
+            Decor4.Ball(At(2.75, 1.7, Top + 3.1), 1.1, 9, 6, 0, Decor4.Along(Q0, Q1, 9, t => new Vec4(0, 0.15 * Math.Sin(t * 12), 0, 0), t => 0.92 + 0.08 * Math.Cos(t * 9))),
+            Decor4.Ball(At(2.1, 2.1, Top + 2.5), 0.75, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.85 + 0.15 * Math.Sin(t * 11))),
+            Decor4.Ball(At(3.5, 1.2, Top + 2.7), 0.7, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.88 + 0.12 * Math.Sin(t * 8 + 1))),
+            Decor4.Ball(At(2.9, 2.5, Top + 3.5), 0.65, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.86 + 0.14 * Math.Cos(t * 10))),
+            Decor4.Ball(At(2.2, 1.0, Top + 3.3), 0.6, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.84 + 0.16 * Math.Sin(t * 13 + 2))),
+            Decor4.Ball(At(3.1, 1.6, Top + 3.95), 0.5, 8, 5, 0, Decor4.Along(Q0, Q1, 9, null, t => 0.9 + 0.1 * Math.Cos(t * 7)))), true));
         list.AddRange(Flower(-1.9, -2.6, 0.7, pink, 1));
         list.AddRange(Flower(2.9, -0.9, 0.55, amber, 2));
         list.AddRange(Flower(-3.0, -0.7, 0.5, violet, 3));
@@ -131,8 +136,10 @@ public static class Dusk
                 Decor4.Crystal(At(cx, cz), h, 0.32, 1, 1.2, cx * 0.06, (cz - 34) * 0.06, 0, Decor4.Grow(2, Q1, 6, 0.1, 1.2)), true));
         }
         list.Add(Decor("Pine tree (trunk)", "tree", "bark", bark, () => Decor4.Trunk(At(-2.6, 32.4), 1.6, 0.2, 0, 0, Still()), true));
-        list.Add(Decor("Pine tree", "tree", "foliage", leaves, () => Decor4.PineCrown(At(-2.6, 32.4), 0.9, 3.4, 1.2,
-            Decor4.Along(Q0, Q1, 7, null, t => 0.9 + 0.1 * Math.Sin(t * 10))), true));
+        list.Add(Decor("Pine tree", "tree", "foliage", leaves, () => Mesh4.Combine(
+            Decor4.PineCrown(At(-2.6, 32.4), 0.7, 2.4, 1.4, Decor4.Along(Q0, Q1, 7, null, t => 0.9 + 0.1 * Math.Sin(t * 10))),
+            Decor4.PineCrown(At(-2.6, 32.4), 1.9, 2.0, 1.05, Decor4.Along(Q0, Q1, 7, null, t => 0.9 + 0.1 * Math.Sin(t * 10 + 1))),
+            Decor4.PineCrown(At(-2.6, 32.4), 2.95, 1.6, 0.7, Decor4.Along(Q0, Q1, 7, null, t => 0.92 + 0.08 * Math.Sin(t * 10 + 2)))), true));
         list.Add(Tuft(2.7, 32.0, 7));
         list.AddRange(Flower(2.2, 31.6, 0.6, pink, 8));
         for (int i = 0; i < 3; i++)

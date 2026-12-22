@@ -123,6 +123,7 @@ public static class Levels
             name = "Drifting islands",
             hint = "Islands drift as you move through the 4th dimension: ride them across",
             start = new Vector4(6, 8, 0, 0),
+            sky = "dusk",
             pieces = new[]
             {
                 Island("First island", new Vec4(0, 0, 0, -6), new Vec4(12, 0, 0, 6)),

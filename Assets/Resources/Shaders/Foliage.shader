@@ -49,8 +49,19 @@ Shader "Fordyland/Foliage"
 			{
 				half3 n = normalize(i.wnormal);
 				float3 p = i.wpos;
+				// leaf clumps: the faceted normals are rumpled by noise so light rolls over them like paint, not like flat tiles
+				float3 q3 = p * 3.1;
+				half3 rumple = half3(noise2(q3.xy + q3.z), noise2(q3.yz + 7.3), noise2(q3.zx + 3.1)) - 0.5;
+				n = normalize(n + rumple * 0.9);
 				half vary = noise2(p.xz * 1.7 + p.y * 1.3);
 				half3 col = _Color.rgb * (0.85 + 0.3 * vary);
+				// dabs of leaf: small bright and dark flecks, with gold ones where the sun reaches
+				half dab = noise2(p.xz * 6 + p.y * 5) * 0.65 + noise2(p.xz * 13 + p.y * 11) * 0.35;
+				col *= 0.8 + 0.4 * dab;
+				col += half3(0.45, 0.4, 0.03) * smoothstep(0.7, 0.92, dab) * saturate(n.y * 0.5 + 0.6) * 0.5;
+				// bark grain: long streaks running up the trunk (the trunks are the only upright thin things here)
+				half grain = noise2(float2((p.x + p.z) * 14, p.y * 1.6));
+				col *= lerp(1, 0.78 + 0.35 * grain, saturate(1 - _Sway * 8));
 				col = lerp(col, col * half3(1.12, 1.1, 0.8), saturate((p.y - _Root) / 6)); // tops catch more sun
 				col *= bandedLight(n);
 				half3 v = normalize(_WorldSpaceCameraPos - p);

@@ -51,9 +51,25 @@ Shader "Fordyland/Sky"
 				col += sunCol * (pow(sd, 18) * 0.45 + pow(sd, 4) * 0.12);
 				col = lerp(col, half3(1, 0.97, 0.85), smoothstep(0.9985, 0.9992, sd));
 
+				// a wide warm glow round the sun, and far mountains in layers of violet along the horizon
+				col += sunCol * pow(sd, 1.6) * 0.14 * (1 - smoothstep(0.0, 0.5, h));
+				float az = atan2(d.x, d.z);
+				float ridge1 = 0.012 + 0.03 * fbm2(float2(az * 2.2 + 3, 1));
+				float ridge2 = 0.004 + 0.022 * fbm2(float2(az * 3.5, 9));
+				half3 farMt = lerp(horizon, half3(0.5, 0.36, 0.66), 0.62);
+				half3 nearMt = lerp(horizon, half3(0.38, 0.26, 0.55), 0.82);
+				col = lerp(col, farMt, (1 - smoothstep(ridge1 - 0.002, ridge1 + 0.002, h)) * step(-0.004, h));
+				col = lerp(col, nearMt, (1 - smoothstep(ridge2 - 0.002, ridge2 + 0.002, h)) * step(-0.004, h));
+
 				// clouds drifting, lit pink underneath
 				if (h > -0.02)
 				{
+					// long streaky cirrus, glowing apricot on the sunward side
+					float2 cu = d.xz / (h + 0.25);
+					float streak = fbm2(float2(cu.x * 0.9 + cu.y * 0.35 + t * 0.01, cu.y * 4.5));
+					float cir = smoothstep(0.52, 0.8, streak) * smoothstep(0.03, 0.2, h) * (1 - smoothstep(0.5, 0.9, h));
+					col = lerp(col, lerp(half3(1, 0.7, 0.55), half3(0.85, 0.6, 0.85), 1 - pow(sd, 0.6)), cir * 0.55);
+
 					float2 uv = d.xz / (h + 0.18);
 					float c = fbm2(uv * 1.1 + float2(t * 0.015, t * 0.004));
 					float cloud = smoothstep(0.5, 0.78, c) * (1 - smoothstep(0.3, 0.75, h));
