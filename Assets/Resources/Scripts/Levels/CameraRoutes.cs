@@ -63,17 +63,7 @@ public static class CameraRoutes
             new Point(0, -15, 0, 22, 6f),
             new Point(0, 16, 0, 22, 6f),
         } },
-        // Puzzles.cs. Phantom bridge: along z, up a little to see the gap, through q to each half of the bridge.
-        { "Phantom bridge", new[]
-        {
-            new Point(0, -2, -0.5f, 26, 5.2f),
-            new Point(0, 5, 1, 30, 6f),
-            new Point(0, 13, 3, 30, 6f),
-            new Point(0, 16, -1, 30, 6f),
-            new Point(0, 23, -1, 26, 5.4f),
-            new Point(0, 29, 0),
-        } },
-        // Ghost doors: straight down the corridor, weaving through q to each door's gap.
+        // Puzzles.cs. Ghost doors: straight down the corridor, weaving through q to each door's gap.
         { "Ghost doors", new[]
         {
             new Point(0, 0, 0, 22, 5.2f),

@@ -190,7 +190,6 @@ public static class Levels
             finish = StoneFinish(30, 0, -6, 6)
         },
         // Puzzles.cs: one new way to use the 4th dimension each
-        Puzzles.phantomBridge,
         Puzzles.ghostDoors,
         Puzzles.risingPillars,
         Puzzles.squeezeChimney,

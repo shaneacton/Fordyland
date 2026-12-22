@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using Color = UnityEngine.Color;
 
 /// <summary>
-/// Seven puzzle levels, each teaching one more way to use the 4th dimension (q), in this order:
-/// Phantom bridge (shift in mid-air), Ghost doors (walls solid over part of q only), Rising pillars (platforms whose
+/// Puzzle levels, each teaching one more way to use the 4th dimension (q), in this order:
+/// Ghost doors (walls solid over part of q only), Rising pillars (platforms whose
 /// height changes with q: ride them like lifts), Squeeze chimney (walls that close in along q, for wall jumps),
 /// Blind leap (landings only the side view shows), The tower (steps on alternating sides and bands of q).
 ///
@@ -34,27 +34,7 @@ public static class Puzzles
         return new Levels.Finish { from = new Vec4(x, y, z, q0), to = new Vec4(x, y, z, q1), radius = radius };
     }
 
-    // ------------------------------------------------------------------ 1. Phantom bridge
-
-    // The gap is far too wide to jump. The bridge over it is there only further along q, so you jump, then tap X in
-    // mid-air and it appears under you. Halfway over, the second half is back along q: jump and tap Z.
-    public static readonly Levels.Level phantomBridge = new Levels.Level
-    {
-        name = "Phantom bridge",
-        hint = "The bridge is further along the 4th dimension: jump, then tap X in mid-air",
-        start = new Vector4(0, 6, 0, -0.5f),
-        sky = "dusk",
-        pieces = new[]
-        {
-            Ground("Cliff", -3, 3, -4, 4, -4, 0.5),
-            Box("Phantom bridge (first half)", "bridge", "rune", moss, -1.3, 1.3, 3.4, 4, 6, 13.5, 2, 4),
-            Box("Phantom bridge (second half)", "bridge", "rune", moss, -1.3, 1.3, 3.4, 4, 15.5, 22, -2, 0),
-            Ground("Far cliff", -3.5, 3.5, 24, 32, -4, 4),
-        },
-        finish = Pad(0, 4, 28.5, -4, 4, 2.5)
-    };
-
-    // ------------------------------------------------------------------ 2. Ghost doors
+    // ------------------------------------------------------------------ Ghost doors (Phantom bridge, which came first, was deleted at the owner's word)
 
     // a wall across the corridor at z, too tall to jump and too wide to get round, solid at every q except from gap0 to gap1
     static IEnumerable<Levels.Piece> Door(string name, double z, double gap0, double gap1)

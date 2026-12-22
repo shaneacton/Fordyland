@@ -127,7 +127,7 @@ hide each stretch's enemies while you are elsewhere, so the two kinds never shar
 
 ### The puzzle levels (`Puzzles.cs`)
 
-Each teaches one more use of q: Phantom bridge (the bridge halves exist only at other q: jump, shift in mid-air),
+Each teaches one more use of q (Phantom bridge, the first, was deleted at the owner's word):
 Ghost doors (walls too tall and wide to pass, each open over a slice of q), Rising pillars (`SweptPlatform` whose y
 changes with q, `drift.y` lifts you), Squeeze chimney (two walls sheared in x along q: wide apart at q -6, close
 enough to wall-jump between at q 6), Blind leap (ledges below, at q the cliff does not reach: only the side view shows
