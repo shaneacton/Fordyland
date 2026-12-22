@@ -110,7 +110,7 @@ public static class Levels
             pieces = Dusk.Dress(new[]
             {
                 // laid out straight ahead (z), where the camera looks at the start
-                // every piece spans the same q, so the 4th dimension ends (a wall: LevelManager.QRange) where the
+                // every piece spans the same q, so the islands end (an edge you can fall off, no wall) where the
                 // shuttle docks: at q -10 it touches the starting island, at q 10 the far one
                 Stone("Starting island", 0, 0, -10, 10),
                 Island("Shuttle", new Vec4(0, 0, 7, -10), new Vec4(0, 0, 27, 10), "shuttle"),

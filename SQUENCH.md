@@ -58,10 +58,9 @@ in `SampleScene` is only where material and physics settings come from (and the 
 own movement is relative to it), so you ride it instead of it sliding out from under you. Its y drift lifts you:
 standing on it in either view (`DriftOf` matches both views' colliders), your vertical velocity is drift.y times
 your q speed, and that rise still counts as grounded (`lastLift`). When you fall
-below `fallLimit` you are put back at the level's start (`Entity.teleport`). The 4th dimension ends where the
-level's solid pieces do: `LevelManager.QRange` (measured from their `Mesh4` vertices on load) is a wall in q that
-`PlayerController.FixedUpdate` stops you at, so Z/X can never slide you off into empty q. Level 1's pieces all span
-q -10..10, so that wall is where the shuttle docks. Each level has a `Finish`: a thin pink
+below `fallLimit` you are put back at the level's start (`Entity.teleport`). **No invisible barriers** (the owner's word):
+nothing stops you in q. Slide past where a piece ends in the 4th dimension and it is gone, so you fall, as off any
+edge. Level 1's pieces all span q -10..10, so its islands end where the shuttle docks. Each level has a `Finish`: a thin pink
 pad (kind `finish`, `LevelPiece.solid = false`, so `Entity` turns its colliders off) on its last platform, swept
 along q like the platform under it. Being over it (`Finish.Reached`, plain 4D position, no physics) shows "Level N
 complete!" for 3 s, then loads the next level; after the last one it opens the picker. It counts once per load.
@@ -82,7 +81,7 @@ each solid only over a band of q that differs from the step below, so every step
 two steps up is out of double-jump reach; a landing solid at every q every 8 steps catches falls). Looks keep one meaning: `isle`/`farisle` ground stays put,
 `rune` (violet moss and violet rock, `LevelManager.LookMaterial`) is what is different at another q, hot fire (looks `flame`, `ember`)
 is only ever a hazard. A piece's `sweep` (q amplitude, seconds per swing, phase) makes `LevelManager` move it along q in
-game time (`levelTime`, so it stands still while paused); sweeping pieces do not count for `QRange`. A `hazard`
+game time (`levelTime`, so it stands still while paused). A `hazard`
 piece (not solid) puts you back at the start when your 4D box overlaps its own (`TouchingHazard`, plain 4D bounds,
 "Burnt!"). No level uses `sweep`, `hazard` or the fire looks now: The sweeper (sliding fire) was removed at the
 owner's word, because its flames read as flicker. Every level has its own camera route in `CameraRoutes.cs`.
@@ -122,8 +121,7 @@ each island (the same height at every q: the owner wants the side view's floor f
 than others), crystals that grow and sink with q (`Decor4.Round`, or `Decor4.Grow` to peak at the level's end),
 a tree, glowing flowers, a lantern riding the shuttle, and out in the sky shards that bloom in and out along q, small
 sky islands that rise or sink as you move in q (`Decor4.Along` with `dy`), and a moon that waxes and wanes. **Keep all
-of it inside q -10..10**: `LevelManager.MeasureQ` counts every piece, so anything past that moves the end of the 4th
-dimension away from where the shuttle docks (no `leanQ` on pieces that span the whole range).
+of it inside q -10..10**, where the islands are (no `leanQ` on pieces that span the whole range).
 
 A piece with a `look` gets `LevelManager.LookMaterial(look, color)`: `isle`/`moss`/`farisle` (Shaders/Isle: grass on
 top and on a ragged lip found by height `_TopY`, so the side view shows it too; strata below; `moss` adds the

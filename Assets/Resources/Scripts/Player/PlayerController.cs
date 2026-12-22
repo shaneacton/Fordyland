@@ -22,7 +22,6 @@ public class PlayerController : MonoBehaviour
     // --- moving (units per second, and per second squared)
     const float moveSpeed = 6.5f;
     const float qSpeed = 6f;
-    const float qEdgeMargin = 0.05f; // you stop this far inside the level's q range (LevelManager.QRange)
     const float groundAccel = 60f, groundBrake = 80f;
     const float airAccel = 30f, airBrake = 14f;
     const float turnSpeed = 720f; // degrees per second the cube turns to face where it goes
@@ -245,16 +244,6 @@ public class PlayerController : MonoBehaviour
         float wishQ = qInput * qSpeed;
         if (wall2 != Vector3.zero) vq = Mathf.Sign(wall2.x) * wallPushSpeed;
         else vq = Mathf.MoveTowards(vq, wishQ, Rate(new Vector3(vq, 0, 0), new Vector3(wishQ, 0, 0), dt));
-        // the level ends in q where its pieces do: stop there as at a wall (a hair inside, where the slice is whole)
-        float qMin, qMax;
-        LevelManager.QRange(out qMin, out qMax);
-        qMin += qEdgeMargin; qMax -= qEdgeMargin;
-        if (qMin < qMax)
-        {
-            float q = b2.position.x, next = q + vq * dt;
-            if (next <= qMin && vq <= 0) { vq = 0; if (q < qMin) b2.position = new Vector3(qMin, b2.position.y, 0); else vq = (qMin - q) / dt; }
-            else if (next >= qMax && vq >= 0) { vq = 0; if (q > qMax) b2.position = new Vector3(qMax, b2.position.y, 0); else vq = (qMax - q) / dt; }
-        }
         // standing on a piece whose height changes with q (a rising pillar): moving in q lifts or lowers you with it
         if (grounded)
         {

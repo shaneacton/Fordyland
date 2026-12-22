@@ -155,37 +155,6 @@ public class LevelManager : MonoBehaviour
         lo = new Vec4(x0, y0, z0, q0); hi = new Vec4(x1, y1, z1, q1);
     }
 
-    // ------------------------------------------------------------------ where the 4th dimension ends
-
-    float qMin = float.NegativeInfinity, qMax = float.PositiveInfinity;
-
-    /// <summary>
-    /// The q range of this level's solid pieces: beyond it there is nothing, so PlayerController stops the player
-    /// there as at a wall instead of letting them slide off into empty space.
-    /// </summary>
-    public static void QRange(out float min, out float max)
-    {
-        min = singleton != null ? singleton.qMin : float.NegativeInfinity;
-        max = singleton != null ? singleton.qMax : float.PositiveInfinity;
-    }
-
-    void MeasureQ(Levels.Level level)
-    {
-        qMin = float.PositiveInfinity; qMax = float.NegativeInfinity;
-        foreach (Levels.Piece piece in level.pieces)
-        {
-            if (piece.sweep != Vector3.zero) continue; // a sweeping hazard never decides where the level ends
-            Mesh4 m = piece.shape();
-            foreach (Vec4 v in m.verts)
-            {
-                float q = (float)v.q + piece.position.q;
-                if (q < qMin) qMin = q;
-                if (q > qMax) qMax = q;
-            }
-        }
-        if (qMin > qMax) { qMin = float.NegativeInfinity; qMax = float.PositiveInfinity; }
-    }
-
     static Player Player() { return SceneRenderer.singleton != null ? SceneRenderer.singleton.cameraEntity : null; }
 
     void Update()
@@ -286,7 +255,6 @@ public class LevelManager : MonoBehaviour
             }
         }
         SpawnFinish(level);
-        MeasureQ(level);
         ApplySky(level);
         finished = reachedFinish = false;
         current = index;

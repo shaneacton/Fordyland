@@ -8,7 +8,7 @@ using Color = UnityEngine.Color;
 /// glowing flowers, a lantern riding the shuttle, and, out in the sky, shards that bloom in and out along q, small
 /// islands that rise and sink as you move, and a moon that waxes and wanes. The crystals, trees and the lantern post
 /// are solid (each part its own collider, LevelManager.Load); grass, flowers and the sky are not. All of it stays
-/// inside the level's q range (-10..10), so the end of the 4th dimension (LevelManager.QRange) stays where it was.
+/// inside the level's q range (-10..10), where its islands are.
 /// </summary>
 public static class Dusk
 {
