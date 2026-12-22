@@ -24,7 +24,7 @@ public class PlayerFeel : MonoBehaviour
 
     // shadow
     const float shadowReach = 10f;            // no shadow when nothing is this close below
-    const float shadowAlpha = 0.5f;
+    const float shadowAlpha = 0.7f;
     static readonly Color shadowColor = new Color(0.12f, 0.05f, 0.16f, 1f); // plum, to sit in the dusk light
 
     // dust
@@ -254,18 +254,18 @@ public class PlayerFeel : MonoBehaviour
                 float height = Mathf.Max(0, best - b.extents.y);
                 float near = 1 - Mathf.Clamp01(height / shadowReach);
                 float width = 2 * Mathf.Max(b.extents.x, v.side ? 0 : b.extents.z);
-                float size = width * (0.75f + 0.55f * near);
-                SetColor(v.shadow, shadowColor, shadowAlpha * near * near);
+                float size = width * (1.1f + 0.9f * near); // wider than the cube, so it shows round it
+                SetColor(v.shadow, shadowColor, shadowAlpha * (0.25f + 0.75f * near * near));
                 if (v.side)
                 {
                     // seen side on, the round shadow is a thin dark smudge along the top of the ground
                     v.shadowT.position = new Vector3(v.groundPoint.x, v.groundPoint.y, -Slicer.SideDepth * 0.5f - 0.01f);
                     v.shadowT.rotation = Quaternion.identity;
-                    v.shadowT.localScale = new Vector3(size * 1.2f, size * 0.32f, 1);
+                    v.shadowT.localScale = new Vector3(size * 1.1f, size * 0.45f, 1);
                 }
                 else
                 {
-                    v.shadowT.position = v.groundPoint + v.groundNormal * 0.01f;
+                    v.shadowT.position = v.groundPoint + v.groundNormal * 0.02f;
                     v.shadowT.rotation = Quaternion.FromToRotation(Vector3.up, v.groundNormal);
                     v.shadowT.localScale = new Vector3(size, 1, size);
                 }
