@@ -33,6 +33,41 @@ public static class Levels
         public Piece[] pieces;
         public Finish finish;          // reaching it ends the level
         public string sky;             // "dusk": the sunset sky and haze of LevelManager.ApplySky; null: the plain sky
+        public Checkpoint[] checkpoints; // passing one: falls and bumps put you back there instead of at the start
+        public Walker[] walkers;       // waddling enemies (Meadow.cs): land on one's head to squash it
+        public Tip[] tips;             // a message shown the first time you come near a spot
+    }
+
+    /// <summary>A checkpoint: a band across the way at 'at' (x within 'halfWidth', z from at.z to at.z + depth,
+    /// above at.y - 3). Passing it, falls and bumps bring you back to 'at' (LevelManager).</summary>
+    public class Checkpoint
+    {
+        public string name;
+        public Vector4 at;
+        public float halfWidth = 4.5f, depth = 3f;
+        public string tip;             // shown under "Checkpoint!" when it is reached
+
+        public bool Reached(Vector4 p)
+        {
+            return System.Math.Abs(p.x - at.x) <= halfWidth && p.z >= at.z - 0.5f && p.z <= at.z + depth && p.y > at.y - 3;
+        }
+    }
+
+    /// <summary>A waddling enemy walking back and forth from 'from' to 'to' (its feet, on the ground) at 'speed'.
+    /// It lives at whatever q you are at, so moving through the 4th dimension never leaves it behind.</summary>
+    public class Walker
+    {
+        public string name = "Waddler";
+        public UnityEngine.Vector3 from, to;
+        public float speed = 1.4f;
+        public float phase;            // 0..1: how far along its walk it starts
+    }
+
+    /// <summary>A message shown once per visit, the first time you are within 'radius' of 'at' (x and z).</summary>
+    public class Tip
+    {
+        public float x, z, radius = 4;
+        public string title, text;
     }
 
     /// <summary>
@@ -100,6 +135,7 @@ public static class Levels
 
     public static readonly Level[] all =
     {
+        Meadow.level, // Meadow.cs: an easy 3D run with waddlers and checkpoints
         new Level
         {
             name = "The shuttle",

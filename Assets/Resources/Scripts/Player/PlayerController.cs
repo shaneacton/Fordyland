@@ -52,6 +52,9 @@ public class PlayerController : MonoBehaviour
     const float wallReach = 0.12f;       // how close a wall must be to count as pressed against
     const float wallPressDot = 0.3f;     // how directly the input must point into the wall
 
+    // squashing a waddler (Meadow.cs): a bounce off its head, higher while Space is held
+    const float bounceHeight = 1.2f, bounceHeightHeld = 2.8f;
+
     static float Gravity { get { return 2f * jumpHeight / (timeToApex * timeToApex); } }
     static float JumpSpeed { get { return 2f * jumpHeight / timeToApex; } }
     static float AirJumpSpeed { get { return Mathf.Sqrt(2f * Gravity * airJumpHeight); } }
@@ -89,6 +92,16 @@ public class PlayerController : MonoBehaviour
     float wallJumpLockUntil = -1f;
     float lastJumpAt = -10f;
     PlayerFeel feel;           // squash and stretch, shadows and dust
+    bool bouncePending;        // LevelManager squashed a waddler under you: bounce on the next step
+
+    /// <summary>The player's controller, once it has started.</summary>
+    public static PlayerController current;
+
+    /// <summary>How fast the cube is moving up (negative: falling), in the 3D view.</summary>
+    public float VerticalSpeed { get { return ready ? player.shape3.body.velocity.y : 0; } }
+
+    /// <summary>Bounce off something squashed under you: higher while Space is held. The double jump comes back.</summary>
+    public void Bounce() { bouncePending = true; }
 
     static PhysicMaterial slippery;
 
@@ -127,6 +140,7 @@ public class PlayerController : MonoBehaviour
         RouteCamera(out yaw, out pitch, out cameraDistance);
         cameraTarget = FollowPoint();
         feel = PlayerFeel.For(player);
+        current = this;
         ready = true;
         return true;
     }
@@ -246,6 +260,19 @@ public class PlayerController : MonoBehaviour
             jumpPressedAt = -1f;
             lastJumpAt = Time.time;
             feel.Jumped(PlayerFeel.Jump.Air);
+        }
+
+        // a bounce off a squashed waddler: like a jump, so letting go of Space early cuts it short
+        if (bouncePending)
+        {
+            bouncePending = false;
+            vy = jumpHeld ? Mathf.Sqrt(2f * Gravity * bounceHeightHeld) : Mathf.Sqrt(2f * Gravity * shortHopGravityScale * bounceHeight);
+            jumping = true;
+            grounded = false;
+            airJumpsLeft = airJumps;
+            lastGroundedAt = -1f;
+            lastJumpAt = Time.time;
+            feel.Jumped(PlayerFeel.Jump.Ground);
         }
 
         // gravity: lighter going up while Space is held, heavier coming down, and a short hang at the top

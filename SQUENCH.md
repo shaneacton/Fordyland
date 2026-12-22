@@ -57,9 +57,9 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 ## Levels
 
 `Assets/Resources/Scripts/Levels/`: `Levels.cs` lists every level (name, hint, start, `fallLimit`, pieces built from
-`Shapes4` in world coordinates). The order: 1 The shuttle (two fixed islands, a shuttle between them that moves in z
-as you move in q), 2 Drifting islands, 3-8 the puzzle levels of `Puzzles.cs` (below), 9 The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
-the owner's word.) `LevelManager` creates itself after the scene loads and loads level 1 at once: the `Path` placed
+`Shapes4` in world coordinates). The order: 1 Bounce meadow (`Meadow.cs`, below), 2 The shuttle (two fixed islands, a shuttle between them that moves in z
+as you move in q), 3 Drifting islands, 4-9 the puzzle levels of `Puzzles.cs` (below), 10 The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
+the owner's word.) `LevelManager` creates itself after the scene loads and loads the first level at once: the `Path` placed
 in `SampleScene` is only where material and physics settings come from (and the offset of any level piece of kind
 `path`, none now). Loading a level destroys the current pieces
 (and unregisters them from `SceneRenderer`) and spawns the new ones as `Entity` + `LevelPiece`. A piece with a
@@ -70,7 +70,7 @@ standing on it in either view (`DriftOf` matches both views' colliders), your ve
 your q speed, and that rise still counts as grounded (`lastLift`). When you fall
 below `fallLimit` you are put back at the level's start (`Entity.teleport`). **No invisible barriers** (the owner's word):
 nothing stops you in q. Slide past where a piece ends in the 4th dimension and it is gone, so you fall, as off any
-edge. Level 1's pieces all span q -10..10, so its islands end where the shuttle docks. Each level has a `Finish`: a thin pink
+edge. The shuttle's pieces all span q -10..10, so its islands end where the shuttle docks. Each level has a `Finish`: a thin pink
 pad (kind `finish`, `LevelPiece.solid = false`, so `Entity` turns its colliders off) on its last platform, swept
 along q like the platform under it. Being over it (`Finish.Reached`, plain 4D position, no physics) shows "Level N
 complete!" for 3 s, then loads the next level; after the last one it opens the picker. It counts once per load.
@@ -80,7 +80,24 @@ a banner (level name and hint for 7 s, "Fell off!" after a respawn, the finish m
 (`SquenchLink.IsPaused`). Every part it draws comes from `LevelManager.Parts()`, which the link lists as things.
 The picker's rows get shorter when there are many levels, so it always fits the window.
 
-### The puzzle levels (`Puzzles.cs`, levels 3-8)
+### Bounce meadow (`Meadow.cs`, level 1)
+
+An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 1.5-2.5, one low wall a normal jump clears).
+Every island spans q -30..30 and is the same at every q, so Z/X never change the way: at three spots (flowers that
+bloom in a wave, sky islands that rise with trees that grow, shards that circle the finish) they change only the
+scenery, and a `Levels.Tip` says so. Three new `Levels.Level` fields, run by `LevelManager` for any level:
+
+- `walkers` (`Levels.Walker`): waddlers, each three non-solid entities (body, eyes, pupils, `WaddlerShapes`) that walk
+  back and forth, rock and bob (`MoveWaddlers`, `levelTime`, so they stand still while paused), and always sit at
+  the player's q (they are round in q, and moving through q never leaves them behind). `TouchWaddlers` is plain
+  geometry, no physics: falling onto the head squashes it (flattens, then hidden for the rest of the visit) and calls
+  `PlayerController.Bounce()` (`bounceHeight`, `bounceHeightHeld` while Space is held; the double jump comes back);
+  any other touch sends you to the last checkpoint ("Bumped!"). Squashed ones stay squashed until the level loads again.
+- `checkpoints` (`Levels.Checkpoint`): a band across the way; passing it lights its lantern (violet to gold) and
+  shows its tip. Falls, bumps and hazards all go to `RespawnPoint()`: the last checkpoint, or the start.
+- `tips` (`Levels.Tip`): a banner the first time you come within its radius, once per visit.
+
+### The puzzle levels (`Puzzles.cs`, levels 4-9)
 
 Each teaches one more use of q: Phantom bridge (the bridge halves exist only at other q: jump, shift in mid-air),
 Ghost doors (walls too tall and wide to pass, each open over a slice of q), Rising pillars (`SweptPlatform` whose y
@@ -110,7 +127,7 @@ both views. Two ways of making them:
   the object; standing inside it, the side view shows the twin. A person has four legs and four arms, like a plus sign.
 
 Decorations are solid (the owner asked for it): crystals, trees, mushrooms, furniture, people, the gateway, rocks,
-and in level 1 the crystals, trees and the lantern post. Not solid: paths, grass, flowers, tufts and everything out
+and in the shuttle level the crystals, trees and the lantern post. Not solid: paths, grass, flowers, tufts and everything out
 in the sky. Every piece made by `Dusk.Decor`/`Garden.Decor` has `Levels.Piece.decoration`. A solid decoration is
 split by `Mesh4.Parts` into its separate pieces, one entity each (`LevelManager.Load`), because colliders are convex:
 one round a whole chair or crystal cluster would fill its gaps (the giant's legs, the gateway). The 3D camera is not
@@ -123,9 +140,9 @@ given a slice (`Shape3DRenderer.updateMesh`, cooking every step would be slow); 
 solid piece its first one (`refreshCollider`). The link's `pick` finds things with no collider on their drawn
 triangles (`SquenchThings.RayHitsMesh`). New decoration shapes go in `SlicerTests.DecorationSlicesAreClosed`.
 
-### Level 1's dusk look (`Levels/Dusk.cs`)
+### The shuttle's dusk look (`Levels/Dusk.cs`)
 
-Level 1 is styled as floating islands at sunset; the other levels keep the plain look. `Dusk.Dress` gives the
+The shuttle level is styled as floating islands at sunset; the other levels keep the plain look. `Dusk.Dress` gives the
 level's islands a `Levels.Piece.look` and adds 4D dressing (crystals, trees and the lantern post solid, the rest not, see Decorations): a thin, flat grass carpet with a ragged edge on
 each island (the same height at every q: the owner wants the side view's floor flat), a lumpy rocky root under each (deeper at some q
 than others), crystals that grow and sink with q (`Decor4.Round`, or `Decor4.Grow` to peak at the level's end),
@@ -220,4 +237,4 @@ empty folders `Assets/Resources/Scripts/Levels` and `Maps`. Opening the project 
 
 
 
-Dusk look everywhere: every level has `sky = "dusk"`; the lettering (`DuskGUI`) is on for all of them. `LevelManager.AutoLook` gives levels written before the looks (Drifting islands, the garden) the isle look for plain ground and stones, foliage/bark for trees and glow for crystals; everything else with a colour uses `Shaders/Decor`, now painted in the same hand (rumpled normals, flecks, banded light, rim, haze). Only level 1 has hand-placed dressing (`Dusk.Dress`).
+Dusk look everywhere: every level has `sky = "dusk"`; the lettering (`DuskGUI`) is on for all of them. `LevelManager.AutoLook` gives levels written before the looks (Drifting islands, the garden) the isle look for plain ground and stones, foliage/bark for trees and glow for crystals; everything else with a colour uses `Shaders/Decor`, now painted in the same hand (rumpled normals, flecks, banded light, rim, haze). Only the shuttle (`Dusk.Dress`) and Bounce meadow (`Meadow.cs`) have hand-placed dressing.

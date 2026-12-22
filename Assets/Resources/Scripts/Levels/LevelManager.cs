@@ -155,6 +155,203 @@ public class LevelManager : MonoBehaviour
         lo = new Vec4(x0, y0, z0, q0); hi = new Vec4(x1, y1, z1, q1);
     }
 
+    // ------------------------------------------------------------------ waddlers, checkpoints and tips (Meadow.cs)
+
+    // a waddler: its body, eyes and pupils (one entity each, moved together), where it walks, and once squashed how
+    // long ago
+    class Waddler
+    {
+        public Levels.Walker walk;
+        public Entity[] parts;
+        public float squashedAt = -1;
+        public Vector3 at;
+        public float yaw;
+    }
+    readonly List<Waddler> waddlers = new List<Waddler>();
+    const float waddlerRadius = 0.62f, waddlerHeight = 1.05f;
+    int checkpoint = -1;                 // the last one passed, -1: none yet (the start)
+    readonly List<Entity> checkpointLights = new List<Entity>();
+    readonly HashSet<int> tipsShown = new HashSet<int>();
+    float safeUntil;                     // just after a respawn or a squash, bumps don't count
+
+    static readonly Color waddlerSkin = new Color(0.86f, 0.38f, 0.5f), eyeWhite = new Color(1f, 0.95f, 0.88f),
+        pupil = new Color(0.16f, 0.08f, 0.2f), lampOff = new Color(0.55f, 0.45f, 0.75f), lampOn = new Color(1f, 0.78f, 0.36f);
+
+    // a waddler's shapes, its feet at the origin, facing +z: a squat dome, two eyes and their pupils, round in q
+    static Mesh4[] WaddlerShapes()
+    {
+        Decor4.Station[] round = Decor4.Round(0, 0.55, 7, 0.15, 0, false);
+        Mesh4 body = Decor4.Loft(new Vec4(0, 0, 0, 0), new double[] { 0, 0.12, 0.45, 0.8, 1.0, 1.05 },
+                                 new double[] { 0.45, 0.6, 0.62, 0.5, 0.28, 0.06 }, round, 12);
+        // the eyes are as deep in q as the body, so they show even a little off its middle
+        Decor4.Station[] deep = Decor4.Round(0, 0.5, 7, 0.3, 0, false);
+        Mesh4 eyes = Mesh4.Combine(Decor4.Ball(new Vec4(-0.2, 0.68, 0.42, 0), 0.17, 8, 5, 0, deep),
+                                   Decor4.Ball(new Vec4(0.2, 0.68, 0.42, 0), 0.17, 8, 5, 0, deep));
+        Mesh4 pupils = Mesh4.Combine(Decor4.Ball(new Vec4(-0.19, 0.69, 0.56, 0), 0.075, 6, 4, 0, deep),
+                                     Decor4.Ball(new Vec4(0.19, 0.69, 0.56, 0), 0.075, 6, 4, 0, deep));
+        return new[] { body, eyes, pupils };
+    }
+
+    void SpawnWaddlers(Levels.Level level)
+    {
+        if (level.walkers == null) return;
+        Mesh4[] shapes = WaddlerShapes();
+        Color[] colors = { waddlerSkin, eyeWhite, pupil };
+        string[] names = { "Waddler", "Waddler's eyes", "Waddler's pupils" };
+        foreach (Levels.Walker w in level.walkers)
+        {
+            var wd = new Waddler { walk = w, parts = new Entity[3] };
+            for (int i = 0; i < 3; i++)
+            {
+                var piece = new Levels.Piece { name = i == 0 ? w.name : names[i], kind = "waddler", solid = false, color = colors[i] };
+                wd.parts[i] = Spawn(piece, DecorMaterial(colors[i]), false, shapes[i]);
+            }
+            waddlers.Add(wd);
+        }
+    }
+
+    // where a waddler is now: back and forth between its ends, easing at each turn, bobbing and rocking as it waddles
+    void MoveWaddlers(float q)
+    {
+        foreach (Waddler w in waddlers)
+        {
+            if (w.parts[0] == null) continue;
+            Vector3 a = w.walk.from, b = w.walk.to;
+            float len = Mathf.Max(0.1f, Vector3.Distance(a, b));
+            float u = levelTime * w.walk.speed / len + w.walk.phase * 2;
+            float leg = Mathf.Repeat(u, 2f);
+            float t = leg < 1 ? leg : 2 - leg;
+            t = t * t * (3 - 2 * t);
+            Vector3 dir = (leg < 1 ? b - a : a - b).normalized;
+            float step = levelTime * 9f + w.walk.phase * 20;
+            float squash = 1, wide = 1, roll = 6f * Mathf.Sin(step), bob = 0.06f * Mathf.Abs(Mathf.Sin(step));
+            if (w.squashedAt >= 0)
+            {
+                float since = levelTime - w.squashedAt;
+                if (since > 0.45f) { SetActive(w, false); continue; }
+                squash = Mathf.Lerp(0.18f, 0.12f, since / 0.45f); wide = 1.45f; roll = 0; bob = 0;
+            }
+            else
+            {
+                w.at = Vector3.Lerp(a, b, t);
+                w.yaw = Mathf.MoveTowardsAngle(w.yaw, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 540 * Time.deltaTime);
+            }
+            Quaternion turn = Quaternion.Euler(0, w.yaw, 0) * Quaternion.Euler(0, 0, roll);
+            foreach (Entity e in w.parts)
+            {
+                e.teleport(new Vector4(w.at.x, w.at.y + bob, w.at.z, q));
+                if (e.shape3 != null) { e.shape3.transform.rotation = turn; e.shape3.transform.localScale = new Vector3(wide, squash, wide); }
+                if (e.shape2 != null) e.shape2.transform.localScale = new Vector3(wide, squash, 1);
+            }
+        }
+    }
+
+    static void SetActive(Waddler w, bool on)
+    {
+        foreach (Entity e in w.parts)
+            if (e != null && e.shape4 != null) e.shape4.gameObject.SetActive(on);
+    }
+
+    // landing on a waddler from above squashes it and bounces you; touching one any other way sends you back
+    void TouchWaddlers(Player p)
+    {
+        if (waddlers.Count == 0 || p.shape3 == null || p.shape3.meshCollider == null) return;
+        Vector4 at = p.getPosition();
+        Vector3 e = p.shape3.meshCollider.bounds.extents;
+        float bottom = at.y - e.y, top = at.y + e.y;
+        float vy = PlayerController.current != null ? PlayerController.current.VerticalSpeed : 0;
+        foreach (Waddler w in waddlers)
+        {
+            if (w.squashedAt >= 0) continue;
+            float dx = at.x - w.at.x, dz = at.z - w.at.z;
+            float reach = waddlerRadius + Mathf.Max(e.x, e.z) * 0.85f;
+            if (dx * dx + dz * dz > reach * reach) continue;
+            float head = w.at.y + waddlerHeight;
+            if (bottom > head + 0.05f || top < w.at.y + 0.1f) continue; // above or below it
+            if (vy <= 0.5f && bottom > head - 0.55f)
+            {
+                w.squashedAt = levelTime;
+                safeUntil = Time.time + 0.4f;
+                if (PlayerController.current != null) PlayerController.current.Bounce();
+                continue;
+            }
+            if (bottom > head - 0.3f || Time.time < safeUntil) continue; // a graze over its head while rising
+            Respawn("Bumped!", "Land on their heads, not their sides");
+            return;
+        }
+    }
+
+    // the checkpoints: a lantern on a post at the left of the way, violet until you pass it, then gold
+    void SpawnCheckpoints(Levels.Level level)
+    {
+        checkpointLights.Clear();
+        if (level.checkpoints == null) return;
+        foreach (Levels.Checkpoint c in level.checkpoints)
+        {
+            float x = c.at.x - c.halfWidth + 1.2f, z = c.at.z + 0.5f, y = 4;
+            var post = new Levels.Piece { name = c.name + " (post)", kind = "checkpoint", color = Dusk.bark, decoration = true, solid = false,
+                shape = () => Decor4.Loft(new Vec4(x, y, z, 0), new[] { 0.0, 2.1 }, new[] { 0.1, 0.07 }, Decor4.Along(-40, 40, 2), 6) };
+            Spawn(post, LookMaterial("bark", Dusk.bark), false);
+            var lamp = new Levels.Piece { name = c.name, kind = "checkpoint", solid = false,
+                shape = () => Decor4.Shard(new Vec4(x, y + 2.55, z, 0), 0.9, 0.26, Decor4.Along(-40, 40, 9)) };
+            checkpointLights.Add(Spawn(lamp, LookMaterial("shard", lampOff), false));
+        }
+    }
+
+    void CheckCheckpoints(Levels.Level level, Player p)
+    {
+        if (level.checkpoints == null) return;
+        Vector4 at = p.getPosition();
+        for (int i = checkpoint + 1; i < level.checkpoints.Length; i++)
+        {
+            if (!level.checkpoints[i].Reached(at)) continue;
+            checkpoint = i;
+            for (int k = 0; k <= i && k < checkpointLights.Count; k++)
+            {
+                Entity lamp = checkpointLights[k];
+                if (lamp == null || lamp.shape3 == null) continue;
+                Material lit = LookMaterial("shard", lampOn);
+                lamp.shape3.meshRenderer.material = lit; lamp.shape2.meshRenderer.material = lit;
+            }
+            bannerTitle = "Checkpoint!";
+            banner = level.checkpoints[i].tip ?? "You'll come back here if you fall";
+            bannerLeft = 3.5f;
+        }
+    }
+
+    void CheckTips(Levels.Level level, Player p)
+    {
+        if (level.tips == null) return;
+        Vector4 at = p.getPosition();
+        for (int i = 0; i < level.tips.Length; i++)
+        {
+            Levels.Tip t = level.tips[i];
+            float dx = at.x - t.x, dz = at.z - t.z;
+            if (tipsShown.Contains(i) || dx * dx + dz * dz > t.radius * t.radius) continue;
+            tipsShown.Add(i);
+            bannerTitle = t.title; banner = t.text; bannerLeft = 4.5f;
+        }
+    }
+
+    /// <summary>Where a fall or a bump puts you back: the last checkpoint passed, or the level's start.</summary>
+    public Vector4 RespawnPoint()
+    {
+        Levels.Level level = Levels.all[current];
+        Vector4 at = checkpoint >= 0 && level.checkpoints != null ? level.checkpoints[checkpoint].at : level.start;
+        return new Vector4(at.x, at.y, at.z, at.q);
+    }
+
+    void Respawn(string title, string text)
+    {
+        Player p = Player();
+        if (p == null) return;
+        p.teleport(RespawnPoint());
+        bannerTitle = title;
+        banner = checkpoint >= 0 ? text + ". Back to the checkpoint" : text + ". Back to the start";
+        bannerLeft = 2.5f;
+        safeUntil = Time.time + 1f;
+    }
+
     static Player Player() { return SceneRenderer.singleton != null ? SceneRenderer.singleton.cameraEntity : null; }
 
     void Update()
@@ -171,6 +368,8 @@ public class LevelManager : MonoBehaviour
         if (bannerLeft > 0) bannerLeft -= Time.deltaTime;
         levelTime += Time.deltaTime;
         MoveSweepers();
+        Player me = Player();
+        if (me != null) MoveWaddlers(me.getPosition().q);
 
         if (finished)
         {
@@ -198,18 +397,19 @@ public class LevelManager : MonoBehaviour
         }
         if (p != null && TouchingHazard(p))
         {
-            p.teleport(Levels.all[current].start);
-            banner = "Back to the start";
-            bannerTitle = "Burnt!";
-            bannerLeft = 2f;
+            Respawn("Burnt!", "Ouch");
             return;
         }
         if (p != null && p.getPosition().y < Levels.all[current].fallLimit)
         {
-            p.teleport(Levels.all[current].start);
-            banner = "Back to the start";
-            bannerTitle = "Fell off!";
-            bannerLeft = 2f;
+            Respawn("Fell off!", "Mind the gaps");
+            return;
+        }
+        if (p != null)
+        {
+            TouchWaddlers(p);
+            CheckCheckpoints(Levels.all[current], p);
+            CheckTips(Levels.all[current], p);
         }
     }
 
@@ -233,6 +433,9 @@ public class LevelManager : MonoBehaviour
         drifting.Clear();
         sweeping.Clear();
         hazards.Clear();
+        waddlers.Clear();
+        tipsShown.Clear();
+        checkpoint = -1;
         levelTime = 0;
 
         Levels.Level level = Levels.all[index];
@@ -255,6 +458,8 @@ public class LevelManager : MonoBehaviour
             }
         }
         SpawnFinish(level);
+        SpawnWaddlers(level);
+        SpawnCheckpoints(level);
         ApplySky(level);
         finished = reachedFinish = false;
         current = index;

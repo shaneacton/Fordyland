@@ -30,6 +30,15 @@ public static class CameraRoutes
 
     static readonly Dictionary<string, Point[]> designed = new Dictionary<string, Point[]>
     {
+        // Bounce meadow (Meadow.cs): straight ahead over the islands, a little higher and further back than usual so
+        // the next gap and the waddlers on the next island are in view. Every q gives the same view: the way is the same.
+        { "Bounce meadow", new[]
+        {
+            new Point(0, -3, 0, 26, 5.6f),
+            new Point(0, 22, 0, 27, 5.8f),
+            new Point(0, 44, 0, 27, 6f),
+            new Point(0, 66, 0, 24, 5.4f),
+        } },
         // Ride the first island forward (q up), step across, ride the second one forward (q down), step ashore.
         { "Drifting islands", new[]
         {
