@@ -92,7 +92,7 @@ public static class Ridge
     public static readonly Levels.Level level = new Levels.Level
     {
         name = "Ridge run",
-        hint = "Play it in the side view on the right: Z / X run along the ridge, Space jumps. Squash the waddlers!",
+        hint = "Watch the right-hand view: Z / X run along the ridge. Squash the waddlers!",
         start = new Vector4(0, 2, 0, 0),
         sky = "dusk",
         fallLimit = -7,
