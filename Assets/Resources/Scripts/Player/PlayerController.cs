@@ -171,15 +171,17 @@ public class PlayerController : MonoBehaviour
         if (Input.GetKey(KeyCode.S)) moveInput.y -= 1;
         if (Input.GetKey(KeyCode.D)) moveInput.x += 1;
         if (Input.GetKey(KeyCode.A)) moveInput.x -= 1;
+        moveInput += Pad.Move; // a controller's stick keeps how far it is pushed, so it can walk slowly
         if (moveInput.sqrMagnitude > 1) moveInput.Normalize();
 
         qInput = 0;
-        // X or P forward along q, Z or L back (two pairs, for either hand)
+        // X or P forward along q, Z or L back (two pairs, for either hand); on a controller the right stick or LB/RB
         if (Input.GetKey(KeyCode.X) || Input.GetKey(KeyCode.P)) qInput += 1;
         if (Input.GetKey(KeyCode.Z) || Input.GetKey(KeyCode.L)) qInput -= 1;
+        qInput = Mathf.Clamp(qInput + Pad.Q, -1, 1);
 
-        jumpHeld = Input.GetKey(KeyCode.Space);
-        if (Input.GetKeyDown(KeyCode.Space)) jumpPressedAt = Time.time;
+        jumpHeld = Input.GetKey(KeyCode.Space) || Pad.JumpHeld;
+        if (Input.GetKeyDown(KeyCode.Space) || Pad.JumpPressed) jumpPressedAt = Time.time;
 
         // where the bodies are now (interpolated between physics steps), as the 4D position everything is cut at
         Vector3 p3 = player.shape3.transform.position;

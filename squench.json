@@ -4,5 +4,5 @@
   "files": ["SquenchBuild"],
   "run": ["SquenchBuild/Fordyland.exe", "-screen-fullscreen", "0", "-window-mode", "windowed"],
   "mobile": false,
-  "inputs": { "pc": ["keyboard", "mouse"] }
+  "inputs": { "pc": ["keyboard", "mouse", "gamepad"] }
 }

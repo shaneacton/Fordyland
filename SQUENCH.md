@@ -22,6 +22,12 @@ W/S/A/D move relative to the camera, Z/X move along the 4th dimension Q (P does 
 the player cannot aim the camera.
 Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 
+Xbox controller (`Assets/Resources/Scripts/Player/Pad.cs`, the eight `Pad ...` axes at the end of
+`ProjectSettings/InputManager.asset`, Windows XInput layout): left stick or D-pad = W/A/S/D (analog: a light push
+walks), right stick across or LB/RB = Z/X, A = Space, Start or View = Tab. In the picker, stick/D-pad up and down move
+a gold frame (`PadPick`, `PickFrame` in LevelManager), A plays the framed level, B closes it. Keyboard and pad add up.
+**New input goes through both: read `Pad` wherever a key is read.**
+
 - Movement is **velocity-driven in `FixedUpdate`**: x/z on `shape3.body`, q on `shape2.body.velocity.x`, with
   acceleration/braking (less in the air). Never move the player with `Entity.movePosition`/`MovePosition` again.
 - Height is shared: each step the controller picks one y for both bodies (falling or resting, the body that is held

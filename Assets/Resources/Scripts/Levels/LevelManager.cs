@@ -456,7 +456,9 @@ public class LevelManager : MonoBehaviour
         if (SquenchLink.IsPaused) return;
 
         if (Input.GetKeyDown(KeyCode.Tab)) SetMenu(!menuOpen);
-        else if (menuOpen && Input.GetKeyDown(KeyCode.Escape)) SetMenu(false);
+        else if (Pad.MenuPressed) { padPicking = true; SetMenu(!menuOpen); }
+        else if (menuOpen && (Input.GetKeyDown(KeyCode.Escape) || Pad.BackPressed)) SetMenu(false);
+        else if (menuOpen) PadPick();
         if (menuOpen) return;
 
         if (bannerLeft > 0) bannerLeft -= Time.deltaTime;
@@ -512,6 +514,41 @@ public class LevelManager : MonoBehaviour
         if (open == menuOpen) return;
         menuOpen = open;
         Time.timeScale = open ? 0f : 1f;
+        if (open) menuPick = current;
+        else padPicking = false;
+    }
+
+    // a controller in the picker (Pad): up/down moves a gold frame over the levels and the back button, A takes it
+    int menuPick;            // 0..levels-1, or Levels.all.Length for "Back to the game"
+    bool padPicking;         // the frame shows once a controller is used in the picker
+
+    void PadPick()
+    {
+        int step = Pad.MenuStep;
+        if (step != 0)
+        {
+            padPicking = true;
+            menuPick = (menuPick + step + Levels.all.Length + 1) % (Levels.all.Length + 1);
+        }
+        if (Pad.ChoosePressed)
+        {
+            padPicking = true;
+            if (menuPick < Levels.all.Length) Load(menuPick); else SetMenu(false);
+        }
+    }
+
+    void PickFrame(Rect[] buttons, Rect back)
+    {
+        if (!padPicking) return;
+        Rect r = menuPick < buttons.Length ? buttons[menuPick] : back;
+        float t = 3 * Scale();
+        Color was = GUI.color;
+        GUI.color = new Color(1f, 0.82f, 0.35f, 1f); // gold, like the checkpoint rings
+        GUI.DrawTexture(new Rect(r.x - t, r.y - t, r.width + 2 * t, t), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(r.x - t, r.yMax, r.width + 2 * t, t), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(r.x - t, r.y, t, r.height), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(r.xMax, r.y, t, r.height), Texture2D.whiteTexture);
+        GUI.color = was;
     }
 
     public void Load(int index)
@@ -825,6 +862,7 @@ public class LevelManager : MonoBehaviour
             if (GUI.Button(buttons[i], LevelLabel(i), bs) && input) Load(i);
         }
         if (GUI.Button(back, "Back to the game  [Tab]", Style(GUI.skin.button, 22, TextAnchor.MiddleCenter)) && input) SetMenu(false);
+        PickFrame(buttons, back);
     }
 
     void DuskGUI(bool input)
@@ -854,6 +892,7 @@ public class LevelManager : MonoBehaviour
         for (int i = 0; i < buttons.Length; i++)
             if (GUI.Button(buttons[i], LevelLabel(i), bs) && input) Load(i);
         if (GUI.Button(back, "Back to the game  [Tab]", Dusky(GUI.skin.button, 22, TextAnchor.MiddleCenter, true)) && input) SetMenu(false);
+        PickFrame(buttons, back);
     }
 
     // ------------------------------------------------------------------ for Squench (what can be pointed at)
