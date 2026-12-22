@@ -108,6 +108,17 @@ to your x and z (touches count only q and height); each also gets a side eye at 
 the side view's copy is mirrored to face the way it walks. `Checkpoint.alongQ` is a band across q; its lantern stands
 at q `at.q - 1` and keeps to your x and z (`MoveLanterns`). Camera route: always looking +z, high and back.
 
+### Switchback isles (`Switchback.cs`, level 3)
+
+The way swaps between 3D stretches (straight ahead in +z, W A S D, at one q: islands span 12 of q round it) and side-view
+stretches (along +q at one x, z, Z/X: platforms 4.5 wide round it, gaps and steps up in the side view). Layout: 3D at q 0
+(z 0..30), side at z 30 (q 0..37), 3D at q 37 (z 30..70), side at z 70 (q 37..86), 3D at q 86 to the finish (z 100).
+Each hand-over is a `Levels.Checkpoint` with `ring`: a gold disc with a grass disc in it on the ground (both round in q,
+so the side view shows a strip gold at each end; look `gold`, brighter once passed), reached within `ringRadius` in x, z
+and q. 3D stretches have waddlers, side stretches The long ridge's walkers (`Walker.alongQ`); `Walker.qMin/qMax/zMin/zMax`
+hide each stretch's enemies while you are elsewhere, so the two kinds never share a stretch. Moments start at a ring with
+`m.play('Switchback isles', { checkpoint: n })` (the link's `play` takes `checkpoint`, `LevelManager.StartAtCheckpoint`).
+
 ### The puzzle levels (`Puzzles.cs`)
 
 Each teaches one more use of q: Phantom bridge (the bridge halves exist only at other q: jump, shift in mid-air),
