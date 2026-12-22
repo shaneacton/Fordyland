@@ -22,9 +22,9 @@ public class PlayerController : MonoBehaviour
     // --- moving (units per second, and per second squared)
     const float moveSpeed = 6.5f;
     const float qSpeed = 6f;
-    const float groundAccel = 60f, groundBrake = 80f;
-    const float airAccel = 30f, airBrake = 14f;
-    const float turnSpeed = 720f; // degrees per second the cube turns to face where it goes
+    const float groundAccel = 80f, groundBrake = 115f;   // full speed in under a tenth of a second, stops quicker
+    const float airAccel = 42f, airBrake = 24f;
+    const float turnSpeed = 1500f; // degrees per second the cube turns to face where it goes
 
     // --- jumping
     const float jumpHeight = 1.4f;
@@ -34,6 +34,12 @@ public class PlayerController : MonoBehaviour
     const float maxFallSpeed = 24f;
     const float coyoteTime = 0.12f;  // a jump still works this long after running off an edge
     const float jumpBuffer = 0.15f;  // Space pressed this long before landing still jumps
+    const float apexSpeed = 1.6f;          // slower than this up or down near the top of a jump...
+    const float apexGravityScale = 0.45f;  // ...gravity eases off while Space is held: a short hang
+
+    // corner nudges: a jump that only just clips a ledge's edge (or a ceiling's corner) is slid round it
+    const float ledgeNudge = 0.4f;   // of the cube's height: lifted onto a ledge it misses by this little
+    const float ceilingNudge = 0.45f; // of the cube's width: slid sideways round a ceiling corner
 
     const int airJumps = 1;              // jumps in mid-air before landing again (the double jump)
     const float airJumpHeight = 1.1f;    // a little lower than the jump from the ground
@@ -81,6 +87,8 @@ public class PlayerController : MonoBehaviour
     Vector3 lastCarry;         // how fast the piece under you was carrying you last step
     float lastLift;            // how fast a rising piece under you was lifting you last step (Puzzles: rising pillars)
     float wallJumpLockUntil = -1f;
+    float lastJumpAt = -10f;
+    PlayerFeel feel;           // squash and stretch, shadows and dust
 
     static PhysicMaterial slippery;
 
@@ -118,6 +126,7 @@ public class PlayerController : MonoBehaviour
         lastPosition = player.getPosition();
         RouteCamera(out yaw, out pitch, out cameraDistance);
         cameraTarget = FollowPoint();
+        feel = PlayerFeel.For(player);
         ready = true;
         return true;
     }
@@ -197,6 +206,7 @@ public class PlayerController : MonoBehaviour
             jumping = false;
             airJumpsLeft = airJumps;
             if (!wasGrounded && fallSpeedLastStep > 6f) landingDip = Mathf.Min(0.25f, (fallSpeedLastStep - 6f) * 0.02f);
+            if (!wasGrounded && fallSpeedLastStep > 1.5f) feel.Landed(fallSpeedLastStep);
         }
 
         // where W/A/S/D asks to go, relative to where the camera looks
@@ -212,6 +222,8 @@ public class PlayerController : MonoBehaviour
             grounded = false;
             jumpPressedAt = -1f;
             lastGroundedAt = -1f;
+            lastJumpAt = Time.time;
+            feel.Jumped(PlayerFeel.Jump.Ground);
         }
         // wall jump: in the air, pushing into a wall in the 3D view (W/A/S/D) or the side view (Z/X)
         else if (!grounded && jumpPressedAt >= 0 && Time.time - jumpPressedAt <= jumpBuffer
@@ -222,6 +234,8 @@ public class PlayerController : MonoBehaviour
             airJumpsLeft = airJumps; // a fresh double jump after every wall kick
             jumpPressedAt = -1f;
             wallJumpLockUntil = Time.time + wallJumpLock;
+            lastJumpAt = Time.time;
+            feel.WallKick(wall3, wall2);
         }
         // double jump: Space pressed just now in the air, once until the cube stands on something again
         else if (!grounded && airJumpsLeft > 0 && jumpPressedAt >= 0 && Time.time - jumpPressedAt <= airJumpWindow)
@@ -230,12 +244,16 @@ public class PlayerController : MonoBehaviour
             jumping = true;
             airJumpsLeft--;
             jumpPressedAt = -1f;
+            lastJumpAt = Time.time;
+            feel.Jumped(PlayerFeel.Jump.Air);
         }
 
-        // gravity: lighter going up while Space is held, heavier coming down
+        // gravity: lighter going up while Space is held, heavier coming down, and a short hang at the top
         float g = Gravity;
+        bool nearApex = !grounded && jumpHeld && Mathf.Abs(vy) < apexSpeed && Time.time - lastJumpAt < 1.5f;
         if (vy < 0) { g *= fallGravityScale; jumping = false; }
         else if (vy > 0 && !(jumping && jumpHeld)) g *= shortHopGravityScale;
+        if (nearApex) g = Gravity * apexGravityScale;
         if (!grounded) vy = Mathf.Max(vy - g * dt, -maxFallSpeed);
         else if (vy < 0) vy = 0;
         fallSpeedLastStep = -vy;
@@ -278,6 +296,77 @@ public class PlayerController : MonoBehaviour
             Quaternion to = Quaternion.LookRotation(wish.normalized, Vector3.up);
             b3.MoveRotation(Quaternion.RotateTowards(b3.rotation, to, turnSpeed * dt));
         }
+
+        // corner nudges, in the air: in the 3D view along where the cube is going, in the side view along q
+        if (!grounded)
+        {
+            Vector3 go3 = flat.sqrMagnitude > 0.25f ? flat : wish;
+            float lift = LedgeLift(player.shape3, go3, dt);
+            if (lift == 0 && Mathf.Abs(vq) > 0.5f) lift = LedgeLift(player.shape2, new Vector3(vq, 0, 0), dt);
+            if (lift > 0)
+            {
+                // both slices share one height, so both go up
+                b3.position += Vector3.up * lift;
+                b2.position += Vector3.up * lift;
+                if (vy < 0) { b3.velocity = new Vector3(b3.velocity.x, 0, b3.velocity.z); b2.velocity = new Vector3(b2.velocity.x, 0, 0); }
+            }
+            if (vy > 0)
+            {
+                Vector3 shift = CeilingShift(player.shape3, vy * dt, new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back });
+                if (shift != Vector3.zero) b3.position += shift;
+                shift = CeilingShift(player.shape2, vy * dt, new[] { Vector3.right, Vector3.left });
+                if (shift != Vector3.zero) b2.position += shift;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ corner nudges
+
+    // is this body, moved by 'offset', inside something solid in its own view?
+    static bool Blocked(Shape3DRenderer part, Vector3 offset)
+    {
+        Collider own = part.meshCollider;
+        Mesh mesh = part.meshFilter.sharedMesh;
+        if (own == null || !own.enabled || mesh == null || !part.gameObject.activeInHierarchy) return false;
+        // where physics has it (the transform is interpolated between steps)
+        Rigidbody b = part.body;
+        Vector3 centre = b.position + b.rotation * mesh.bounds.center + offset;
+        Vector3 half = mesh.bounds.extents * 0.96f;
+        foreach (Collider c in Physics.OverlapBox(centre, half, b.rotation, 1 << part.gameObject.layer, QueryTriggerInteraction.Ignore))
+            if (c != own) return true;
+        return false;
+    }
+
+    // moving 'go' this step runs the cube's bottom edge into a ledge it only just misses: how far up to lift it on
+    static float LedgeLift(Shape3DRenderer part, Vector3 go, float dt)
+    {
+        go.y = 0;
+        if (go.sqrMagnitude < 0.25f || part.meshFilter.sharedMesh == null) return 0;
+        Vector3 ahead = go.normalized * (go.magnitude * dt + 0.02f);
+        if (!Blocked(part, ahead) || Blocked(part, Vector3.zero)) return 0;
+        float height = part.meshFilter.sharedMesh.bounds.size.y;
+        for (int i = 1; i <= 4; i++)
+        {
+            float up = height * ledgeNudge * i / 4f;
+            if (!Blocked(part, Vector3.up * up) && !Blocked(part, ahead + Vector3.up * up)) return up;
+        }
+        return 0;
+    }
+
+    // rising, the cube's top clips a ceiling's corner: how far sideways to slide it so it goes up past it
+    static Vector3 CeilingShift(Shape3DRenderer part, float rise, Vector3[] sides)
+    {
+        if (part.meshFilter.sharedMesh == null) return Vector3.zero;
+        Vector3 up = Vector3.up * (rise + 0.02f);
+        if (!Blocked(part, up) || Blocked(part, Vector3.zero)) return Vector3.zero;
+        float width = part.meshFilter.sharedMesh.bounds.size.x;
+        for (int i = 1; i <= 3; i++)
+        {
+            float s = width * ceilingNudge * i / 3f;
+            foreach (Vector3 side in sides)
+                if (!Blocked(part, side * s) && !Blocked(part, side * s + up)) return side * s;
+        }
+        return Vector3.zero;
     }
 
     // how much the velocity may change this step: quick to speed up, quicker to stop, less in the air

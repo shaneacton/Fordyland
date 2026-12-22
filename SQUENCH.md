@@ -34,6 +34,16 @@ Tab (or the Levels button) opens the level picker. PC only, no mobile version.
   against a 3D wall in the 3D view, Z/X against a wall in the side view) kicks you up and away from it, keeps your
   speed along it, gives back the double jump, and weakens steering for `wallJumpLock` so the kick sticks. It is
   checked before the double jump, so pressing into a wall never spends it.
+- Hang: near the top of any jump (`apexSpeed`) gravity drops to `apexGravityScale` while Space is held.
+- Corner nudges (`LedgeLift`, `CeilingShift`, both with `Blocked`, an `OverlapBox` at the body's physics position in
+  its own view): in the air, a cube whose bottom would run into a ledge it misses by up to `ledgeNudge` of its height
+  is lifted onto it (3D along its motion, side view along q); rising into a ceiling corner it clips by up to
+  `ceilingNudge` of its width slides sideways past it.
+- `PlayerFeel.cs` (added to the player at run time, looks only, scaled time): each view's cube is drawn by a child
+  `Look` copy of its mesh that squashes and stretches from its bottom on jumps and landings (the real
+  `meshRenderer` is switched off; the collider never scales); a soft plum blob shadow on whatever is below in each
+  view (root objects, so they are not part of the player's Squench outline); pooled dust puffs on landing, ground
+  jumps, double jumps and wall kicks. The controller calls `Jumped`, `WallKick` and `Landed`.
 - The player's 4D position is recorded each frame from the (interpolated) body transforms with
   `Entity.recordPosition`; the player no longer uses `checkIfMovedPhysically`.
 - Camera: a flow field per level, `Assets/Resources/Scripts/Levels/CameraRoutes.cs`. Each level has a route (waypoints
