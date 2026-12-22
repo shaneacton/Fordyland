@@ -151,8 +151,9 @@ public class PlayerController : MonoBehaviour
         if (moveInput.sqrMagnitude > 1) moveInput.Normalize();
 
         qInput = 0;
-        if (Input.GetKey(KeyCode.X)) qInput += 1;
-        if (Input.GetKey(KeyCode.Z)) qInput -= 1;
+        // X or P forward along q, Z or L back (two pairs, for either hand)
+        if (Input.GetKey(KeyCode.X) || Input.GetKey(KeyCode.P)) qInput += 1;
+        if (Input.GetKey(KeyCode.Z) || Input.GetKey(KeyCode.L)) qInput -= 1;
 
         jumpHeld = Input.GetKey(KeyCode.Space);
         if (Input.GetKeyDown(KeyCode.Space)) jumpPressedAt = Time.time;

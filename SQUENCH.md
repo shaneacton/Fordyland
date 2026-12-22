@@ -18,7 +18,7 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
 - a thin gap between them.
 
 Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`, all tuning numbers are constants at its top):
-W/S/A/D move relative to the camera, Z/X move along the 4th dimension Q, Space jumps. The mouse does nothing in play:
+W/S/A/D move relative to the camera, Z/X move along the 4th dimension Q (P does the same as X, L as Z), Space jumps. The mouse does nothing in play:
 the player cannot aim the camera.
 Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 

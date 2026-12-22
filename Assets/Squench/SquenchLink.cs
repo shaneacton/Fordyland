@@ -679,7 +679,7 @@ public static class SquenchThings
             sb.Append(",\"material\":" + MiniJson.Write(part.meshRenderer.sharedMaterial.name));
         var mf = part.meshFilter;
         if (mf != null && mf.sharedMesh != null) sb.Append(",\"sliceVertices\":" + mf.sharedMesh.vertexCount);
-        if (e is Player) sb.Append(",\"controls\":\"W/S forward/back, A/D left/right, Space to jump, Z/X along the 4th dimension, mouse to look, Tab for the level picker\"");
+        if (e is Player) sb.Append(",\"controls\":\"W/S forward/back, A/D left/right, Space to jump, Z/X (or L/P) along the 4th dimension, mouse to look, Tab for the level picker\"");
         sb.Append(",\"code\":" + MiniJson.Write(CodeOf(e)));
         sb.Append("}");
         return sb.ToString();
