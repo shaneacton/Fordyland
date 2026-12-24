@@ -79,7 +79,7 @@ standing on it in either view (`DriftOf` matches both views' colliders), your ve
 your q speed, and that rise still counts as grounded (`lastLift`). When you fall
 below `fallLimit` you are put back at the level's start (`Entity.teleport`). **No invisible barriers** (the owner's word):
 nothing stops you in q. Slide past where a piece ends in the 4th dimension and it is gone, so you fall, as off any
-edge. The shuttle's pieces all span q -10..10, so its islands end where the shuttle docks. Each level has a `Finish`: a thin pink
+edge. The shuttle's islands reach from q -10 to 10, where the shuttle docks. Each level has a `Finish`: a thin pink
 pad (kind `finish`, `LevelPiece.solid = false`, so `Entity` turns its colliders off) on its last platform, swept
 along q like the platform under it. Being over it (`Finish.Reached`, plain 4D position, no physics) shows "Level N
 complete!" for 3 s, then loads the next level; after the last one it opens the picker. It counts once per load.
@@ -89,28 +89,40 @@ a banner (level name and hint for 7 s, "Fell off!" after a respawn, the finish m
 (`SquenchLink.IsPaused`). Every part it draws comes from `LevelManager.Parts()`, which the link lists as things.
 The picker's rows get shorter when there are many levels, so it always fits the window.
 
+### No long flat stretches along q (`Beds.cs`), in every level
+
+**The owner's word: the side view always has a gap or something to jump over.** It shows about 7.4 of q, so no ground may lie
+flat along q for more than `Beds.longest` (6.6), in any level, also where the way runs through 3D. Ground is laid in beds (from q,
+to q, top) with gaps of about 2, steps of 0.8-1 or low walls of about 1 between them (rock, `Beds.Wall` on round islands,
+`Puzzles.Low` on square ground), each a single jump, and what is over a gap is a little different in 3D. Decorations go
+through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap. `Assets/Squench/Editor/FlatStretches.cs` measures every level
+(`-executeMethod FlatStretches.Check`): run it when you add or change ground.
+On ground that drifts (the shuttle), a jump keeps you riding: `PlayerController.ridingDrift` goes on carrying you until you
+stand on something else, and a wall that holds you up in q stops the carrying (`heldUp`).
+
 ### Bounce meadow (`Meadow.cs`, level 1)
 
 An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 0.8-1.8, one low wall a normal jump clears).
-Every island spans q -30..30 and is the same at every q, so Z/X never change the way: at three spots (flowers that
-bloom in a wave, sky islands that rise with trees that grow, shards that circle the finish) they change only the
-scenery, and a `Levels.Tip` says so. Three new `Levels.Level` fields, run by `LevelManager` for any level:
+Each island lies in beds along q (`Meadow.beds`; lanes q -3..3, 5..11 and 13..18.4), and the way goes along q twice, with an arrow
+and a `Levels.Tip`: from the wall island over a gap to where the stepping stone is (q 5..11), and over the green's low wall to where the
+little stone and the finish are (q 13..18.4). Scenery changes along q too (flowers bloom in a wave, sky islands rise with trees
+that grow, shards circle the finish). Three `Levels.Level` fields, run by `LevelManager` for any level:
 
 - `walkers` (`Levels.Walker`): waddlers, each three non-solid entities (body, eyes, pupils, `WaddlerShapes`) that walk
   back and forth, rock and bob (`MoveWaddlers`, `levelTime`, so they stand still while paused), and always sit at
   the player's q (they are round in q, and moving through q never leaves them behind). `TouchWaddlers` is plain
-  geometry, no physics: falling onto the head squashes it (flattens, then hidden until you next respawn) and calls
+  geometry, no physics (keep each to a bed at its height with `qMin`/`qMax`): falling onto the head squashes it (flattens, then hidden until you next respawn) and calls
   `PlayerController.Bounce()` (`bounceHeight`, `bounceHeightHeld` while Space is held; the double jump comes back);
   any other touch sends you to the last checkpoint ("Bumped!"). Any respawn (fall, bump, hazard) brings every squashed one back (`ReviveWaddlers`).
 - `checkpoints` (`Levels.Checkpoint`): a band across the way; passing it lights its lantern (violet to gold) and
-  shows its tip. Falls, bumps and hazards all go to `RespawnPoint()`: the last checkpoint, or the start.
+  shows its tip; the lantern stands from `q0` to `q1`. Falls, bumps and hazards all go to `RespawnPoint()`: the last checkpoint, or the start.
 - `tips` (`Levels.Tip`): a banner the first time you come within its radius, once per visit.
 
 ### Ridge run (`Ridge.cs`, level 2)
 
-A side-view platformer: the way runs along q (Z / X) from q 0 to the finish at q 81-86, so it is played in the side
+A side-view platformer: the way runs along q (Z / X) from q 0 to the finish at q 84-88.5, so it is played in the side
 view. Every stretch is a `Decor4.Block` 8 wide in x and z (no falling off sideways in 3D), look `farisle` (grass by
-slope, so any top height works): gaps of 2-3 in q, steps of 1-1.2, and two walls 2.2 and 2.4 tall (double jump or a
+slope, so any top height works): gaps of 2-3 in q, steps of 0.9-1.2, low walls, and two walls 2.2 and 2.4 tall (double jump or a
 wall jump). Its waddlers and checkpoints are the q kind: `Walker.alongQ` walks from `q0` to `q1` at `from.y` and keeps
 to your x and z (touches count only q and height); each also gets a side eye at the front in q (`SideEyeShapes`), and
 the side view's copy is mirrored to face the way it walks. `Checkpoint.alongQ` is a band across q; its lantern stands
@@ -118,7 +130,7 @@ at q `at.q - 1` and keeps to your x and z (`MoveLanterns`). Camera route: always
 
 ### Switchback isles (`Switchback.cs`, level 3)
 
-The way swaps between 3D stretches (straight ahead in +z, W A S D, at one q: islands span 12 of q round it) and side-view
+The way swaps between 3D stretches (straight ahead in +z, W A S D, at one q: islands span 6 of q round it, with a step or a stone over a gap beside them) and side-view
 stretches (along +q at one x, z, Z/X: platforms 4.5 wide round it, gaps and steps up in the side view). Layout: 3D at q 0
 (z 0..30), side at z 30 (q 0..37), 3D at q 37 (z 30..70), side at z 70 (q 37..86), 3D at q 86 to the finish (z 100).
 Each hand-over is a `Levels.Checkpoint` with `ring`: a gold disc with a grass disc in it on the ground (both round in q,
@@ -130,19 +142,19 @@ hide each stretch's enemies while you are elsewhere, so the two kinds never shar
 ### Arrows that point the way (`WayArrows.cs`, `Levels.Level.arrows`)
 
 Cream arrows with a plum edge in the side view, in Ridge run and in the side stretches of Switchback isles. **Only in the
-side view, at the owner's word: none in the 3D view.** So Bounce meadow has none (its way never runs along q). They hang behind
+side view, at the owner's word: none in the 3D view.** Bounce meadow has them at its two spots along q. They hang behind
 you and keep to your x and z. `LevelManager` spawns and moves them (`SpawnArrows`, `MoveArrows`). When you move a platform in
 those levels, move its arrow. The shuttle and later levels have none on purpose: there, finding the way is the puzzle.
 
 ### The puzzle levels (`Puzzles.cs`)
 
 Each teaches one more use of q (Phantom bridge, the first, was deleted at the owner's word):
-Ghost doors (walls too tall and wide to pass, each open over a slice of q), Rising pillars (`SweptPlatform` whose y
-changes with q, `drift.y` lifts you), Squeeze chimney (two walls sheared in x along q: wide apart at q -6, close
+Ghost doors (walls too tall and wide to pass, each open over a slice of q; low walls and gaps between them), Rising pillars (`SweptPlatform` whose y
+changes with q, `drift.y` lifts you, each with a gap and two low walls on the way up), Squeeze chimney (two walls sheared in x along q: wide apart at q -6, close
 enough to wall-jump between at q 6), Blind leap (ledges below, at q the cliff does not reach: only the side view shows
 them), The tower (24 steps 1.3 apart, alternating left and right,
 each solid only over a band of q that differs from the step below, so every step is a jump plus a shift in mid-air;
-two steps up is out of double-jump reach; a landing solid at every q every 8 steps catches falls). Looks keep one meaning: `isle`/`farisle` ground stays put,
+two steps up is out of double-jump reach; a landing solid at every q every 8 steps catches falls; its trench is lower, never higher, so it skips no step). Looks keep one meaning: `isle`/`farisle` ground stays put,
 `rune` (violet moss and violet rock, `LevelManager.LookMaterial`) is what is different at another q, hot fire (looks `flame`, `ember`)
 is only ever a hazard. A piece's `sweep` (q amplitude, seconds per swing, phase) makes `LevelManager` move it along q in
 game time (`levelTime`, so it stands still while paused). A `hazard`
@@ -152,7 +164,7 @@ owner's word, because its flames read as flicker. Every level has its own camera
 
 ### Decorations (level 3, the 4D garden)
 
-`Garden.cs` lays out a lawn with a paved path and a showcase of 4D decorations from `Cells/Decor4.cs`: crystals,
+`Garden.cs` lays out a lawn in three beds along q, with a hedge across the middle and left ones that you go round over the right one, a paved path and a showcase of 4D decorations from `Cells/Decor4.cs`: crystals,
 pine and round trees, mushrooms, rocks, a gateway, a picnic table and chairs, people (one with a party hat) and a giant
 you walk between, plus a few things only found further along q. Every decoration is a real 4D solid, so it shows in
 both views. Two ways of making them:
@@ -180,7 +192,7 @@ triangles (`SquenchThings.RayHitsMesh`). New decoration shapes go in `SlicerTest
 ### The shuttle's dusk look (`Levels/Dusk.cs`)
 
 The shuttle level is styled as floating islands at sunset; the other levels keep the plain look. `Dusk.Dress` gives the
-level's islands a `Levels.Piece.look` and adds 4D dressing (crystals, trees and the lantern post solid, the rest not, see Decorations): a thin, flat grass carpet with a ragged edge on
+level's islands (in beds: `startBeds`, `shuttleBeds`, `farBeds`; the finish is on the far island's middle bed) a `Levels.Piece.look` and adds 4D dressing (crystals, trees and the lantern post solid, the rest not, see Decorations): a thin, flat grass carpet with a ragged edge on
 each island (the same height at every q: the owner wants the side view's floor flat), a lumpy rocky root under each (deeper at some q
 than others), crystals that grow and sink with q (`Decor4.Round`, or `Decor4.Grow` to peak at the level's end),
 a tree, glowing flowers, a lantern riding the shuttle, and out in the sky shards that bloom in and out along q, small
@@ -250,6 +262,7 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
     "Play it" on finished work opens the game at the level its agent named, the check looks at one with
     `check.mjs . --at "The 4D garden"`, and film scripts use `f.play("The 4D garden")`. New levels in `Levels.all` are found by
     themselves.
+  - **where**: for scripts that play (moments, films): `m.ask('where')` gives x, y, z, q, grounded, level, checkpoint, finished, respawns.
 - `Assets/Squench/Editor/SquenchBuild.cs`: `SquenchBuild.Build`, a release Windows 64-bit player in
   `SquenchBuild/`. Not a development build, so no "Development Build" mark or error console is drawn over the
   game. It sets windowed and resizable only for this build and puts the player settings back afterwards.

@@ -87,30 +87,31 @@ public static class Puzzles
     // ------------------------------------------------------------------ 3. Rising pillars
 
     // a round pillar at (x, z) whose top is at height top0 at q -8 and top1 at q 8; standing on it, Z / X lift you.
-    // On the way there is a gap in it (gap0 to gap1) and a low wall on either side of that (at wall0 and wall1)
+    // On the way there is a gap in it (gap0 to gap1) and a low wall on either side of that (at wall0 and wall1), and one at the top end (end: its q there),
+    // so the ride stops at something you can see instead of running you off
     const double lowWall = 0.55, lowWallWide = 0.6; // lower than on flat ground: you jump them uphill
     static IEnumerable<Levels.Piece> Pillar(string name, double x, double z, double top0, double top1, double gap0, double gap1,
-                                            double wall0, double wall1, double radius = 2)
+                                            double wall0, double wall1, double end, double radius = 2)
     {
         const double q0 = -8, q1 = 8, tall = 10;
         double slope = (top1 - top0) / (q1 - q0);
         var drift = new UnityEngine.Vector3(0, (float)slope, 0);
-        foreach (double[] part in new[] { new[] { q0, gap0 }, new[] { gap1, q1 } })
+        foreach (double[] part in new[] { new[] { q0 - lowWallWide, gap0 }, new[] { gap1, q1 + lowWallWide } })
         {
             var from = new Vec4(x, top0 + slope * (part[0] - q0) - tall, z, part[0]);
             var to = new Vec4(x, top0 + slope * (part[1] - q0) - tall, z, part[1]);
             yield return new Levels.Piece { name = name, kind = "pillar", look = "rune", color = moss,
                 shape = () => Shapes4.SweptPlatform(from, to, tall, radius * 0.85, radius, 12), drift = drift };
         }
-        foreach (double w in new[] { wall0, wall1 })
+        foreach (double w in new[] { wall0, wall1, end })
             yield return Beds.Wall("Low wall across the 4th dimension", x, z, radius, w, w + lowWallWide, top0 + slope * (w - q0), lowWall, 12, drift);
     }
 
     static Levels.Piece[] PillarPieces()
     {
         var list = new List<Levels.Piece> { Ground("Start", -3, 3, -3, 3.5, -8, -2.4), Ground("Start", -3, 3, -3, 3.5, -0.4, 4.8) };
-        list.AddRange(Pillar("Rising pillar", 0, 8, 4, 12, -1, 0.8, -5, 4));
-        list.AddRange(Pillar("Sinking pillar", 0, 15, 14, 6, -0.8, 1, -4.6, 4.4));
+        list.AddRange(Pillar("Rising pillar", 0, 8, 4, 12, -1, 0.8, -5, 4, 8));
+        list.AddRange(Pillar("Sinking pillar", 0, 15, 14, 6, -0.8, 1, -4.6, 4.4, -8 - lowWallWide));
         list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -8, -2.4));
         list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -0.4, 4.8));
         return list.ToArray();

@@ -68,7 +68,7 @@ public static class Switchback
         // ---- B: side view, along q at z 30: gaps and steps up and down
         Island(list, "Little step", 30, 4.5, 5.2, 8, Top + 0.8);
         Island(list, "Ridge stone 1", 30, 4.5, 9.9, 15.2);
-        Island(list, "Ridge step", 30, 4.5, 17.5, 22.5, Top + 0.9);
+        Island(list, "Ridge step", 30, 4.5, 17.2, 22.5, Top + 0.9);
         Island(list, "Ridge stone 2", 30, 4.5, 24.8, 31);
         // second ring island: reached along q, left in 3D (C)
         Island(list, "Second ring island", 30, 4.5, 33.4, QC + H);
@@ -87,8 +87,8 @@ public static class Switchback
         // ---- D: side view, along q at z 70: three steps up, a drop, and one more hop
         Island(list, "Little step", 70, 4.5, 42.2, 45, Top + 0.8);
         Island(list, "Low stone", 70, 4.5, 47, 53);
-        Island(list, "Middle step", 70, 4.5, 55.5, 60.5, Top + 0.9);
-        Island(list, "High step", 70, 4.5, 63, 68, Top + 1.8);
+        Island(list, "Middle step", 70, 4.5, 55, 60.6, Top + 0.9);
+        Island(list, "High step", 70, 4.5, 62.6, 68, Top + 1.8);
         Island(list, "Long stone", 70, 4.5, 70.5, 76);
         Island(list, "Last step", 70, 4.5, 78, 80.8, Top + 0.9);
         Island(list, "Fourth ring island", 70, 4.5, 82.8, QE + H);
