@@ -243,7 +243,8 @@ public class SquenchLink : MonoBehaviour
                 case "play":
                     StartCoroutine(PlayAt(id, msg.ContainsKey("at") ? msg["at"] as string : null,
                                           msg.ContainsKey("checkpoint") ? Convert.ToInt32(msg["checkpoint"]) : 0,
-                                          msg.ContainsKey("goal") ? Convert.ToSingle(msg["goal"], CultureInfo.InvariantCulture) : 0));
+                                          msg.ContainsKey("goal") ? Convert.ToSingle(msg["goal"], CultureInfo.InvariantCulture) : 0,
+                                          Spot(msg)));
                     break;
                 case "where":
                 {
@@ -274,8 +275,20 @@ public class SquenchLink : MonoBehaviour
         }
     }
 
+    // the place in "play" with x, y, z and q, or null when it doesn't have all four
+    static Vector4 Spot(Dictionary<string, object> msg)
+    {
+        var v = new float[4]; string[] axes = { "x", "y", "z", "q" };
+        for (int i = 0; i < 4; i++)
+        {
+            if (!msg.ContainsKey(axes[i])) return null;
+            v[i] = Convert.ToSingle(msg[axes[i]], CultureInfo.InvariantCulture);
+        }
+        return new Vector4(v[0], v[1], v[2], v[3]);
+    }
+
     /// <summary>Starts the level with this name, or this number (1 is the first), as if the player had picked it.</summary>
-    IEnumerator PlayAt(string id, string at, int checkpoint = 0, float goal = 0)
+    IEnumerator PlayAt(string id, string at, int checkpoint = 0, float goal = 0, Vector4 spot = null)
     {
         while (LevelManager.singleton == null || !LevelManager.singleton.Ready) yield return null;
         var names = new List<string>();
@@ -286,6 +299,7 @@ public class SquenchLink : MonoBehaviour
                 LevelManager.singleton.Load(i);
                 if (checkpoint > 0) LevelManager.singleton.StartAtCheckpoint(checkpoint); // for moments: play(level, { checkpoint: n })
                 if (goal > 0) LevelManager.singleton.StartAtGoal(goal); // play(level, { goal: 5 }): 5 steps in front of its balloon
+                if (spot != null) LevelManager.singleton.StartAt(spot); // play(level, { x: 0, y: 15, z: 0, q: -4 }): right there
                 yield return AnswerAfterDrawn(id);
                 yield break;
             }

@@ -496,6 +496,13 @@ public class LevelManager : MonoBehaviour
         p.teleport(at);
     }
 
+    /// <summary>For Squench's moments and test plays: right at this spot, say halfway up the tower.</summary>
+    public void StartAt(Vector4 at)
+    {
+        Player p = Player();
+        if (p != null) p.teleport(at);
+    }
+
     // every squashed waddler is back on its walk (the owner's word: dying brings back the enemies you killed)
     void ReviveWaddlers()
     {

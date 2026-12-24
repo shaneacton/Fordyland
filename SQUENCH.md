@@ -280,7 +280,7 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
   - **play** / **places**: `play` loads a level by its name or number (`PlayAt`), `places` lists the names in their order.
     "Play it" on finished work opens the game at the level its agent named, the check looks at one with
     `check.mjs . --at "The 4D garden"`, and film scripts use `f.play("The 4D garden")`. New levels in `Levels.all` are found by
-    themselves.
+    themselves. With `x`, `y`, `z` and `q` as well (`m.play('The tower', { x: 0, y: 14.7, z: 0, q: -4 })`) you start right at that spot.
   - **where**: for scripts that play (moments, films): `m.ask('where')` gives x, y, z, q, grounded, level, checkpoint, finished, respawns.
 - `Assets/Squench/Editor/SquenchBuild.cs`: `SquenchBuild.Build`, a release Windows 64-bit player in
   `SquenchBuild/`. Not a development build, so no "Development Build" mark or error console is drawn over the
