@@ -44,6 +44,7 @@ public class Balloon
         public bool tethered;        // stays on the ground: pegs and mooring ropes
         public bool stands;          // the basket: it does not sway while it stands on the grass
         public bool drops;
+        public int side4;            // -1, 1: a rope or peg that way along q, there only where the ground reaches that far
         public bool glows;
     }
 
@@ -68,9 +69,13 @@ public class Balloon
         Add(spawn("Balloon basket's rim", Decor4.Walls(half + 0.025, 0.1, -0.05, 0.015), decor(pink)), 0.008f).stands = true;
         Add(spawn("Balloon basket's cushion", Decor4.Block(-0.33, 0.33, 0.15 - rim, seat - rim, -0.33, 0.33, -0.33, 0.33), decor(cream)), 0.016f).stands = true;
         // the parts that stay have theirs on the ground
-        Part ropes = Add(spawn("Balloon's mooring ropes", Decor4.Ropes(0.1, pegs, rim + hitch, hitchRadius, 0.018), decor(rope)), 0.06f);
-        ropes.tethered = ropes.drops = true;
-        Add(spawn("Balloon's mooring pegs", Decor4.Ropes(-0.05, pegs - 0.03, 0.17, pegs + 0.05, 0.05), decor(wood)), 0.014f).tethered = true;
+        foreach (int s in new[] { 0, -1, 1 })
+        {
+            Part ropes = Add(spawn("Balloon's mooring ropes", Decor4.Ropes(0.1, pegs, rim + hitch, hitchRadius, 0.018, s == 0, s < 0, s > 0), decor(rope)), 0.06f);
+            Part peg = Add(spawn("Balloon's mooring pegs", Decor4.Ropes(-0.05, pegs - 0.03, 0.17, pegs + 0.05, 0.05, s == 0, s < 0, s > 0), decor(wood)), 0.014f);
+            ropes.tethered = ropes.drops = peg.tethered = true;
+            ropes.side4 = peg.side4 = s;
+        }
         shadow = PlayerFeel.GroundShadow(LayerMask.NameToLayer("3D"));
     }
 
@@ -168,6 +173,7 @@ public class Balloon
             if (p.drops) size = new Vector3(1 + 0.12f * drop, Mathf.Max(0.03f, 1 - drop), 1 + 0.12f * drop); // down onto the grass
             else if (p.glows) size = Vector3.one * (1 + burn * (0.55f + 0.2f * Mathf.Sin(time * 23)) + 0.06f * Mathf.Sin(time * 5));
             else if (!p.tethered && !p.stands) size = new Vector3(1 + 0.5f * give, 1 - give, 1 + 0.5f * give);
+            if (p.side4 != 0 && !finish.Over(at.q + p.side4 * pegs)) size = Vector3.zero;
             e.shape3.transform.rotation = Quaternion.Euler(swayZ * sway, 0, swayX * sway);
             e.shape3.transform.localScale = size;
             e.shape2.transform.rotation = Quaternion.Euler(0, 0, swayX * sway);

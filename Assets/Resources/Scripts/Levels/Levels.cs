@@ -127,6 +127,13 @@ public static class Levels
             return new Vector4(x + position.x, y + position.y, z + position.z, q + position.q);
         }
 
+        /// <summary>Whether its ground is there at this q.</summary>
+        public bool Over(float q)
+        {
+            q -= position.q;
+            return q > Math.Min(from.q, to.q) - 0.1 && q < Math.Max(from.q, to.q) + 0.1;
+        }
+
         public bool Reached(Vector4 p)
         {
             double x = p.x - position.x, y = p.y - position.y, z = p.z - position.z, q = p.q - position.q;

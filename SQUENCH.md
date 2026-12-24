@@ -102,10 +102,10 @@ stand on something else, and a wall that holds you up in q stops the carrying (`
 
 ### The balloon (`Balloon.cs`, `Shaders/Balloon.shader`, every level's finish)
 
-A pink and cream striped hot-air balloon, about 4.2 tall (as tall as a tree; the cube is only 0.2), made of eight non-solid
+A pink and cream striped hot-air balloon, about 4.2 tall (as tall as a tree; the cube is only 0.2), made of twelve non-solid
 pieces of kind `finish`, each to be pointed at: envelope, rigging, burner glow, basket, rim, cushion, mooring ropes, pegs. **Bright pink with
 cream is the goal's own colour, nothing else uses it.** Shapes: `Decor4.Revolve` (round in x, z and q alike, so both views show the same
-outline through the middle), `Decor4.Walls`, `Decor4.Ropes` (four ropes for the 3D view, two along q for the side view).
+outline through the middle), `Decor4.Walls`, `Decor4.Ropes` (four ropes for the 3D view, two along q for the side view, each hidden where the finish's ground does not reach its peg).
 `Finish.Mooring` says where it stands: at the finish's x and z and at your q (within the finish's q range, its basket never over the end of the ground), so the side view shows it
 only once you are at it; with `Finish.alongQ` (Ridge run) at one q (`mooring` past the start of its range) and at your x and z, so the side view shows it all the way.
 The stripes are painted by angle; the side view's flat slice gets its own material (`_Side`) that paints it as though it were round.

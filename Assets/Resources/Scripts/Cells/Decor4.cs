@@ -259,19 +259,20 @@ public static class Decor4
 
     /// <summary>
     /// Six ropes round the y axis from 'r0' away at y0 to 'r1' away at y1: four to the corners in x and z for the 3D
-    /// view, and their twins, two along q, for the side view.
+    /// view, and their twins, two along q, for the side view. Or only some of them: 'corners' those four, 'back' and 'on' the one
+    /// towards lower and towards higher q.
     /// </summary>
-    public static Mesh4 Ropes(double y0, double r0, double y1, double r1, double thick)
+    public static Mesh4 Ropes(double y0, double r0, double y1, double r1, double thick, bool corners = true, bool back = true, bool on = true)
     {
         const double wide = 0.14; // how deep each is in the direction its own view cuts across, so it never blinks out
         double tall = y1 - y0, lean = (r1 - r0) / tall, d = Math.Sqrt(0.5);
         var parts = new System.Collections.Generic.List<Mesh4>();
-        foreach (int sx in new[] { -1, 1 })
+        foreach (int sx in corners ? new[] { -1, 1 } : new int[0])
             foreach (int sz in new[] { -1, 1 })
                 parts.Add(Loft(new Vec4(sx * r0 * d, y0, sz * r0 * d, 0), new[] { 0, tall }, new[] { thick, thick },
                                Round(0, wide, 4, 0.7, 0, false), 5, sx * lean * d, sz * lean * d));
         foreach (int sq in new[] { -1, 1 })
-            parts.Add(Loft(new Vec4(0, y0, 0, 0), new[] { 0, tall }, new[] { wide, wide },
+            if (sq < 0 ? back : on) parts.Add(Loft(new Vec4(0, y0, 0, 0), new[] { 0, tall }, new[] { wide, wide },
                            Along(sq * r0 - thick, sq * r0 + thick, 2), 5, 0, 0, sq * lean));
         return Mesh4.Combine(parts.ToArray());
     }
