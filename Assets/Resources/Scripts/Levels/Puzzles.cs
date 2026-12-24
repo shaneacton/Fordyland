@@ -164,8 +164,9 @@ public static class Puzzles
             Box("Chimney back", "island", "farisle", rock, -5, 5, 0, 11, 2, 3, 1, 6),
             Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, -6, -1),
             Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, 1, 6),
+            Low(-5, 5, 3, 10, 2.4, 3.1, 11, 0.9), // in sight from the balloon, which stands past it
         },
-        finish = Pad(0, 11, 6.5, 1, 6, 2.2, 22, 6, 8.5f) // closer and higher, clear of the chimney's walls
+        finish = Pad(0, 11, 6.5, 3.1, 6, 2.2, 22, 6, 8.5f) // closer and higher, clear of the chimney's walls
     };
 
     // ------------------------------------------------------------------ 5. Blind leap

@@ -24,7 +24,7 @@ public static class Dusk
     // the islands' and the shuttle's beds along q (Beds.cs): gaps between them to jump in the side view. Levels.cs
     // builds the ground from these, and the dressing here stands on them, so nothing hangs over a gap
     public static readonly Beds.Bed[] startBeds = Beds.Of(Q0, -3.4, Top,  -1.9, 3.6, Top,  5.4, Q1, Top),
-        shuttleBeds = Beds.Of(Q0, -1, Top,  1, Q1, Top), farBeds = Beds.Of(Q0, -4.6, Top,  -3.2, 3, Top,  4.5, Q1, Top);
+        shuttleBeds = Beds.Of(Q0, -1, Top,  1, Q1, Top), farBeds = Beds.Of(Q0, -4.6, Top,  -3.2, 2.1, Top,  3.4, Q1, Top);
 
     // solid: you bump into it (crystals, trees, the lantern post); the rest (grass, flowers, the sky) you pass through
     static Levels.Piece Decor(string name, string kind, string look, Color color, Func<Mesh4> shape, bool solid = false)
@@ -134,7 +134,7 @@ public static class Dusk
             Beds.Cut(shuttleBeds, Decor4.Along(Q0, Q1, 11, t => new Vec4(0, 0, 20 * t, 0)),
                      (b, st) => Decor4.Shard(new Vec4(2.6, Top + 2.3, 7.4, 0), 0.8, 0.22, st)), true));
 
-        // ---- the far island, at z 34: crystals rise behind and beside the balloon as you arrive (q 10); it is moored one bed back, at q -3.2..3
+        // ---- the far island, at z 34: crystals rise behind and beside the balloon as you arrive (q 10); it is moored one bed back, at q -3.2..2.1
         list.AddRange(Ground("Far island", farBeds, 0, 34, "isle", grass, 31));
         for (int i = 0; i < 3; i++)
         {

@@ -238,7 +238,7 @@ public static class Levels
             // has a low wall on either half and a gap in the middle. The finish is on the far island's middle bed: straight
             // ahead of you at the start, and one hop back along q when you arrive
             pieces = ShuttlePieces(),
-            finish = StoneFinish(0, 34, -3.2, 3)
+            finish = StoneFinish(0, 34, -3.2, 2.1)
         },
         new Level
         {
