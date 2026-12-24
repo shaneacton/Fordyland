@@ -138,7 +138,7 @@ that grow, shards circle behind the balloon). Three `Levels.Level` fields, run b
 
 A side-view platformer: the way runs along q (Z / X) from q 0 to the finish at q 84-88.5, so it is played in the side
 view. Every stretch is a `Decor4.Block` 8 wide in x and z (no falling off sideways in 3D), look `farisle` (grass by
-slope, so any top height works): gaps of 2-3 in q, steps of 0.9-1.2, low walls, and two walls 2.2 and 2.4 tall (double jump or a
+slope, so any top height works): gaps of 2-3 in q, steps of 0.9-1.2, low walls, and two walls 1.9 and 2.05 tall (double jump, which rises 2 to 2.5, or a
 wall jump). Its waddlers and checkpoints are the q kind: `Walker.alongQ` walks from `q0` to `q1` at `from.y` and keeps
 to your x and z (touches count only q and height); each also gets a side eye at the front in q (`SideEyeShapes`), and
 the side view's copy is mirrored to face the way it walks. `Checkpoint.alongQ` is a band across q; its lantern stands

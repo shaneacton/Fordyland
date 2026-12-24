@@ -73,9 +73,9 @@ public static class Ridge
         // low walls, a single jump each, where the ridge would lie flat for longer than Beds.longest
         list.Add(Wall("Low wall", 2.6, 3.4, 0, 0.9));
         list.Add(Wall("Low wall", 51, 51.8, 0, 1.0));
-        // two walls: the first takes the double jump (or a wall jump), the last a little more
-        list.Add(Wall("Tall wall", 31, 32, 1, 2.2));
-        list.Add(Wall("Taller wall", 73, 74, 2, 2.4));
+        // two walls: the double jump (or a wall jump) clears both, a single jump neither. At 2.2 and 2.4 no double jump did
+        list.Add(Wall("Tall wall", 31, 32, 1, 1.9));
+        list.Add(Wall("Taller wall", 73, 74, 2, 2.05));
 
         // a lantern-lit tree at the start and a moon that waxes and wanes along q, for the dusk
         list.Add(new Levels.Piece { name = "Tree (trunk)", kind = "tree", look = "bark", color = bark, solid = false, decoration = true,
