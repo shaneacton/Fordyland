@@ -93,10 +93,12 @@ The picker's rows get shorter when there are many levels, so it always fits the 
 
 **The owner's word: the side view always has a gap or something to jump over.** It shows about 7.4 of q, so no ground may lie
 flat along q for more than `Beds.longest` (6.6), in any level, also where the way runs through 3D. Ground is laid in beds (from q,
-to q, top) with gaps of about 2, steps of 0.8-1 or low walls of about 1 between them (rock, `Beds.Wall` on round islands,
-`Puzzles.Low` on square ground), each a single jump, and what is over a gap is a little different in 3D. Decorations go
+to q, top) with gaps of 1.2 to 2, steps of 0.8-1 or low walls of about 1 between them (rock, `Beds.Wall` on round islands,
+`Puzzles.Low` on square ground), each a single jump, and what is over a gap is a little different in 3D.
+**And something to jump is in sight from wherever the way goes in 3D**, without moving along q first: about 3.7 of q shows to each side of you, so
+a wall or step stands within 3.5 of the way's q, or a gap with its far side within that (1.2-1.6 wide does it). A slab with both edges showing and nothing beyond is the very picture the owner disliked. Decorations go
 through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap. `Assets/Squench/Editor/FlatStretches.cs` measures every level
-(`-executeMethod FlatStretches.Check`): run it when you add or change ground.
+(`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight along each camera route: run it when you add or change ground.
 On ground that drifts (the shuttle), a jump keeps you riding: `PlayerController.ridingDrift` goes on carrying you until you
 stand on something else, and a wall that holds you up in q stops the carrying (`heldUp`).
 
@@ -119,9 +121,9 @@ them within 9 units of the finish. Keep a few units in front of it free of tall 
 ### Bounce meadow (`Meadow.cs`, level 1)
 
 An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 0.8-1.8, one low wall a normal jump clears).
-Each island lies in beds along q (`Meadow.beds`; lanes q -3..3, 5..11 and 13..18.4), and the way goes along q twice, with an arrow
-and a `Levels.Tip`: from the wall island over a gap to where the stepping stone is (q 5..11), and over the green's low wall to where the
-little stone and the finish are (q 13..18.4). Scenery changes along q too (flowers bloom in a wave, sky islands rise with trees
+Each island lies in beds along q (`Meadow.beds`; the way's lanes are q 0, 8 and 15.7), and the way goes along q twice, with an arrow
+and a `Levels.Tip`: from the wall island over a gap to where the stepping stone is (q 5 on), and over the green's low wall to where the
+little stone and the finish are (q 13 on). Scenery changes along q too (flowers bloom in a wave, sky islands rise with trees
 that grow, shards circle behind the balloon). Three `Levels.Level` fields, run by `LevelManager` for any level:
 
 - `walkers` (`Levels.Walker`): waddlers, each three non-solid entities (body, eyes, pupils, `WaddlerShapes`) that walk
@@ -146,7 +148,7 @@ at q `at.q - 1` and keeps to your x and z (`MoveLanterns`). Camera route: always
 
 ### Switchback isles (`Switchback.cs`, level 3)
 
-The way swaps between 3D stretches (straight ahead in +z, W A S D, at one q: islands span 6 of q round it, with a step or a stone over a gap beside them) and side-view
+The way swaps between 3D stretches (straight ahead in +z, W A S D, at one q: islands reach 2 to 3 of q round it, with a step or a stone over a gap in sight beside them) and side-view
 stretches (along +q at one x, z, Z/X: platforms 4.5 wide round it, gaps and steps up in the side view). Layout: 3D at q 0
 (z 0..30), side at z 30 (q 0..37), 3D at q 37 (z 30..70), side at z 70 (q 37..86), 3D at q 86 to the finish (z 100).
 Each hand-over is a `Levels.Checkpoint` with `ring`: a gold disc with a grass disc in it on the ground (both round in q,
@@ -181,7 +183,7 @@ owner's word, because its flames read as flicker. Every level has its own camera
 
 ### Decorations (level 3, the 4D garden)
 
-`Garden.cs` lays out a lawn in three beds along q, with a hedge across the middle and left ones that you go round over the right one, a paved path and a showcase of 4D decorations from `Cells/Decor4.cs`: crystals,
+`Garden.cs` lays out a lawn in beds along q (the one furthest right a terrace), with a hedge across the middle and left ones that you go round over the right one, a paved path and a showcase of 4D decorations from `Cells/Decor4.cs`: crystals,
 pine and round trees, mushrooms, rocks, a gateway, a picnic table and chairs, people (one with a party hat) and a giant
 you walk between, plus a few things only found further along q. Every decoration is a real 4D solid, so it shows in
 both views. Two ways of making them:

@@ -109,11 +109,13 @@ public static class Puzzles
 
     static Levels.Piece[] PillarPieces()
     {
-        var list = new List<Levels.Piece> { Ground("Start", -3, 3, -3, 3.5, -8.6, -2.4), Ground("Start", -3, 3, -3, 3.5, -0.4, 4.8) };
+        var list = new List<Levels.Piece> { Ground("Start", -3, 3, -3, 3.5, -8.6, -2.4), Ground("Start", -3, 3, -3, 3.5, -0.4, 4.8),
+            Low(-3, 3, -3, 3.5, -5, -4.4, 4, 0.9) };
         list.AddRange(Pillar("Rising pillar", 0, 8, 4, 12, -1, 0.8, -5, 4, 8));
         list.AddRange(Pillar("Sinking pillar", 0, 15, 14, 6, -0.8, 1, -4.6, 4.4, -8 - lowWallWide));
         list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -8.6, -2.4));
         list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -0.4, 4.8));
+        list.Add(Low(-3.5, 3.5, 19, 26, -4.7, -4, 14, 0.9));
         return list.ToArray();
     }
 
@@ -125,7 +127,7 @@ public static class Puzzles
         sky = "dusk",
         fallLimit = -8,
         pieces = PillarPieces(),
-        finish = Pad(0, 14, 23, -8.6, -2.4, 2.2)
+        finish = Pad(0, 14, 23, -8.6, -4.7, 2.2)
     };
 
     // ------------------------------------------------------------------ 4. Squeeze chimney
@@ -152,8 +154,9 @@ public static class Puzzles
         pieces = new[]
         {
             // on the way to where the walls are close: a gap, then a low wall
-            Ground("Chimney floor", -5, 5, -12, 2, -6, -3),
-            Ground("Chimney floor", -5, 5, -12, 2, -1.2, 6),
+            Ground("Chimney floor", -5, 5, -12, 2, -6, -3.4),
+            Ground("Chimney floor", -5, 5, -12, 2, -1.8, 4.6),
+            Box("Chimney floor (raised)", "island", "farisle", grass, -5, 5, 0, 4.6, -12, 2, 4.6, 6),
             Low(-5, 5, -12, 2, 1.8, 2.5, 4, 0.9),
             ChimneyWall("Squeezing wall (left)", -1, 3.6, 0.6),
             ChimneyWall("Squeezing wall (right)", 1, 3.6, 0.6),
@@ -183,7 +186,7 @@ public static class Puzzles
             Box("Deeper ledge", "ledge", "rune", moss, -2.5, 2.5, -7, -6, 9, 22, -2, 1.8),
             Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -11, 21, 31, -3.2, 3),
             Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, -8, -5),
-            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, 4.8, 8),
+            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, 3, 7),
         },
         finish = Pad(0, -11, 27, -3.2, 3, 2.5, 24) // higher: you come down onto the valley
     };

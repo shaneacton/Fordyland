@@ -184,7 +184,13 @@ public static class Levels
         return Island(name, Between(from, to, a), Between(from, to, b), kind);
     }
 
-    // and a low wall on it
+    // a low wall across a round stone at (x, z)
+    static Piece StoneWall(double x, double z, double q0, double q1, double height)
+    {
+        return Beds.Wall("Low wall across the 4th dimension", x, z, stoneTop, q0, q1, stoneHeight, height, sides);
+    }
+
+    // a low wall on a Part
     static Piece PartWall(Vec4 from, Vec4 to, double q0, double q1, double height)
     {
         double dq = to.q - from.q;
@@ -206,10 +212,12 @@ public static class Levels
     {
         var list = new System.Collections.Generic.List<Piece>();
         foreach (Beds.Bed b in Dusk.startBeds) list.Add(Stone("Starting island", 0, 0, b.q0, b.q1));
+        list.Add(StoneWall(0, 0, -6.9, -6.2, 0.9));
         foreach (Beds.Bed b in Dusk.shuttleBeds) list.Add(Part("Shuttle", shuttleFrom, shuttleTo, b.q0, b.q1, "shuttle"));
-        list.Add(PartWall(shuttleFrom, shuttleTo, -6.2, -5.4, 0.8));
+        list.Add(PartWall(shuttleFrom, shuttleTo, -6.9, -6.1, 0.8));
         list.Add(PartWall(shuttleFrom, shuttleTo, 4.8, 5.6, 0.8));
         foreach (Beds.Bed b in Dusk.farBeds) list.Add(Stone("Far island", 0, 34, b.q0, b.q1));
+        list.Add(StoneWall(0, 34, 7.8, 8.5, 0.9));
         return Dusk.Dress(list.ToArray());
     }
 
@@ -243,13 +251,14 @@ public static class Levels
                 Island("First island", firstFrom, firstTo),
                 PartWall(firstFrom, firstTo, -3.5, -2.8, 0.8),
                 PartWall(firstFrom, firstTo, 2.8, 3.5, 0.8),
-                Part("Second island", secondFrom, secondTo, -6, -1),
-                Part("Second island", secondFrom, secondTo, 1, 6),
+                Part("Second island", secondFrom, secondTo, -6, -2),
+                Part("Second island", secondFrom, secondTo, -0.2, 6),
                 PartWall(secondFrom, secondTo, 3.4, 4.1, 0.8),
                 Stone("Far shore", 30, 0, -6, 0.4),
+                StoneWall(30, 0, -1.6, -0.9, 0.9),
                 Stone("Far shore", 30, 0, 2.4, 6),
             },
-            finish = StoneFinish(30, 0, -6, 0.4)
+            finish = StoneFinish(30, 0, -6, -1.6)
         },
         // Puzzles.cs: one new way to use the 4th dimension each
         Puzzles.ghostDoors,

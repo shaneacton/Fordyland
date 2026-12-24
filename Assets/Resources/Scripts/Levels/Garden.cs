@@ -26,12 +26,12 @@ public static class Garden
         return new Levels.Piece { name = name, kind = kind, color = color, solid = solid, decoration = true, shape = shape };
     }
 
-    static readonly Beds.Bed[] beds = Beds.Of(-11, -5, G,  -3.2, 3.2, G,  5, 11, G);
+    static readonly Beds.Bed[] beds = Beds.Of(-11, -5, G,  -3.2, 2.2, G,  3.5, 8.3, G,  8.3, 12, G + 0.8);
 
     static Levels.Piece Lawn(Beds.Bed b)
     {
-        return new Levels.Piece { name = "Lawn", kind = "island",
-            shape = () => Shapes4.SweptPlatform(new Vec4(0, 0, 0, b.q0), new Vec4(0, 0, 0, b.q1), G, 20, 20, 24) };
+        return new Levels.Piece { name = "Lawn", kind = "island", look = b.top > G ? "farisle" : "isle", color = Dusk.grass,
+            shape = () => Shapes4.SweptPlatform(new Vec4(0, b.top - G, 0, b.q0), new Vec4(0, b.top - G, 0, b.q1), G, 20, 20, 24) };
     }
 
     // too tall for a double jump, low enough to see the garden over it
@@ -62,8 +62,8 @@ public static class Garden
     {
         var list = new List<Levels.Piece>
         {
-            // three beds along q with gaps between them (Beds.cs); the way starts and ends on the middle one
-            Lawn(beds[0]), Lawn(beds[1]), Lawn(beds[2]),
+            // beds along q with gaps and a step between them (Beds.cs); the way starts and ends on the second one
+            Lawn(beds[0]), Lawn(beds[1]), Lawn(beds[2]), Lawn(beds[3]),
             // a hedge right across the middle and left beds: the way on is over the gap to the right, past it, and back
             Hedge(beds[0]), Hedge(beds[1]),
             // the path: square flagstones, laid on the lawn for its whole q range
@@ -71,18 +71,18 @@ public static class Garden
             {
                 var stones = new List<Mesh4>();
                 foreach (Beds.Bed b in beds)
-                    for (double z = -15; z <= 12.1; z += 3) stones.Add(Decor4.Block(-1.3, 1.3, G, G + 0.06, z - 1.3, z + 1.3, b.q0, b.q1));
+                    for (double z = -15; z <= 12.1; z += 3) stones.Add(Decor4.Block(-1.3, 1.3, b.top, b.top + 0.06, z - 1.3, z + 1.3, b.q0, b.q1));
                 return Mesh4.Combine(stones.ToArray());
             }, false), // flat on the lawn: walked over, not bumped into
         };
 
         // the woods by the start: pines, and a round tree leaning over the path
         list.AddRange(Pine("Pine tree", -4.5, -11, 0, 5.5));
-        list.AddRange(Pine("Small pine", -7, -6.5, 2.5, 4));
+        list.AddRange(Pine("Small pine", -7, -6.5, 1.2, 4));
         list.AddRange(Pine("Pine tree", -9.5, 2, 0, 6.5));
         list.AddRange(Pine("Pine tree", 9.5, -4, -1, 6));
         list.AddRange(Pine("Pine tree", -8.5, 11, -2.6, 5.5));
-        list.AddRange(Pine("Pine tree", 9, 12, 2.6, 6.5));
+        list.AddRange(Pine("Pine tree", 9, 12, 1, 6.5));
         list.Add(Decor("Round tree (trunk)", "tree", trunk, () => Decor4.Trunk(At(4.2, -9), 3.4, 0.35, -0.35)));
         list.Add(Decor("Round tree", "tree", leaves, () => Mesh4.Combine(
             Decor4.Ball(new Vec4(2.6, G + 4.4, -9, 0), 2.4),
@@ -113,7 +113,7 @@ public static class Garden
         list.Add(Decor("Chair", "chair", wood, () => Decor4.Chair(At(-5.5, 2.3), -1, -1)));
         list.Add(Decor("Chair", "chair", wood, () => Decor4.Chair(At(-5.5, 5.7), 1, 1)));
         list.Add(Decor("Chair in the 4th dimension", "chair", wood, () => Decor4.Chair(At(-5.5, 4, -1.8), -1, -1)));
-        list.Add(Decor("Chair in the 4th dimension", "chair", wood, () => Decor4.Chair(At(-5.5, 4, 1.8), 1, 1)));
+        list.Add(Decor("Chair in the 4th dimension", "chair", wood, () => Decor4.Chair(At(-5.5, 4, 1.6), 1, 1)));
         list.AddRange(Person("Picnicker", -3, 3, 0, 1.1, new Color(1f, 0.45f, 0.2f), 1, true));
 
         // rocks (solid: climb them)
@@ -150,7 +150,7 @@ public static class Garden
         start = new Vector4(0, 8, -15, 0),
         sky = "dusk",
         pieces = Pieces(),
-        finish = new Levels.Finish { from = new Vec4(0, G, 16, -3.2), to = new Vec4(0, G, 16, 3.2),
+        finish = new Levels.Finish { from = new Vec4(0, G, 16, -3.2), to = new Vec4(0, G, 16, 2.2),
                                      viewPitch = 15, viewDistance = 6, rideDistance = 6.2f } // in front of the giant, not behind it
     };
 }

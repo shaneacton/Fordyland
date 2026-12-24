@@ -8,7 +8,8 @@ using V3 = UnityEngine.Vector3;
 /// wall to jump, waddlers to squash (Levels.Walker, run by LevelManager) and three checkpoints. Along q every island is
 /// laid in beds (Beds.cs), with gaps, steps and low walls between them to jump in the side view, and each bed is a little
 /// different in 3D. The way goes along q twice, with an arrow in the side view each time: the stepping stone is only
-/// there past a gap (q 5 on), the little stone only past a low wall (q 13 on). Lanes: q -3..3, 5..11 and 13..18.4.
+/// there past a gap (q 5 on), the little stone only past a low wall (q 13 on). Lanes: q 0, 8 and 15.7, and from the middle
+/// of each the side view shows the next thing to jump.
 /// </summary>
 public static class Meadow
 {
@@ -115,16 +116,16 @@ public static class Meadow
         "Starting island", "Flower island", "Wall island", "Stepping stone", "Waddler green", "Little stone", "Finish island",
     };
     // each island's beds along q: from, to, top. The way: q 0 up to the wall island, over a gap to q 5..11, where the
-    // stepping stone is, over the green's low wall to q 13..18.4, where the little stone and the finish are
+    // stepping stone is, over the green's low wall to q 13 on, where the little stone and the finish are
     static readonly Beds.Bed[][] beds =
     {
         Beds.Of(-10.5, -5, 4.9,   -3, 3, 4,   3, 7, 4.9,   9, 14.5, 4),
-        Beds.Of(-10.5, -5, 4,     -3, 3, 4,   5, 10.5, 4.9,   12.5, 18, 4),
-        Beds.Of(-10.5, -5, 4,     -3, 3, 4,   5, 11, 4,    13, 18.4, 4.9),
-        Beds.Of(5, 11, 4,         13, 18.4, 4),
-        Beds.Of(-3, 3, 4,         5, 18.4, 4),
-        Beds.Of(13, 18.4, 4,      20.4, 24, 4.9),
-        Beds.Of(7, 11.2, 4.9,     13, 18.4, 4,   20.4, 24, 4.9),
+        Beds.Of(-10.5, -5, 4,     -3, 1.8, 4, 3.2, 9.2, 4.9,  11, 17.4, 4),
+        Beds.Of(-10.5, -5, 4,     -3, 2, 4,   3.6, 9.7, 4, 11.3, 17.4, 4.9),
+        Beds.Of(5, 9.7, 4,        11.3, 17.4, 4),
+        Beds.Of(-3, 2, 4,         5, 17.4, 4,   18.9, 23.4, 4.9),
+        Beds.Of(13, 17.4, 4,      18.9, 23.4, 4.9),
+        Beds.Of(7, 11.2, 4.9,     13, 17.8, 4,   17.8, 22.4, 4.9),
     };
 
     static Levels.Piece[] Pieces()
@@ -160,7 +161,7 @@ public static class Meadow
         foreach (Beds.Bed bed in on)
         {
             Beds.Bed b = bed;
-            if (b.q0 == 5) continue;
+            if (b.q0 == on[2].q0) continue;
             list.Add(new Levels.Piece { name = "Low wall", kind = "wall", look = "farisle", color = rock,
                 shape = () => Decor4.Block(-5.2, 5.2, b.top - 0.2, b.top + 1.1, 23.1, 23.9, b.q0, b.q1) });
         }
@@ -232,21 +233,21 @@ public static class Meadow
         pieces = Pieces(),
         walkers = new[]
         {
-            Walk(12.5, -2.6, 2.6, 0.25f, -3, 3),
-            Walk(12.5, 2.6, -2.6, 0.5f, 12.5, 18),
-            Walk(26.6, 3, -3, 0.6f, -3, 3),
+            Walk(12.5, -2.6, 2.6, 0.25f, -3, 1.8),
+            Walk(12.5, 2.6, -2.6, 0.5f, 11, 17.4),
+            Walk(26.6, 3, -3, 0.6f, -3, 2),
             Walk(42.5, -3.4, 3.4, 0.1f, 5, 11.3, 1.6f),
             Walk(46.2, 3.4, -3.4, 0.45f, 5, 11.3, 1.6f),
-            Walk(43.5, 3.4, -3.4, 0.3f, 12.1, 18.4, 1.6f),
-            Walk(62, -2.8, 2.8, 0.7f, 13, 18.4),
+            Walk(43.5, 3.4, -3.4, 0.3f, 12.1, 17.4, 1.6f),
+            Walk(62, -2.8, 2.8, 0.7f, 13, 17.8),
         },
         checkpoints = new[]
         {
-            new Levels.Checkpoint { name = "Checkpoint 1", at = new Vector4(0, 6, 20.5f, 0), halfWidth = 5, q0 = -3, q1 = 3,
+            new Levels.Checkpoint { name = "Checkpoint 1", at = new Vector4(0, 6, 20.5f, 0), halfWidth = 5, q0 = -3, q1 = 2,
                                     tip = "Hold Space as you land on a waddler to bounce higher" },
-            new Levels.Checkpoint { name = "Checkpoint 2", at = new Vector4(0, 6, 40.5f, 8), halfWidth = 5.5f, q0 = 5, q1 = 18.4f,
+            new Levels.Checkpoint { name = "Checkpoint 2", at = new Vector4(0, 6, 40.5f, 8), halfWidth = 5.5f, q0 = 5, q1 = 17.4f,
                                     tip = "Bump into one from the side and you're back here" },
-            new Levels.Checkpoint { name = "Checkpoint 3", at = new Vector4(0, 6, 60, 15.7f), halfWidth = 5, q0 = 13, q1 = 18.4f,
+            new Levels.Checkpoint { name = "Checkpoint 3", at = new Vector4(0, 6, 60, 15.7f), halfWidth = 5, q0 = 13, q1 = 17.8f,
                                     tip = "Hop in the balloon to fly to the next level" },
         },
         tips = new[]
@@ -260,6 +261,6 @@ public static class Meadow
         {
             new WayArrow(1.9, Top, 24.2, 30), new WayArrow(1.9, Top, 37, 51), new WayArrow(9.8, Top, 46.5, 51),
         },
-        finish = new Levels.Finish { from = new Vec4(0, Top, 65.5, 13), to = new Vec4(0, Top, 65.5, 18.4), radius = 2 },
+        finish = new Levels.Finish { from = new Vec4(0, Top, 65.5, 13), to = new Vec4(0, Top, 65.5, 17.8), radius = 2 },
     };
 }

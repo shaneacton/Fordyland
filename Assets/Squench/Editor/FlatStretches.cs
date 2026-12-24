@@ -16,6 +16,7 @@ public static class FlatStretches
     {
         string wrong = Report();
         UnityEngine.Debug.Log(wrong == "" ? "FLAT STRETCHES: none" : "FLAT STRETCHES:\n" + wrong);
+        UnityEngine.Debug.Log("IN SIGHT:\n" + SightAlongTheWay.Report());
         if (wrong != "") UnityEditor.EditorApplication.Exit(1);
     }
 
@@ -92,7 +93,7 @@ public static class FlatStretches
     static readonly Slice slice = new Slice();
 
     // a piece's lowest and highest point at every q, at this x and z; null where it is not
-    static double[][] Across(Mesh4 m, double x, double z, double q0, int n)
+    public static double[][] Across(Mesh4 m, double x, double z, double q0, int n)
     {
         slicer.SliceXZ(m, (float)x, (float)z, slice);
         if (slice.IsEmpty) return null;
