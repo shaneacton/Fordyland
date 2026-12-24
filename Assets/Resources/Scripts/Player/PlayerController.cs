@@ -65,7 +65,6 @@ public class PlayerController : MonoBehaviour
     const float cameraShapeTime = 0.8f;  // and changes pitch and distance
     const float targetHeight = 0.35f;       // the camera looks this far above the cube
     const float followTimeFlat = 0.04f, followTimeUp = 0.12f;
-    const float cameraRadius = 0.15f;
     const float maxCameraLag = 0.5f;
 
     // input, read every frame, used on physics steps
@@ -148,13 +147,6 @@ public class PlayerController : MonoBehaviour
     Shape3DRenderer[] Parts() { return new[] { player.shape3, player.shape2 }; }
 
     // is this collider a decoration's (a tree, a crystal: Levels.Piece.decoration)?
-    static bool IsDecoration(Collider c)
-    {
-        var r4 = c != null ? c.GetComponentInParent<Shape4DRenderer>() : null;
-        var piece = r4 != null && r4.ownerEntity != null ? r4.ownerEntity.shapeGenerator as LevelPiece : null;
-        return piece != null && piece.decoration;
-    }
-
     // ------------------------------------------------------------------ input (every frame)
 
     void Update()
@@ -505,20 +497,13 @@ public class PlayerController : MonoBehaviour
 
         Quaternion look = Quaternion.Euler(pitch, yaw, 0);
         Vector3 target = cameraTarget + Vector3.down * landingDip;
-        float distance = cameraDistance;
-        // a wall between the cube and the camera pulls the camera in
-        int mask = 1 << player.shape3.gameObject.layer;
-        // (decorations don't count: passing a tree or a crystal would jolt the view in and out)
-        foreach (RaycastHit hit in Physics.SphereCastAll(target, cameraRadius, look * Vector3.back, cameraDistance, mask, QueryTriggerInteraction.Ignore))
-        {
-            if (hit.collider == player.shape3.meshCollider || IsDecoration(hit.collider)) continue;
-            distance = Mathf.Min(distance, Mathf.Max(0.4f, hit.distance));
-        }
-
         if (cameraAnchor != null)
         {
-            cameraAnchor.position = target + look * Vector3.back * distance;
+            cameraAnchor.position = target + look * Vector3.back * cameraDistance;
             cameraAnchor.rotation = look;
+            // never closer for a wall, so the level stays in view: what stands in between turns see-through
+            SeeThrough.UpdateFrom(cameraAnchor.position, target, player.shape3.transform.position,
+                                  1 << player.shape3.gameObject.layer, player.shape3.meshCollider);
         }
         SceneRenderer.updateCameras(teleported);
     }

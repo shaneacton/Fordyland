@@ -14,12 +14,16 @@ Shader "Fordyland/Isle"
 		_TopY ("Height of the top (-1000: by slope only)", Float) = 4
 		_Runes ("Glowing runes", Float) = 0
 		_RuneColor ("Rune colour", Color) = (0.45, 1, 0.95, 1)
+		_Fade ("See-through, 0 to 1 (SeeThrough.cs)", Range(0, 1)) = 0
+		[HideInInspector] _ZWrite ("", Float) = 1
 	}
 	SubShader
 	{
 		Tags { "RenderType" = "Opaque" }
 		Pass
 		{
+			Blend SrcAlpha OneMinusSrcAlpha
+			ZWrite [_ZWrite]
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
@@ -27,7 +31,7 @@ Shader "Fordyland/Isle"
 			#include "Dusk.cginc"
 
 			fixed4 _Color, _GrassDark, _Rock, _RockDark, _Rim, _RuneColor;
-			float _TopY, _Runes;
+			float _TopY, _Runes, _Fade;
 
 			struct v2f
 			{
@@ -154,7 +158,7 @@ Shader "Fordyland/Isle"
 				}
 
 				col = applyHaze(col, p, 1);
-				return fixed4(col, 1);
+				return fixed4(col, lerp(1, 0.2, _Fade));
 			}
 			ENDCG
 		}

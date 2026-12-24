@@ -57,7 +57,9 @@ a gold frame (`PadPick`, `PickFrame` in LevelManager), A plays the framed level,
   finish). At the player's position the nearest place on the route (x, z and q count, height not) gives pitch and
   distance, and the camera looks from the player towards the route 7 units further on in x/z, so it shows the way to
   the finish. The controller eases towards that (`cameraTurnTime`, `cameraShapeTime`), snaps on a teleport, follows
-  smoothly, is pulled in by 3D walls and dips a little on hard landings. It writes `cameraAnchor` (unparented from the
+  smoothly and dips a little on hard landings. It never comes closer for a wall (the owner found that ugly: the level
+  must stay in view): a solid piece between it and the cube turns see-through in the 3D view (`Levels/SeeThrough.cs`,
+  `_Fade` in `Isle.shader`). It writes `cameraAnchor` (unparented from the
   cube at start), which `SceneRenderer.updateCameras` copies. **When you add or move a level, design its route there.**
 
 ## Levels
@@ -158,8 +160,8 @@ Decorations are solid (the owner asked for it): crystals, trees, mushrooms, furn
 and in the shuttle level the crystals, trees and the lantern post. Not solid: paths, grass, flowers, tufts and everything out
 in the sky. Every piece made by `Dusk.Decor`/`Garden.Decor` has `Levels.Piece.decoration`. A solid decoration is
 split by `Mesh4.Parts` into its separate pieces, one entity each (`LevelManager.Load`), because colliders are convex:
-one round a whole chair or crystal cluster would fill its gaps (the giant's legs, the gateway). The 3D camera is not
-pulled in by decorations (`PlayerController.IsDecoration`), so passing a tree doesn't jolt the view. The side view is
+one round a whole chair or crystal cluster would fill its gaps (the giant's legs, the gateway). Decorations
+never turn see-through (`SeeThrough.Look`). The side view is
 the slice at the player's exact x and z, so with solid decorations it shows a flat twin only where you can stand
 inside the thing: under the giant and the gateway. A piece with a
 `Levels.Piece.color` is drawn with `Assets/Resources/Shaders/Decor.shader` (one material per colour,
