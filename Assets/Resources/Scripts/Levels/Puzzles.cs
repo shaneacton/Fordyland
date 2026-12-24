@@ -35,10 +35,10 @@ public static class Puzzles
         return Box("Low wall across the 4th dimension", "wall", "farisle", Beds.rock, x0, x1, ground - 0.2, ground + height, z0, z1, q0, q1);
     }
 
-    // a finish pad lying on a top at height y, over (x, z), from q0 to q1
-    static Levels.Finish Pad(double x, double y, double z, double q0, double q1, double radius = 2)
+    // a finish on a top at height y, over (x, z), from q0 to q1
+    static Levels.Finish Pad(double x, double y, double z, double q0, double q1, double radius = 2, float viewPitch = 13, float viewDistance = 8, float rideDistance = 11)
     {
-        return new Levels.Finish { from = new Vec4(x, y, z, q0), to = new Vec4(x, y, z, q1), radius = radius };
+        return new Levels.Finish { viewPitch = viewPitch, viewDistance = viewDistance, rideDistance = rideDistance, from = new Vec4(x, y, z, q0), to = new Vec4(x, y, z, q1), radius = radius };
     }
 
     // ------------------------------------------------------------------ Ghost doors (Phantom bridge, which came first, was deleted at the owner's word)
@@ -162,7 +162,7 @@ public static class Puzzles
             Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, -6, -1),
             Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, 1, 6),
         },
-        finish = Pad(0, 11, 6.5, 1, 6, 2.2)
+        finish = Pad(0, 11, 6.5, 1, 6, 2.2, 22, 6, 8.5f) // closer and higher, clear of the chimney's walls
     };
 
     // ------------------------------------------------------------------ 5. Blind leap
@@ -185,7 +185,7 @@ public static class Puzzles
             Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, -8, -5),
             Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, 4.8, 8),
         },
-        finish = Pad(0, -11, 27, -3.2, 3, 2.5)
+        finish = Pad(0, -11, 27, -3.2, 3, 2.5, 24) // higher: you come down onto the valley
     };
 
     // ------------------------------------------------------------------ 6. The tower

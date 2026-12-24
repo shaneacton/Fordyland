@@ -9,12 +9,16 @@ Shader "Fordyland/Foliage"
 		_Rim ("Sunset rim", Color) = (1, 0.65, 0.45, 1)
 		_Sway ("Sway", Float) = 0
 		_Root ("Height the sway starts at", Float) = 4
+		_Fade ("See-through, 0 to 1 (SeeThrough.cs)", Range(0, 1)) = 0
+		[HideInInspector] _ZWrite ("", Float) = 1
 	}
 	SubShader
 	{
 		Tags { "RenderType" = "Opaque" }
 		Pass
 		{
+			Blend SrcAlpha OneMinusSrcAlpha
+			ZWrite [_ZWrite]
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
@@ -22,7 +26,7 @@ Shader "Fordyland/Foliage"
 			#include "Dusk.cginc"
 
 			fixed4 _Color, _Rim;
-			float _Sway, _Root;
+			float _Sway, _Root, _Fade;
 
 			struct v2f
 			{
@@ -67,7 +71,7 @@ Shader "Fordyland/Foliage"
 				half3 v = normalize(_WorldSpaceCameraPos - p);
 				col += _Rim.rgb * pow(1 - saturate(dot(n, v)), 3) * 0.4;
 				col = applyHaze(col, p, 1);
-				return fixed4(col, 1);
+				return fixed4(col, lerp(1, 0.2, _Fade));
 			}
 			ENDCG
 		}

@@ -25,7 +25,8 @@ public class WayArrow
     public static Material FillMaterial { get { return fillMaterial ?? (fillMaterial = Flat(cream)); } }
     public static Material EdgeMaterial { get { return edgeMaterial ?? (edgeMaterial = Flat(plum)); } }
 
-    static Material Flat(Color c) { return new Material(Shader.Find("Unlit/Color")) { color = c }; }
+    // Materials/flat.mat is there only so that this shader is in the build: nothing else refers to it
+    public static Material Flat(Color c) { return new Material(Shader.Find("Unlit/Color")) { color = c }; }
 
     /// <summary>The arrow round the origin: a shaft and a three-sided head, 'edge' wider all round.</summary>
     public static Mesh4 Shape(double edge)

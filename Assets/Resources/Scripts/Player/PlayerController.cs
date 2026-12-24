@@ -106,6 +106,51 @@ public class PlayerController : MonoBehaviour
     /// <summary>Bounce off something squashed under you: higher while Space is held. The double jump comes back.</summary>
     public void Bounce() { bouncePending = true; }
 
+    // ------------------------------------------------------------------ the balloon ride at a finish (Balloon.cs)
+
+    Levels.Finish riding;      // the finish whose balloon you are in: no control, no gravity, LevelManager moves you
+    float rideGround;          // the height the ride began at
+    const float rideCameraShare = 0.8f; // the camera rises this much of the way with the balloon
+    const float rideCameraUp = 1.1f;    // and looks this much higher than usual, at the balloon's middle
+
+    /// <summary>The balloon has you: your bodies stand still and only Ride moves them, until EndRide.</summary>
+    public void BeginRide(Levels.Finish finish, float ground)
+    {
+        if (!Init()) return;
+        riding = finish; rideGround = ground;
+        foreach (Shape3DRenderer part in Parts())
+        {
+            part.body.velocity = Vector3.zero;
+            part.body.interpolation = RigidbodyInterpolation.None;
+            part.body.isKinematic = true;
+        }
+    }
+
+    /// <summary>Where the balloon has you now; 'landed': you just dropped into the basket.</summary>
+    public void Ride(Vector4 at, bool landed)
+    {
+        if (riding == null) return;
+        player.teleport(at);
+        if (landed) feel.Landed(7f);
+    }
+
+    /// <summary>Your control and gravity back, as though you had just been put where you are.</summary>
+    public void EndRide()
+    {
+        if (riding == null) return;
+        riding = null;
+        foreach (Shape3DRenderer part in Parts())
+        {
+            part.body.isKinematic = false;
+            part.body.interpolation = RigidbodyInterpolation.Interpolate;
+            part.body.velocity = Vector3.zero;
+        }
+        jumpPressedAt = lastGroundedAt = -1f;
+        jumping = grounded = bouncePending = false;
+        fallSpeedLastStep = lastLift = 0; lastCarry = Vector3.zero;
+        airJumpsLeft = airJumps;
+    }
+
     static PhysicMaterial slippery;
 
 
@@ -190,7 +235,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (!Init() || LevelManager.MenuOpen) return;
+        if (!Init() || LevelManager.MenuOpen || riding != null) return;
         float dt = Time.fixedDeltaTime;
         Rigidbody b3 = player.shape3.body, b2 = player.shape2.body;
 
@@ -459,11 +504,19 @@ public class PlayerController : MonoBehaviour
         Levels.Level level = Levels.all[Mathf.Clamp(i, 0, Levels.all.Length - 1)];
         Vector3 p3 = player.shape3.transform.position;
         CameraRoutes.At(level, p3.x, p3.z, player.shape2.transform.position.x, ref wantYaw, out wantPitch, out wantDistance);
+        if (riding != null)
+        {
+            wantPitch = Mathf.Min(wantPitch, riding.viewPitch) - 5;
+            wantDistance = Mathf.Max(wantDistance, riding.rideDistance);
+        }
     }
 
     Vector3 FollowPoint()
     {
-        return player.shape3.transform.position + Vector3.up * targetHeight;
+        Vector3 at = player.shape3.transform.position + Vector3.up * targetHeight;
+        // a ride: it rises a little less than the balloon does, so you see yourself lift off
+        if (riding != null) at.y = Mathf.Lerp(rideGround, at.y, rideCameraShare) + rideCameraUp;
+        return at;
     }
 
     void LateUpdate()

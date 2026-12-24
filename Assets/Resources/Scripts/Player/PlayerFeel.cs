@@ -147,6 +147,19 @@ public class PlayerFeel : MonoBehaviour
         uprightQuad = Quad(false);
     }
 
+    /// <summary>A soft plum shadow lying flat, for the balloon (Balloon.cs): scale it to its width.</summary>
+    public static GameObject GroundShadow(int layer)
+    {
+        MakeShared();
+        var go = new GameObject("Balloon shadow") { layer = layer };
+        go.AddComponent<MeshFilter>().sharedMesh = flatQuad;
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = softMaterial;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        return go;
+    }
+
     // a unit quad: lying flat (facing up), or upright (facing -z, towards the side view's camera)
     static Mesh Quad(bool flat)
     {

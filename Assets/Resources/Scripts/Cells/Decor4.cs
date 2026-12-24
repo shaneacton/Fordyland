@@ -225,6 +225,57 @@ public static class Decor4
         return Loft(new Vec4(at.x, at.y + from, at.z, at.q), ys, rs, Round(at.q, radius, 6, 0.15, 0, true), 9);
     }
 
+    /// <summary>
+    /// A solid of revolution in 4D: at height ys[j] it is a ball of radius rs[j] in x, z and q together. So the 3D view
+    /// (through its middle) and the side view (through its middle) show the very same outline: the balloon.
+    /// </summary>
+    public static Mesh4 Revolve(double[] ys, double[] rs, int sides, int stations)
+    {
+        return Loft(new Vec4(0, 0, 0, 0), ys, rs, Round(0, 1, stations, 0.1, 0, false), sides).Transformed(p =>
+        {
+            int j = 0;
+            while (j + 2 < ys.Length && p.y > ys[j + 1]) j++;
+            double t = (p.y - ys[j]) / (ys[j + 1] - ys[j]);
+            return new Vec4(p.x, p.y, p.z, p.q * (rs[j] + (rs[j + 1] - rs[j]) * t));
+        });
+    }
+
+    /// <summary>
+    /// The walls of a box that is open at the top (and at the bottom), 'half' wide to its outside in x, z and q: four
+    /// walls in the 3D view, and in the side view the two that stand across q. Narrower at y0 by 'taper'.
+    /// </summary>
+    public static Mesh4 Walls(double half, double thick, double y0, double y1, double taper = 1)
+    {
+        double h = half, i = half - thick;
+        return Mesh4.Combine(
+            Block(-h, -i, y0, y1, -h, h, -h, h), Block(i, h, y0, y1, -h, h, -h, h),
+            Block(-i, i, y0, y1, -h, -i, -h, h), Block(-i, i, y0, y1, i, h, -h, h),
+            Block(-i, i, y0, y1, -i, i, -h, -i), Block(-i, i, y0, y1, -i, i, i, h)).Transformed(p =>
+        {
+            double k = taper + (1 - taper) * (p.y - y0) / (y1 - y0);
+            return new Vec4(p.x * k, p.y, p.z * k, p.q * k);
+        });
+    }
+
+    /// <summary>
+    /// Six ropes round the y axis from 'r0' away at y0 to 'r1' away at y1: four to the corners in x and z for the 3D
+    /// view, and their twins, two along q, for the side view.
+    /// </summary>
+    public static Mesh4 Ropes(double y0, double r0, double y1, double r1, double thick)
+    {
+        const double wide = 0.14; // how deep each is in the direction its own view cuts across, so it never blinks out
+        double tall = y1 - y0, lean = (r1 - r0) / tall, d = Math.Sqrt(0.5);
+        var parts = new System.Collections.Generic.List<Mesh4>();
+        foreach (int sx in new[] { -1, 1 })
+            foreach (int sz in new[] { -1, 1 })
+                parts.Add(Loft(new Vec4(sx * r0 * d, y0, sz * r0 * d, 0), new[] { 0, tall }, new[] { thick, thick },
+                               Round(0, wide, 4, 0.7, 0, false), 5, sx * lean * d, sz * lean * d));
+        foreach (int sq in new[] { -1, 1 })
+            parts.Add(Loft(new Vec4(0, y0, 0, 0), new[] { 0, tall }, new[] { wide, wide },
+                           Along(sq * r0 - thick, sq * r0 + thick, 2), 5, 0, 0, sq * lean));
+        return Mesh4.Combine(parts.ToArray());
+    }
+
     // ------------------------------------------------------------------ built things (a 3D object and its flat twin)
 
     /// <summary>

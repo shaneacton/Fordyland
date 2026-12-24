@@ -21,12 +21,12 @@ public class LevelManager : MonoBehaviour
     readonly List<Entity> pieces = new List<Entity>();
     Material material;
     bool piecesKinematic = true, piecesUseGravity;
-    Material finishMaterial;
+    Balloon balloon;           // moored at the level's finish: it takes you to the next one (Balloon.cs)
 
     // after the finish line is reached: how long until the next level (or the picker, after the last one)
     bool finished, reachedFinish; // reachedFinish: this level's finish counts once, until a level is loaded
     float finishedLeft;
-    const float finishPause = 3f;
+    const float finishPause = 3f; // the balloon ride fills it
 
     // the line at the top of the 3D view, and how long it stays (game time, so it waits while paused)
     string banner;
@@ -472,6 +472,30 @@ public class LevelManager : MonoBehaviour
         if (p != null) p.teleport(RespawnPoint());
     }
 
+    /// <summary>For Squench's moments: standing 'before' units in front of the level's balloon, on the way to it.</summary>
+    public void StartAtGoal(float before)
+    {
+        Levels.Level level = Levels.all[current];
+        Player p = Player();
+        if (level.finish == null || p == null) return;
+        CameraRoutes.Point[] way = CameraRoutes.Route(level);
+        CameraRoutes.Point end = way[way.Length - 1];
+        Vector4 at = level.finish.Mooring(level.finish.alongQ ? level.start : new Vector4(end.x, 0, end.z, end.q));
+        if (level.finish.alongQ) at.q -= before;
+        else
+        {
+            float yaw = 0, pitch, distance;
+            CameraRoutes.At(level, at.x, at.z, at.q, ref yaw, out pitch, out distance);
+            at.x -= before * Mathf.Sin(yaw * Mathf.Deg2Rad);
+            at.z -= before * Mathf.Cos(yaw * Mathf.Deg2Rad);
+        }
+        // not right at the end of the ground in q
+        float lo = (float)level.finish.from.q, hi = (float)level.finish.to.q;
+        if (!level.finish.alongQ) at.q = Mathf.Clamp(at.q, Mathf.Min(lo, hi) + 0.5f, Mathf.Max(lo, hi) - 0.5f);
+        at.y += 0.3f;
+        p.teleport(at);
+    }
+
     // every squashed waddler is back on its walk (the owner's word: dying brings back the enemies you killed)
     void ReviveWaddlers()
     {
@@ -521,15 +545,21 @@ public class LevelManager : MonoBehaviour
         MoveSweepers();
         Player me = Player();
         if (me != null) { MoveWaddlers(me.getPosition()); MoveLanterns(me.getPosition()); MoveArrows(me.getPosition()); }
+        if (balloon != null && me != null && !finished) balloon.Wait(me.getPosition(), levelTime);
 
         if (finished)
         {
             finishedLeft -= Time.deltaTime;
+            if (balloon != null && finishedLeft > 0) balloon.Ride(finishPause - finishedLeft, levelTime);
             if (finishedLeft <= 0)
             {
                 finished = false;
                 if (current + 1 < Levels.all.Length) Load(current + 1);
-                else SetMenu(true);
+                else
+                {
+                    Load(current); // behind the picker you are back at this level's start, not up in the sky
+                    SetMenu(true);
+                }
             }
             return;
         }
@@ -544,6 +574,7 @@ public class LevelManager : MonoBehaviour
             bannerTitle = last ? "You finished every level!" : "Level " + (current + 1) + " complete!";
             banner = last ? "Pick any level to play it again" : "Next up: " + Levels.all[current + 1].name;
             bannerLeft = finishPause;
+            if (balloon != null) balloon.Begin(p.getPosition());
             return;
         }
         if (p != null && TouchingHazard(p))
@@ -608,6 +639,9 @@ public class LevelManager : MonoBehaviour
 
     public void Load(int index)
     {
+        if (PlayerController.current != null) PlayerController.current.EndRide(); // also when picked in mid-ride
+        if (balloon != null) balloon.Remove();
+        balloon = null;
         foreach (Entity e in pieces)
         {
             if (e == null) continue;
@@ -675,13 +709,14 @@ public class LevelManager : MonoBehaviour
         return e;
     }
 
-    // the finish pad: bright pink in both views, so it stands out from the platforms
-    // (Materials/finish is Unlit/Color: the scene has no lights, so a lit material would come out black)
+    // the finish: a balloon whose parts are pieces like any other, moved by Balloon.cs
     void SpawnFinish(Levels.Level level)
     {
         if (level.finish == null) return;
-        if (finishMaterial == null) finishMaterial = Resources.Load<Material>("Materials/finish") ?? material;
-        Spawn(level.finish.Piece(), finishMaterial, false);
+        balloon = new Balloon(level.finish, (name, shape, mat) =>
+            Spawn(new Levels.Piece { name = name, kind = "finish", solid = false, decoration = true }, mat, false, shape),
+            DecorMaterial);
+        balloon.Wait(level.start, 0);
     }
 
     /// <summary>Levels written before the dusk look (the drifting islands, the garden) get it by what each piece is:

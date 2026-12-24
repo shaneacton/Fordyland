@@ -79,10 +79,10 @@ standing on it in either view (`DriftOf` matches both views' colliders), your ve
 your q speed, and that rise still counts as grounded (`lastLift`). When you fall
 below `fallLimit` you are put back at the level's start (`Entity.teleport`). **No invisible barriers** (the owner's word):
 nothing stops you in q. Slide past where a piece ends in the 4th dimension and it is gone, so you fall, as off any
-edge. The shuttle's islands reach from q -10 to 10, where the shuttle docks. Each level has a `Finish`: a thin pink
-pad (kind `finish`, `LevelPiece.solid = false`, so `Entity` turns its colliders off) on its last platform, swept
-along q like the platform under it. Being over it (`Finish.Reached`, plain 4D position, no physics) shows "Level N
-complete!" for 3 s, then loads the next level; after the last one it opens the picker. It counts once per load.
+edge. The shuttle's islands reach from q -10 to 10, where the shuttle docks. Each level has a `Finish`
+on its last platform, where the balloon is moored (see "The balloon"). Coming within its radius (`Finish.Reached`, plain 4D position,
+no physics) shows "Level N complete!" for the 3 s of the ride, then loads the next level; after the last one it loads that level
+afresh behind the open picker. It counts once per load.
 It draws with IMGUI: the Levels button,
 a banner (level name and hint for 7 s, "Fell off!" after a respawn, the finish message) and the picker. While the picker is open,
 `Time.timeScale` is 0 and `PlayerController.Update` does nothing. Its input is ignored while Squench pauses
@@ -100,13 +100,29 @@ through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap. `Assets/
 On ground that drifts (the shuttle), a jump keeps you riding: `PlayerController.ridingDrift` goes on carrying you until you
 stand on something else, and a wall that holds you up in q stops the carrying (`heldUp`).
 
+### The balloon (`Balloon.cs`, `Shaders/Balloon.shader`, every level's finish)
+
+A pink and cream striped hot-air balloon, about 4.2 tall (as tall as a tree; the cube is only 0.2), made of eight non-solid
+pieces of kind `finish`, each to be pointed at: envelope, rigging, burner glow, basket, rim, cushion, mooring ropes, pegs. **Bright pink with
+cream is the goal's own colour, nothing else uses it.** Shapes: `Decor4.Revolve` (round in x, z and q alike, so both views show the same
+outline through the middle), `Decor4.Walls`, `Decor4.Ropes` (four ropes for the 3D view, two along q for the side view).
+`Finish.Mooring` says where it stands: at the finish's x and z and at your q (within the finish's q range, its basket never over the end of the ground), so the side view shows it
+only once you are at it; with `Finish.alongQ` (Ridge run) at one q (`mooring` past the start of its range) and at your x and z, so the side view shows it all the way.
+The stripes are painted by angle; the side view's flat slice gets its own material (`_Side`) that paints it as though it were round.
+
+Reaching it: `Balloon.Begin`, then `Ride` every frame on game time: a hop into the basket (0.5 s), the mooring ropes drop, it lifts off (0.85 s). Meanwhile
+`PlayerController.BeginRide` keeps your bodies kinematic and your input off, until `EndRide` (`LevelManager.Load`, so also when a level is picked
+in mid-ride). The camera rises 0.8 of the way with it. `Finish.viewPitch`, `viewDistance` and `rideDistance` frame it: `CameraRoutes.At` blends to
+them within 9 units of the finish. Keep a few units in front of it free of tall things. Moments can start in front of it: `m.play('Ghost doors', { goal: 4 })`
+(`LevelManager.StartAtGoal`). `Materials/flat.mat` is used by nothing, and only keeps the `Unlit/Color` shader in the build (way arrows, burner glow): don't delete it.
+
 ### Bounce meadow (`Meadow.cs`, level 1)
 
 An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 0.8-1.8, one low wall a normal jump clears).
 Each island lies in beds along q (`Meadow.beds`; lanes q -3..3, 5..11 and 13..18.4), and the way goes along q twice, with an arrow
 and a `Levels.Tip`: from the wall island over a gap to where the stepping stone is (q 5..11), and over the green's low wall to where the
 little stone and the finish are (q 13..18.4). Scenery changes along q too (flowers bloom in a wave, sky islands rise with trees
-that grow, shards circle the finish). Three `Levels.Level` fields, run by `LevelManager` for any level:
+that grow, shards circle behind the balloon). Three `Levels.Level` fields, run by `LevelManager` for any level:
 
 - `walkers` (`Levels.Walker`): waddlers, each three non-solid entities (body, eyes, pupils, `WaddlerShapes`) that walk
   back and forth, rock and bob (`MoveWaddlers`, `levelTime`, so they stand still while paused), and always sit at

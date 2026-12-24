@@ -192,6 +192,16 @@ public static class CameraRoutes
         }
         Point here = Lerp(r[best], r[best + 1], bestT);
         pitch = here.pitch; distance = here.distance;
+        // near the finish the camera sinks and draws back a little, so the whole balloon is in view
+        Levels.Finish f = level.finish;
+        if (f != null)
+        {
+            Vector4 m = f.Mooring(new Vector4(x, 0, z, q));
+            float dx = m.x - x, dz = m.z - z, dq = m.q - q;
+            float w = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(9f, 4f, Mathf.Sqrt(dx * dx + dz * dz + dq * dq)));
+            pitch = Mathf.Lerp(pitch, Mathf.Min(pitch, f.viewPitch), w);
+            distance = Mathf.Lerp(distance, Mathf.Max(distance, f.viewDistance), w);
+        }
 
         // walk on along the route to the first place far enough away, in x and z, to look towards
         int seg = best; float t0 = bestT;

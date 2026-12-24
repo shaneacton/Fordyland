@@ -136,6 +136,10 @@ public class SlicerTests
             case "shard": return Decor4.Shard(at, 1.6, 0.4, Decor4.Round(0, 2.8, 7, 0.1, 2.5));
             case "skyisle": return Decor4.SkyIsle(at, 3, Decor4.Along(-10, 10, 5, t => new Vec4(0, 5 * (t - 0.5), 0, 0)), 4);
             case "grow": return Decor4.Crystal(at, 2, 0.3, 1, 1.2, 0.1, 0.1, 0, Decor4.Grow(2, 10, 6, 0.1, 1.2));
+            // the balloon at every finish (Balloon.cs)
+            case "revolve": return Decor4.Revolve(new[] { 0, 0.5, 1.6, 2.4, 3 }, new[] { 0.3, 0.8, 1.4, 0.9, 0.05 }, 12, 9);
+            case "walls": return Decor4.Walls(0.42, 0.06, 0, 0.34, 0.86);
+            case "ropes": return Decor4.Ropes(0, 1.5, 1.3, 0.6, 0.02);
             default: // person
                 Decor4.Person p = Decor4.MakePerson(at, 1.5, 1.4, true, true);
                 return Mesh4.Combine(p.legs, p.body, p.head, p.hat);
@@ -145,7 +149,7 @@ public class SlicerTests
     // Decorations are many shapes, some apart and some overlapping, with cells that are not flat: every slice of
     // each must still be closed and the right way out.
     [Test]
-    public void DecorationSlicesAreClosed([Values("crystal", "rock", "pine", "ball", "cap", "table", "chair", "arch", "person", "underside", "carpet", "shard", "skyisle", "grow")] string name)
+    public void DecorationSlicesAreClosed([Values("crystal", "rock", "pine", "ball", "cap", "table", "chair", "arch", "person", "underside", "carpet", "shard", "skyisle", "grow", "revolve", "walls", "ropes")] string name)
     {
         Mesh4 mesh = Decoration(name);
         double x0 = double.MaxValue, x1 = double.MinValue, z0 = x0, z1 = x1, q0 = x0, q1 = x1;

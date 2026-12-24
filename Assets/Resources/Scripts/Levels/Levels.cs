@@ -92,23 +92,39 @@ public static class Levels
     }
 
     /// <summary>
-    /// The finish line: a thin round pad lying on a platform's top, from 'from' to 'to' (its bottom centre, which
-    /// must differ in q, so a pad on a sliding platform slides with it). It is not solid; the player reaches it by
-    /// standing over it within that q range. 'position' is added, as for pieces.
+    /// The finish: where the balloon that takes you to the next level is moored (Balloon.cs), a line on a platform's top
+    /// from 'from' to 'to' (which must differ in q). Nothing of it is solid; the player reaches it by coming within
+    /// 'radius' (x and z) in that q range, and then hops into the basket. 'position' is added, as for pieces.
     /// </summary>
     public class Finish
     {
         public Vec4 from, to;
         public double radius = 2.5;
         public Vector4 position = Vector4.zero;
-        public const double thickness = 0.15;
-        public const float reachHeight = 3; // how far above the pad the player still counts as on it
+        public const float reachHeight = 3.15f; // how far above the ground there the player still counts as at it
+        // alongQ (Ridge.cs, reached along q): the balloon stands at one q, 'mooring' past the range's start, and keeps to your x and z within the
+        // radius. Otherwise it stands at one x and z and keeps to your q within from.q..to.q
+        public bool alongQ;
+        public float mooring;
+        const float edge = 0.45f; // its basket stays whole on the ground in q: beyond the range there is a gap or a low wall
+        // how the 3D camera takes the balloon in as you come near (CameraRoutes.At), and how far off it watches the ride
+        public float viewPitch = 13, viewDistance = 8, rideDistance = 11;
 
-        public Piece Piece()
+        /// <summary>Where the balloon stands (the ground under its basket) for a player at p.</summary>
+        public Vector4 Mooring(Vector4 p)
         {
-            Vec4 a = from, b = to; double r = radius;
-            return new Piece { name = "Finish line", kind = "finish", position = position,
-                shape = () => Shapes4.SweptPlatform(a, b, thickness, r, r, sides) };
+            float lo = (float)Math.Min(from.q, to.q), hi = (float)Math.Max(from.q, to.q);
+            float q = alongQ ? lo + mooring : UnityEngine.Mathf.Clamp(p.q - position.q, lo + edge, hi - edge);
+            float t = (q - (float)from.q) / (float)(to.q - from.q);
+            float x = UnityEngine.Mathf.Lerp((float)from.x, (float)to.x, t), y = UnityEngine.Mathf.Lerp((float)from.y, (float)to.y, t),
+                  z = UnityEngine.Mathf.Lerp((float)from.z, (float)to.z, t);
+            if (alongQ)
+            {
+                float r = (float)radius;
+                x = UnityEngine.Mathf.Clamp(p.x - position.x, x - r, x + r);
+                z = UnityEngine.Mathf.Clamp(p.z - position.z, z - r, z + r);
+            }
+            return new Vector4(x + position.x, y + position.y, z + position.z, q + position.q);
         }
 
         public bool Reached(Vector4 p)
@@ -119,11 +135,11 @@ public static class Levels
             double t = (q - from.q) / (to.q - from.q);
             double cx = from.x + (to.x - from.x) * t, cy = from.y + (to.y - from.y) * t, cz = from.z + (to.z - from.z) * t;
             double dx = x - cx, dz = z - cz;
-            return dx * dx + dz * dz <= radius * radius && y >= cy && y <= cy + thickness + reachHeight;
+            return dx * dx + dz * dz <= radius * radius && y >= cy && y <= cy + reachHeight;
         }
     }
 
-    // a finish pad on top of a stone at (x, z), for its whole q range
+    // a finish on top of a stone at (x, z), for its whole q range
     static Finish StoneFinish(double x, double z, double fromQ, double toQ)
     {
         return new Finish { from = new Vec4(x, stoneHeight, z, fromQ), to = new Vec4(x, stoneHeight, z, toQ) };
@@ -198,7 +214,7 @@ public static class Levels
         new Level
         {
             name = "The shuttle",
-            hint = "Hop to the end with Z, ride the shuttle with X. Jump: it takes you along",
+            hint = "Hop with Z, ride the shuttle with X to the balloon. Jump: it takes you along",
             start = new Vector4(0, 8, 0, 0),
             sky = "dusk",
             // Dusk.cs gives these the floating-island look and adds the 4D dressing round them.

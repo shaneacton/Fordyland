@@ -167,7 +167,7 @@ public static class Switchback
             Ring("Gold ring 1", 30, QA, "Now run with X along the side view on the right"),
             Ring("Gold ring 2", 30, QC, "Back to W A S D in the 3D view"),
             Ring("Gold ring 3", 70, QC, "Side view again: run on with X"),
-            Ring("Gold ring 4", 70, QE, "W A S D to the finish"),
+            Ring("Gold ring 4", 70, QE, "W A S D to the balloon"),
         },
         // the side stretches only: they show while you are at that stretch's z
         arrows = new[]

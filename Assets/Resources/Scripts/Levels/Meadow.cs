@@ -185,21 +185,22 @@ public static class Meadow
         Tuft(list, on, -4.4, 41.5, 8); Tuft(list, on, -3.9, 47.6, 9);
         Flower(list, on, -4.6, 44.5, 0.55, violet, t => 1);
 
-        // ---- spot 3, the finish island: shards circle it, climbing and turning as you move through q
-        for (int i = 0; i < 8; i++)
+        // ---- spot 3, the finish island: shards circle in the sky behind the balloon, climbing and turning as you move
+        // through q (behind it at every q, and none of them pink: that is the balloon's)
+        for (int i = 0; i < 6; i++)
         {
-            double a0 = 2 * Math.PI * i / 8;
-            Color c = i % 3 == 0 ? cyan : i % 3 == 1 ? violet : pink;
-            list.Add(Decor("Shard circling the finish along the 4th dimension", "shard", "shard", c, () =>
+            double a0 = 2 * Math.PI * i / 6;
+            Color c = i % 2 == 0 ? cyan : violet;
+            list.Add(Decor("Shard circling behind the balloon along the 4th dimension", "shard", "shard", c, () =>
                 Decor4.Shard(new Vec4(0, 0, 0, 0), 1.3, 0.34, Decor4.Along(Q0, Q1, 25, t =>
                 {
                     double a = a0 + t * Math.PI * 4;
-                    return new Vec4(7 * Math.Cos(a), Top + 2.5 + 2.2 * Math.Sin(t * Math.PI * 6 + a0), 63.5 + 7 * Math.Sin(a), 0);
+                    return new Vec4(8.5 * Math.Cos(a), Top + 2.5 + 2.2 * Math.Sin(t * Math.PI * 6 + a0), 74 + 5 * Math.Sin(a), 0);
                 }))));
         }
         on = beds[6];
         Tuft(list, on, 3.9, 61.0, 10); Tuft(list, on, -4.1, 65.5, 11);
-        Flower(list, on, -3.6, 61.5, 0.6, pink, t => 1);
+        Flower(list, on, -3.6, 61.5, 0.6, violet, t => 1);
 
         // ---- out in the sky: a few shards far off, and a moon that waxes and wanes along q
         double[][] shards = { new double[] { -12, 7, 20, -12 }, new double[] { 13, 9, 30, 8 }, new double[] { -14, 5, 56, 18 }, new double[] { 11, 11, 8, 2 } };
@@ -246,7 +247,7 @@ public static class Meadow
             new Levels.Checkpoint { name = "Checkpoint 2", at = new Vector4(0, 6, 40.5f, 8), halfWidth = 5.5f, q0 = 5, q1 = 18.4f,
                                     tip = "Bump into one from the side and you're back here" },
             new Levels.Checkpoint { name = "Checkpoint 3", at = new Vector4(0, 6, 60, 15.7f), halfWidth = 5, q0 = 13, q1 = 18.4f,
-                                    tip = "Z and X make the shards circle the finish" },
+                                    tip = "Hop in the balloon to fly to the next level" },
         },
         tips = new[]
         {

@@ -124,9 +124,10 @@ public static class Garden
         // a giant standing over the path: walk between its legs
         list.AddRange(Person("Giant", 0, 9.5, 0, 3.2, new Color(0.2f, 0.7f, 0.65f), 2.4));
 
-        // crystals round the finish
+        // crystals behind and beside the balloon
         for (int i = 0; i < 6; i++)
         {
+            if (i == 2 || i == 3) continue; // the front is the balloon's
             double a = Math.PI * (0.15 + 0.34 * i); // round the far side, leaving the way in open
             double cx = Math.Sin(a) * 4.2, cz = 16 + Math.Cos(a) * 4.2, cq = (i % 3 - 1) * 0.8;
             Color col = i % 2 == 0 ? cyan : violet;
@@ -149,6 +150,7 @@ public static class Garden
         start = new Vector4(0, 8, -15, 0),
         sky = "dusk",
         pieces = Pieces(),
-        finish = new Levels.Finish { from = new Vec4(0, G, 16, -3.2), to = new Vec4(0, G, 16, 3.2) },
+        finish = new Levels.Finish { from = new Vec4(0, G, 16, -3.2), to = new Vec4(0, G, 16, 3.2),
+                                     viewPitch = 15, viewDistance = 6, rideDistance = 6.2f } // in front of the giant, not behind it
     };
 }

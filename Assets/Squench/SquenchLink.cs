@@ -242,7 +242,8 @@ public class SquenchLink : MonoBehaviour
                 }
                 case "play":
                     StartCoroutine(PlayAt(id, msg.ContainsKey("at") ? msg["at"] as string : null,
-                                          msg.ContainsKey("checkpoint") ? Convert.ToInt32(msg["checkpoint"]) : 0));
+                                          msg.ContainsKey("checkpoint") ? Convert.ToInt32(msg["checkpoint"]) : 0,
+                                          msg.ContainsKey("goal") ? Convert.ToSingle(msg["goal"], CultureInfo.InvariantCulture) : 0));
                     break;
                 case "where":
                 {
@@ -274,7 +275,7 @@ public class SquenchLink : MonoBehaviour
     }
 
     /// <summary>Starts the level with this name, or this number (1 is the first), as if the player had picked it.</summary>
-    IEnumerator PlayAt(string id, string at, int checkpoint = 0)
+    IEnumerator PlayAt(string id, string at, int checkpoint = 0, float goal = 0)
     {
         while (LevelManager.singleton == null || !LevelManager.singleton.Ready) yield return null;
         var names = new List<string>();
@@ -284,6 +285,7 @@ public class SquenchLink : MonoBehaviour
             {
                 LevelManager.singleton.Load(i);
                 if (checkpoint > 0) LevelManager.singleton.StartAtCheckpoint(checkpoint); // for moments: play(level, { checkpoint: n })
+                if (goal > 0) LevelManager.singleton.StartAtGoal(goal); // play(level, { goal: 5 }): 5 steps in front of its balloon
                 yield return AnswerAfterDrawn(id);
                 yield break;
             }

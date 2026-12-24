@@ -116,7 +116,7 @@ public static class Ridge
             new Levels.Checkpoint { name = "Checkpoint 2", alongQ = true, at = new Vector4(0, 2, 0, 46),
                                     tip = "Hold Space as you land on a waddler to bounce higher" },
             new Levels.Checkpoint { name = "Checkpoint 3", alongQ = true, at = new Vector4(0, 4, 0, 71.5f),
-                                    tip = "One last wall, then the finish" },
+                                    tip = "One last wall, then the balloon" },
         },
         // about one to a platform: the side view is only some 7 of q wide, so there is always one in it or just ahead
         arrows = new[]
@@ -125,6 +125,6 @@ public static class Ridge
             new WayArrow(29.3, 1), new WayArrow(34.2, 1), new WayArrow(40.2, 0), new WayArrow(47.5, 0), new WayArrow(53.5, 0),
             new WayArrow(59.5, 1.2), new WayArrow(65.5, 3.6), new WayArrow(71.8, 2), new WayArrow(77.3, 2),
         },
-        finish = new Levels.Finish { from = new Vec4(0, 2.9, 0, 84.2), to = new Vec4(0, 2.9, 0, 88.5), radius = 3.8 },
+        finish = new Levels.Finish { from = new Vec4(0, 2.9, 0, 84.2), to = new Vec4(0, 2.9, 0, 88.5), radius = 3.8, alongQ = true, mooring = 1.7f },
     };
 }
