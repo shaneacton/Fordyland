@@ -146,7 +146,6 @@ public class PlayerController : MonoBehaviour
 
     Shape3DRenderer[] Parts() { return new[] { player.shape3, player.shape2 }; }
 
-    // is this collider a decoration's (a tree, a crystal: Levels.Piece.decoration)?
     // ------------------------------------------------------------------ input (every frame)
 
     void Update()
