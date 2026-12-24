@@ -77,7 +77,7 @@ public static class Puzzles
     public static readonly Levels.Level ghostDoors = new Levels.Level
     {
         name = "Ghost doors",
-        hint = "Each door is open somewhere along the 4th dimension: the right-hand view shows where",
+        hint = "Each door is open somewhere along the 4th: the right-hand view shows where",
         start = new Vector4(0, 6, 0, 0),
         sky = "dusk",
         pieces = DoorPieces(),
@@ -147,7 +147,7 @@ public static class Puzzles
     {
         name = "Squeeze chimney",
         hint = "Hold X to squeeze the walls in, then wall jump: A or D into a wall, Space",
-        start = new Vector4(0, 6, -4, -6),
+        start = new Vector4(0, 6, -4, -5.2f),
         sky = "dusk",
         pieces = new[]
         {
