@@ -26,6 +26,21 @@ public static class Garden
         return new Levels.Piece { name = name, kind = kind, color = color, solid = solid, decoration = true, shape = shape };
     }
 
+    static readonly Beds.Bed[] beds = Beds.Of(-11, -5, G,  -3.2, 3.2, G,  5, 11, G);
+
+    static Levels.Piece Lawn(Beds.Bed b)
+    {
+        return new Levels.Piece { name = "Lawn", kind = "island",
+            shape = () => Shapes4.SweptPlatform(new Vec4(0, 0, 0, b.q0), new Vec4(0, 0, 0, b.q1), G, 20, 20, 24) };
+    }
+
+    // too tall for a double jump, low enough to see the garden over it
+    static Levels.Piece Hedge(Beds.Bed b)
+    {
+        return new Levels.Piece { name = "Hedge", kind = "wall", look = "foliage", color = Dusk.leaves,
+            shape = () => Decor4.Block(-18.4, 18.4, G - 0.1, G + 3.4, 7.7, 8.4, b.q0, b.q1) };
+    }
+
     static IEnumerable<Levels.Piece> Pine(string name, double x, double z, double q, double height)
     {
         yield return Decor(name + " (trunk)", "tree", trunk, () => Decor4.Trunk(At(x, z, q), height * 0.4, 0.22 + 0.03 * height));
@@ -47,13 +62,16 @@ public static class Garden
     {
         var list = new List<Levels.Piece>
         {
-            new Levels.Piece { name = "Lawn", kind = "island",
-                shape = () => Shapes4.SweptPlatform(new Vec4(0, 0, 0, -12), new Vec4(0, 0, 0, 12), G, 20, 20, 24) },
+            // three beds along q with gaps between them (Beds.cs); the way starts and ends on the middle one
+            Lawn(beds[0]), Lawn(beds[1]), Lawn(beds[2]),
+            // a hedge right across the middle and left beds: the way on is over the gap to the right, past it, and back
+            Hedge(beds[0]), Hedge(beds[1]),
             // the path: square flagstones, laid on the lawn for its whole q range
             Decor("Path", "path-stones", sand, () =>
             {
                 var stones = new List<Mesh4>();
-                for (double z = -15; z <= 12.1; z += 3) stones.Add(Decor4.Block(-1.3, 1.3, G, G + 0.06, z - 1.3, z + 1.3, -12, 12));
+                foreach (Beds.Bed b in beds)
+                    for (double z = -15; z <= 12.1; z += 3) stones.Add(Decor4.Block(-1.3, 1.3, G, G + 0.06, z - 1.3, z + 1.3, b.q0, b.q1));
                 return Mesh4.Combine(stones.ToArray());
             }, false), // flat on the lawn: walked over, not bumped into
         };
@@ -63,8 +81,8 @@ public static class Garden
         list.AddRange(Pine("Small pine", -7, -6.5, 2.5, 4));
         list.AddRange(Pine("Pine tree", -9.5, 2, 0, 6.5));
         list.AddRange(Pine("Pine tree", 9.5, -4, -1, 6));
-        list.AddRange(Pine("Pine tree", -8.5, 11, -3, 5.5));
-        list.AddRange(Pine("Pine tree", 9, 12, 3, 6.5));
+        list.AddRange(Pine("Pine tree", -8.5, 11, -2.6, 5.5));
+        list.AddRange(Pine("Pine tree", 9, 12, 2.6, 6.5));
         list.Add(Decor("Round tree (trunk)", "tree", trunk, () => Decor4.Trunk(At(4.2, -9), 3.4, 0.35, -0.35)));
         list.Add(Decor("Round tree", "tree", leaves, () => Mesh4.Combine(
             Decor4.Ball(new Vec4(2.6, G + 4.4, -9, 0), 2.4),
@@ -127,10 +145,10 @@ public static class Garden
     public static readonly Levels.Level level = new Levels.Level
     {
         name = "The 4D garden",
-        hint = "Stand under the giant or the gateway to see it on the right; Z / X reshapes things",
+        hint = "A hedge blocks the path. Hop the gap on the right with X, pass it, hop back",
         start = new Vector4(0, 8, -15, 0),
         sky = "dusk",
         pieces = Pieces(),
-        finish = new Levels.Finish { from = new Vec4(0, G, 16, -12), to = new Vec4(0, G, 16, 12) },
+        finish = new Levels.Finish { from = new Vec4(0, G, 16, -3.2), to = new Vec4(0, G, 16, 3.2) },
     };
 }

@@ -374,11 +374,12 @@ public class LevelManager : MonoBehaviour
                 continue;
             }
             float x = c.at.x - c.halfWidth + 1.2f, z = c.at.z + 0.5f, y = 4;
+            float q0 = c.q0, q1 = c.q1; // only over its bed: nothing hangs over a gap
             var post = new Levels.Piece { name = c.name + " (post)", kind = "checkpoint", color = Dusk.bark, decoration = true, solid = false,
-                shape = () => Decor4.Loft(new Vec4(x, y, z, 0), new[] { 0.0, 2.1 }, new[] { 0.1, 0.07 }, Decor4.Along(-40, 40, 2), 6) };
+                shape = () => Decor4.Loft(new Vec4(x, y, z, 0), new[] { 0.0, 2.1 }, new[] { 0.1, 0.07 }, Decor4.Along(q0, q1, 2), 6) };
             Spawn(post, LookMaterial("bark", Dusk.bark), false);
             var lamp = new Levels.Piece { name = c.name, kind = "checkpoint", solid = false,
-                shape = () => Decor4.Shard(new Vec4(x, y + 2.55, z, 0), 0.9, 0.26, Decor4.Along(-40, 40, 9)) };
+                shape = () => Decor4.Shard(new Vec4(x, y + 2.55, z, 0), 0.9, 0.26, Decor4.Along(q0, q1, 9)) };
             checkpointLights.Add(Spawn(lamp, LookMaterial("shard", lampOff), false));
         }
     }
@@ -487,12 +488,18 @@ public class LevelManager : MonoBehaviour
         Player p = Player();
         if (p == null) return;
         p.teleport(RespawnPoint());
+        Respawns++;
         ReviveWaddlers();
         bannerTitle = title;
         banner = checkpoint >= 0 ? text + ". Back to the checkpoint" : text + ". Back to the start";
         bannerLeft = 2.5f;
         safeUntil = Time.time + 1f;
     }
+
+    // for scripts that play the game through Squench's link ("where")
+    public int CheckpointsPassed { get { return checkpoint + 1; } }
+    public bool ReachedFinish { get { return reachedFinish; } }
+    public int Respawns { get; private set; } // falls and bumps since the game started
 
     static Player Player() { return SceneRenderer.singleton != null ? SceneRenderer.singleton.cameraEntity : null; }
 

@@ -71,6 +71,32 @@ public static class Decor4
     }
 
     /// <summary>
+    /// The part of these stations between q0 and q1, cut off exactly there (blended where it falls between two): the same
+    /// shape, only there for that stretch of q. For decorations on an island that has gaps along q.
+    /// </summary>
+    public static Station[] Within(Station[] st, double q0, double q1)
+    {
+        var cut = new System.Collections.Generic.List<Station> { At(st, q0) };
+        foreach (Station s in st) if (s.q > q0 + 1e-6 && s.q < q1 - 1e-6) cut.Add(s);
+        cut.Add(At(st, q1));
+        return cut.ToArray();
+    }
+
+    static Station At(Station[] st, double q)
+    {
+        if (q <= st[0].q) { Station a = st[0]; a.q = q; return a; }
+        for (int i = 0; i + 1 < st.Length; i++)
+        {
+            Station a = st[i], b = st[i + 1];
+            if (q > b.q) continue;
+            double t = (q - a.q) / (b.q - a.q);
+            return new Station { q = q, scale = a.scale + (b.scale - a.scale) * t, height = a.height + (b.height - a.height) * t,
+                twist = a.twist + (b.twist - a.twist) * t, dx = a.dx + (b.dx - a.dx) * t, dy = a.dy + (b.dy - a.dy) * t, dz = a.dz + (b.dz - a.dz) * t };
+        }
+        Station last = st[st.Length - 1]; last.q = q; return last;
+    }
+
+    /// <summary>
     /// A stack of rings (heights ys above 'at', radii rs; radii must not be 0) swept through the stations. 'lean'
     /// shifts each ring by its height times (leanX, leanZ, leanQ), so it can tilt in any direction, the 4th too.
     /// jitter[j, k], if given, scales corner k of ring j (rocks).

@@ -10,8 +10,9 @@ using V3 = UnityEngine.Vector3;
 /// their stretch's q); side stretches have The long ridge's walkers that pace along q (Levels.Walker.alongQ). Never both in one stretch.
 ///
 /// Layout (x is always 0): 3D stretch A at q 0 (z 0..30), side stretch B at z 30 (q 0..37), 3D stretch C at q 37
-/// (z 30..70), side stretch D at z 70 (q 37..86), 3D stretch E at q 86 (z 70..100, the finish). 3D islands span 12
-/// of q round their stretch, so a little Z/X there is harmless; side platforms are 4.5 wide round their x, z.
+/// (z 30..70), side stretch D at z 70 (q 37..86), 3D stretch E at q 86 (z 70..100, the finish). 3D islands span 6
+/// of q round their stretch, with a step or, over a gap, a stone beside them; side platforms are 4.5 wide round their x, z.
+/// Nothing lies flat along q for longer than Beds.longest.
 /// </summary>
 public static class Switchback
 {
@@ -21,6 +22,7 @@ public static class Switchback
 
     // the q of each 3D stretch, and of the rings (z, q) where control hands over
     const double QA = 0, QC = 37, QE = 86;
+    const double H = 3; // how far a 3D stretch's islands reach along q on either side of it
 
     static Levels.Piece Decor(string name, string kind, string look, Color color, Func<Mesh4> shape)
     {
@@ -50,41 +52,55 @@ public static class Switchback
     static Levels.Piece[] Pieces()
     {
         var list = new List<Levels.Piece>();
-        // ---- A: 3D, along z at q 0
-        Island(list, "Starting island", 0, 4.5, QA - 6, QA + 6);
-        Island(list, "Hop isle", 10, 4, QA - 6, QA + 6);
-        Island(list, "Waddle isle", 20, 4.5, QA - 6, QA + 6);
+        // ---- A: 3D, along z at q 0. Beside the way, a stone over a gap or a step up, on alternating sides
+        Island(list, "Starting island", 0, 4.5, QA - H, QA + H);
+        Island(list, "Stone beside it", 0, 3.5, 5, 8.5, Top + 0.9);
+        Island(list, "Hop isle", 10, 4, QA - H, QA + H);
+        Island(list, "Hop isle (raised)", 10, 4, -6.4, QA - H, Top + 0.8);
+        Island(list, "Waddle isle", 20, 4.5, QA - H, QA + H);
+        Island(list, "Waddle isle (raised)", 20, 4.5, QA + H, 6.4, Top + 0.8);
+        Island(list, "Stone beside it", 20, 3.5, -8.5, -5);
         // first ring island: reached in 3D, left along q (B)
-        Island(list, "First ring island", 30, 4.5, QA - 6, 7);
-        Tree(list, -3.2, -1.5, QA - 6, QA + 6, 1);
-        Tree(list, 3.4, 20.5, QA - 6, QA + 6, 0.8);
+        Island(list, "First ring island", 30, 4.5, QA - H, 3.2);
+        Tree(list, -3.2, -1.5, QA - H, QA + H, 1);
+        Tree(list, 3.4, 20.5, QA - H, QA + H, 0.8);
 
-        // ---- B: side view, along q at z 30: gaps and a step up, then down
-        Island(list, "Ridge stone 1", 30, 4.5, 9, 15);
+        // ---- B: side view, along q at z 30: gaps and steps up and down
+        Island(list, "Little step", 30, 4.5, 5.2, 8, Top + 0.8);
+        Island(list, "Ridge stone 1", 30, 4.5, 9.9, 15.2);
         Island(list, "Ridge step", 30, 4.5, 17.5, 22.5, Top + 0.9);
         Island(list, "Ridge stone 2", 30, 4.5, 24.8, 31);
         // second ring island: reached along q, left in 3D (C)
-        Island(list, "Second ring island", 30, 4.5, 33, QC + 6);
+        Island(list, "Second ring island", 30, 4.5, 33.4, QC + H);
 
         // ---- C: 3D, along z at q 37
-        Island(list, "Lantern isle", 40, 4, QC - 6, QC + 6);
-        Island(list, "Wide green", 50, 4.5, QC - 6, QC + 6);
-        Island(list, "Small isle", 60, 4, QC - 6, QC + 6);
-        Island(list, "Third ring island", 70, 4.5, QC - 6, 45);
-        Tree(list, -3.4, 50, QC - 6, QC + 6, 0.9);
+        Island(list, "Lantern isle", 40, 4, QC - H, QC + H);
+        Island(list, "Lantern isle (raised)", 40, 4, QC + H, 43.4, Top + 0.8);
+        Island(list, "Wide green", 50, 4.5, QC - H, QC + H);
+        Island(list, "Stone beside it", 50, 3.5, 28.6, 32, Top + 0.9);
+        Island(list, "Stone beside it", 50, 3.5, 42, 45.5);
+        Island(list, "Small isle", 60, 4, QC - H, QC + H);
+        Island(list, "Small isle (raised)", 60, 4, 30.6, QC - H, Top + 0.8);
+        Island(list, "Third ring island", 70, 4.5, QC - H, 40.2);
+        Tree(list, -3.4, 50, QC - H, QC + H, 0.9);
 
-        // ---- D: side view, along q at z 70: three steps up, then a drop
+        // ---- D: side view, along q at z 70: three steps up, a drop, and one more hop
+        Island(list, "Little step", 70, 4.5, 42.2, 45, Top + 0.8);
         Island(list, "Low stone", 70, 4.5, 47, 53);
         Island(list, "Middle step", 70, 4.5, 55.5, 60.5, Top + 0.9);
         Island(list, "High step", 70, 4.5, 63, 68, Top + 1.8);
-        Island(list, "Long stone", 70, 4.5, 70.5, 78);
-        Island(list, "Fourth ring island", 70, 4.5, 80, QE + 6);
+        Island(list, "Long stone", 70, 4.5, 70.5, 76);
+        Island(list, "Last step", 70, 4.5, 78, 80.8, Top + 0.9);
+        Island(list, "Fourth ring island", 70, 4.5, 82.8, QE + H);
 
         // ---- E: 3D, along z at q 86, to the finish
-        Island(list, "Last hop", 80, 4, QE - 6, QE + 6);
-        Island(list, "Last green", 90, 4, QE - 6, QE + 6);
-        Island(list, "Finish island", 100, 4.5, QE - 6, QE + 6);
-        Tree(list, 3.3, 101.5, QE - 6, QE + 6, 1);
+        Island(list, "Last hop", 80, 4, QE - H, QE + H);
+        Island(list, "Stone beside it", 80, 3.5, 77.6, 81, Top + 0.9);
+        Island(list, "Last green", 90, 4, QE - H, QE + H);
+        Island(list, "Stone beside it", 90, 3.5, 91, 94.5);
+        Island(list, "Finish island", 100, 4.5, QE - H, QE + H);
+        Island(list, "Finish island (raised)", 100, 4.5, QE + H, 92.4, Top + 0.8);
+        Tree(list, 3.3, 101.5, QE - H, QE + H, 1);
 
         // ---- far off in the sky: shards round each stretch, so the sky is never empty
         double[][] shards = { new double[] { -12, 8, 15, QA }, new double[] { 12, 9, 30, 20 }, new double[] { -13, 7, 55, QC },
@@ -102,7 +118,7 @@ public static class Switchback
     static Levels.Walker Waddle(double z, double x0, double x1, double q, float phase)
     {
         return new Levels.Walker { from = new V3((float)x0, (float)Top, (float)z), to = new V3((float)x1, (float)Top, (float)z),
-                                   phase = phase, qMin = (float)(q - 6), qMax = (float)(q + 6) };
+                                   phase = phase, qMin = (float)(q - H), qMax = (float)(q + H) };
     }
 
     // a walker pacing along q on a side-view platform at z, from q0 to q1, on ground at height 'top'
@@ -139,11 +155,11 @@ public static class Switchback
             Waddle(80, 2.4, -2.4, QE, 0.3f),
             Waddle(90, -2.4, 2.4, QE, 0.7f),
             // side stretches: walkers along q
-            Pace(30, 10, 14, 0.3f),
+            Pace(30, 10.8, 14.4, 0.3f),
             Pace(30, 25.5, 30.2, 0.7f),
             Pace(70, 48, 52, 0.5f),
             Pace(70, 63.6, 67.4, 0.2f, Top + 1.8),
-            Pace(70, 71.5, 77, 0.6f),
+            Pace(70, 71.4, 75.1, 0.6f),
         },
         checkpoints = new[]
         {
@@ -155,11 +171,11 @@ public static class Switchback
         // the side stretches only: they show while you are at that stretch's z
         arrows = new[]
         {
-            new WayArrow(3.2, Top, 25.5, 34.5), new WayArrow(12, Top, 25.5, 34.5), new WayArrow(20, Top + 0.9, 25.5, 34.5),
+            new WayArrow(1.7, Top, 25.5, 34.5), new WayArrow(12, Top, 25.5, 34.5), new WayArrow(20, Top + 0.9, 25.5, 34.5),
             new WayArrow(28, Top, 25.5, 34.5),
-            new WayArrow(QC + 3.2, Top, 65.5, 74.5), new WayArrow(50, Top, 65.5, 74.5), new WayArrow(58, Top + 0.9, 65.5, 74.5),
-            new WayArrow(65.5, Top + 1.8, 65.5, 74.5), new WayArrow(74, Top, 65.5, 74.5),
+            new WayArrow(QC + 1.7, Top, 65.5, 74.5), new WayArrow(50, Top, 65.5, 74.5), new WayArrow(58, Top + 0.9, 65.5, 74.5),
+            new WayArrow(65.5, Top + 1.8, 65.5, 74.5), new WayArrow(73.5, Top, 65.5, 74.5), new WayArrow(79.4, Top + 0.9, 65.5, 74.5),
         },
-        finish = new Levels.Finish { from = new Vec4(0, Top, 101.5, QE - 6), to = new Vec4(0, Top, 101.5, QE + 6), radius = 2 },
+        finish = new Levels.Finish { from = new Vec4(0, Top, 101.5, QE - H), to = new Vec4(0, Top, 101.5, QE + H), radius = 2 },
     };
 }

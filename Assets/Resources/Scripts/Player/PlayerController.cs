@@ -87,6 +87,8 @@ public class PlayerController : MonoBehaviour
     float fallSpeedLastStep;
     Vector4 lastPosition;
     Vector3 lastCarry;         // how fast the piece under you was carrying you last step
+    Vector3 ridingDrift;       // how the piece you last stood on drifts in x and z with q: it still takes you along in a jump
+    float lastQ;               // where the side view's body was last step
     float lastLift;            // how fast a rising piece under you was lifting you last step (Puzzles: rising pillars)
     float wallJumpLockUntil = -1f;
     float lastJumpAt = -10f;
@@ -98,6 +100,8 @@ public class PlayerController : MonoBehaviour
 
     /// <summary>How fast the cube is moving up (negative: falling), in the 3D view.</summary>
     public float VerticalSpeed { get { return ready ? player.shape3.body.velocity.y : 0; } }
+
+    public bool Grounded { get { return ready && grounded; } }
 
     /// <summary>Bounce off something squashed under you: higher while Space is held. The double jump comes back.</summary>
     public void Bounce() { bouncePending = true; }
@@ -292,13 +296,14 @@ public class PlayerController : MonoBehaviour
         }
         b2.velocity = new Vector3(vq, vy, 0);
 
-        // standing on a piece that drifts with q (the shuttle): moving in q moves it in 3D, and it takes you along
-        Vector3 carry = Vector3.zero;
-        if (grounded && on3)
-        {
-            Vector3 drift = LevelManager.DriftOf(under3) * vq;
-            carry = new Vector3(drift.x, 0, drift.z);
-        }
+        // standing on a piece that drifts with q (the shuttle): moving in q moves it in 3D, and it takes you along. In a
+        // jump off it too, so you come down on it again past a low wall or a gap (Beds.cs). Held up by a low wall in the
+        // side view you don't get anywhere in q, so nothing carries you
+        if (grounded && on3) { Vector3 d = LevelManager.DriftOf(under3); ridingDrift = new Vector3(d.x, 0, d.z); }
+        else if (grounded) ridingDrift = Vector3.zero;
+        bool heldUp = Mathf.Abs(p2.x - lastQ) < 0.004f;
+        lastQ = p2.x;
+        Vector3 carry = heldUp ? Vector3.zero : ridingDrift * vq;
 
         // x and z, relative to where the camera looks (and to the piece under you, if it is carrying you)
         Vector3 flat = new Vector3(b3.velocity.x, 0, b3.velocity.z) - lastCarry;
@@ -478,7 +483,7 @@ public class PlayerController : MonoBehaviour
         {
             cameraTarget = goal; cameraTargetVelocity = Vector3.zero; landingDip = 0;
             yaw = wantYaw; pitch = wantPitch; cameraDistance = wantDistance;
-            yawVelocity = pitchVelocity = distanceVelocity = 0;
+            yawVelocity = pitchVelocity = distanceVelocity = 0; ridingDrift = Vector3.zero;
         }
         else
         {

@@ -47,6 +47,7 @@ public static class Levels
         public Vector4 at;
         public float halfWidth = 4.5f, depth = 3f;
         public string tip;             // shown under "Checkpoint!" when it is reached
+        public float q0 = -40, q1 = 40; // where along q its lantern stands (the bed it is on, Beds.cs)
         // alongQ (Ridge.cs, a side-view level): the band is across q instead, from at.q - 0.5 to at.q + depth, at any
         // x and z; its lantern stands at q at.q - 1 and keeps to your x and z, so the side view always shows it
         public bool alongQ;
@@ -153,6 +154,42 @@ public static class Levels
         };
     }
 
+    // The part from q0 to q1 of a round island that drifts from one place to another (as Island), for one with gaps
+    static Piece Part(string name, Vec4 from, Vec4 to, double q0, double q1, string kind = "island")
+    {
+        double a = (q0 - from.q) / (to.q - from.q), b = (q1 - from.q) / (to.q - from.q);
+        return Island(name, Between(from, to, a), Between(from, to, b), kind);
+    }
+
+    // and a low wall on it
+    static Piece PartWall(Vec4 from, Vec4 to, double q0, double q1, double height)
+    {
+        double dq = to.q - from.q;
+        Vec4 at = Between(from, to, (q0 - from.q) / dq);
+        return Beds.Wall("Low wall across the 4th dimension", at.x, at.z, stoneTop, q0, q1, stoneHeight, height, sides,
+                         new UnityEngine.Vector3((float)((to.x - from.x) / dq), 0, (float)((to.z - from.z) / dq)));
+    }
+
+    static Vec4 Between(Vec4 a, Vec4 b, double t)
+    {
+        return new Vec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.q + (b.q - a.q) * t);
+    }
+
+    // where the shuttle and the two drifting islands go
+    static readonly Vec4 shuttleFrom = new Vec4(0, 0, 7, -10), shuttleTo = new Vec4(0, 0, 27, 10),
+        firstFrom = new Vec4(0, 0, 0, -6), firstTo = new Vec4(12, 0, 0, 6), secondFrom = new Vec4(24, 0, 0, -6), secondTo = new Vec4(20, 0, 0, 6);
+
+    static Piece[] ShuttlePieces()
+    {
+        var list = new System.Collections.Generic.List<Piece>();
+        foreach (Beds.Bed b in Dusk.startBeds) list.Add(Stone("Starting island", 0, 0, b.q0, b.q1));
+        foreach (Beds.Bed b in Dusk.shuttleBeds) list.Add(Part("Shuttle", shuttleFrom, shuttleTo, b.q0, b.q1, "shuttle"));
+        list.Add(PartWall(shuttleFrom, shuttleTo, -6.2, -5.4, 0.8));
+        list.Add(PartWall(shuttleFrom, shuttleTo, 4.8, 5.6, 0.8));
+        foreach (Beds.Bed b in Dusk.farBeds) list.Add(Stone("Far island", 0, 34, b.q0, b.q1));
+        return Dusk.Dress(list.ToArray());
+    }
+
     public static readonly Level[] all =
     {
         Meadow.level, // Meadow.cs: an easy 3D run with waddlers and checkpoints
@@ -161,34 +198,35 @@ public static class Levels
         new Level
         {
             name = "The shuttle",
-            hint = "Reach the pink finish! W A S D move, Space jumps, Z / X move the shuttle",
+            hint = "Hop to the end with Z, ride the shuttle with X. Jump: it takes you along",
             start = new Vector4(0, 8, 0, 0),
             sky = "dusk",
-            // Dusk.cs gives these the floating-island look and adds the 4D dressing round them
-            pieces = Dusk.Dress(new[]
-            {
-                // laid out straight ahead (z), where the camera looks at the start
-                // every piece spans the same q, so the islands end (an edge you can fall off, no wall) where the
-                // shuttle docks: at q -10 it touches the starting island, at q 10 the far one
-                Stone("Starting island", 0, 0, -10, 10),
-                Island("Shuttle", new Vec4(0, 0, 7, -10), new Vec4(0, 0, 27, 10), "shuttle"),
-                Stone("Far island", 0, 34, -10, 10),
-            }),
-            finish = StoneFinish(0, 34, -10, 10)
+            // Dusk.cs gives these the floating-island look and adds the 4D dressing round them.
+            // Laid out straight ahead (z), where the camera looks at the start. The islands lie in beds along q with gaps
+            // between them (Beds.cs); at q -10 the shuttle touches the starting island, at q 10 the far one. The shuttle
+            // has a low wall on either half and a gap in the middle. The finish is on the far island's middle bed: straight
+            // ahead of you at the start, and one hop back along q when you arrive
+            pieces = ShuttlePieces(),
+            finish = StoneFinish(0, 34, -3.2, 3)
         },
         new Level
         {
             name = "Drifting islands",
-            hint = "Islands drift as you move through the 4th dimension: ride them across",
+            hint = "Islands drift as you move through the 4th dimension: ride them, jump what's on them",
             start = new Vector4(6, 8, 0, 0),
             sky = "dusk",
             pieces = new[]
             {
-                Island("First island", new Vec4(0, 0, 0, -6), new Vec4(12, 0, 0, 6)),
-                Island("Second island", new Vec4(24, 0, 0, -6), new Vec4(20, 0, 0, 6)),
-                Stone("Far shore", 30, 0, -6, 6),
+                Island("First island", firstFrom, firstTo),
+                PartWall(firstFrom, firstTo, -3.5, -2.8, 0.8),
+                PartWall(firstFrom, firstTo, 2.8, 3.5, 0.8),
+                Part("Second island", secondFrom, secondTo, -6, -1),
+                Part("Second island", secondFrom, secondTo, 1, 6),
+                PartWall(secondFrom, secondTo, 3.4, 4.1, 0.8),
+                Stone("Far shore", 30, 0, -6, 0.4),
+                Stone("Far shore", 30, 0, 2.4, 6),
             },
-            finish = StoneFinish(30, 0, -6, 6)
+            finish = StoneFinish(30, 0, -6, 0.4)
         },
         // Puzzles.cs: one new way to use the 4th dimension each
         Puzzles.ghostDoors,

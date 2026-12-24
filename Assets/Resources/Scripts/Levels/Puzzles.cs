@@ -9,6 +9,7 @@ using Color = UnityEngine.Color;
 ///
 /// Looks keep one meaning each: "isle"/"farisle" ground stays put, "rune" (violet moss with glowing runes) is anything
 /// that is different at another q, and hot fire is only ever a hazard (no level has one since the sweeper was removed). Coordinates are world coordinates.
+/// Low walls and gaps along q (Beds.cs) keep every floor from lying flat for long in the side view.
 /// </summary>
 public static class Puzzles
 {
@@ -26,6 +27,12 @@ public static class Puzzles
     static Levels.Piece Ground(string name, double x0, double x1, double z0, double z1, double q0, double q1)
     {
         return Box(name, "island", "isle", grass, x0, x1, 0, 4, z0, z1, q0, q1);
+    }
+
+    // a low wall across the 4th dimension, on ground at height 'ground': jump over it in the side view
+    static Levels.Piece Low(double x0, double x1, double z0, double z1, double q0, double q1, double ground, double height)
+    {
+        return Box("Low wall across the 4th dimension", "wall", "farisle", Beds.rock, x0, x1, ground - 0.2, ground + height, z0, z1, q0, q1);
     }
 
     // a finish pad lying on a top at height y, over (x, z), from q0 to q1
@@ -46,7 +53,20 @@ public static class Puzzles
 
     static Levels.Piece[] DoorPieces()
     {
-        var list = new List<Levels.Piece> { Ground("Corridor", -3, 3, -3, 42, -6, 6) };
+        // weaving through q from door to door means jumping: a low wall before doors 1 and 3, a gap before 2 and 4.
+        // The floor is whole but for those two gaps: z 8..16 over q -0.9..0.9 and z 24..32 over q 1.6..3.4
+        var list = new List<Levels.Piece>
+        {
+            Ground("Corridor", -3, 3, -3, 42, -6, -0.9),
+            Ground("Corridor", -3, 3, -3, 8, -0.9, 0.9), Ground("Corridor", -3, 3, 16, 42, -0.9, 0.9),
+            Ground("Corridor", -3, 3, -3, 42, 0.9, 1.6),
+            Ground("Corridor", -3, 3, -3, 24, 1.6, 3.4), Ground("Corridor", -3, 3, 32, 42, 1.6, 3.4),
+            Ground("Corridor", -3, 3, -3, 42, 3.4, 6),
+            Low(-3, 3, -3, 7.5, 1.0, 1.7, 4, 0.9), Low(-3, 3, -3, 7.5, -3.3, -2.6, 4, 0.9),
+            Low(-3, 3, 16.5, 23.5, -1.9, -1.2, 4, 1.0), Low(-3, 3, 16.5, 23.5, 2.6, 3.3, 4, 1.0),
+            Low(-3, 3, 24.5, 31.5, -3.6, -2.9, 4, 1.0),
+            Low(-3, 3, 32.5, 42, 0.5, 1.2, 4, 0.9),
+        };
         list.AddRange(Door("Ghost door 1", 8, 2, 4.5));
         list.AddRange(Door("Ghost door 2", 16, -4.5, -2));
         list.AddRange(Door("Ghost door 3", 24, -1, 1));
@@ -61,37 +81,50 @@ public static class Puzzles
         start = new Vector4(0, 6, 0, 0),
         sky = "dusk",
         pieces = DoorPieces(),
-        finish = Pad(0, 4, 38, -6, 6, 2.5)
+        finish = Pad(0, 4, 38, 1.2, 6, 2.5)
     };
 
     // ------------------------------------------------------------------ 3. Rising pillars
 
-    // a round pillar at (x, z) whose top is at height top0 at q -8 and top1 at q 8; standing on it, Z / X lift you
-    static Levels.Piece Pillar(string name, double x, double z, double top0, double top1, double radius = 2)
+    // a round pillar at (x, z) whose top is at height top0 at q -8 and top1 at q 8; standing on it, Z / X lift you.
+    // On the way there is a gap in it (gap0 to gap1) and a low wall on either side of that (at wall0 and wall1)
+    const double lowWall = 0.55, lowWallWide = 0.6; // lower than on flat ground: you jump them uphill
+    static IEnumerable<Levels.Piece> Pillar(string name, double x, double z, double top0, double top1, double gap0, double gap1,
+                                            double wall0, double wall1, double radius = 2)
     {
         const double q0 = -8, q1 = 8, tall = 10;
-        var from = new Vec4(x, top0 - tall, z, q0);
-        var to = new Vec4(x, top1 - tall, z, q1);
-        return new Levels.Piece { name = name, kind = "pillar", look = "rune", color = moss,
-            shape = () => Shapes4.SweptPlatform(from, to, tall, radius * 0.85, radius, 12),
-            drift = new UnityEngine.Vector3(0, (float)((top1 - top0) / (q1 - q0)), 0) };
+        double slope = (top1 - top0) / (q1 - q0);
+        var drift = new UnityEngine.Vector3(0, (float)slope, 0);
+        foreach (double[] part in new[] { new[] { q0, gap0 }, new[] { gap1, q1 } })
+        {
+            var from = new Vec4(x, top0 + slope * (part[0] - q0) - tall, z, part[0]);
+            var to = new Vec4(x, top0 + slope * (part[1] - q0) - tall, z, part[1]);
+            yield return new Levels.Piece { name = name, kind = "pillar", look = "rune", color = moss,
+                shape = () => Shapes4.SweptPlatform(from, to, tall, radius * 0.85, radius, 12), drift = drift };
+        }
+        foreach (double w in new[] { wall0, wall1 })
+            yield return Beds.Wall("Low wall across the 4th dimension", x, z, radius, w, w + lowWallWide, top0 + slope * (w - q0), lowWall, 12, drift);
+    }
+
+    static Levels.Piece[] PillarPieces()
+    {
+        var list = new List<Levels.Piece> { Ground("Start", -3, 3, -3, 3.5, -8, -2.4), Ground("Start", -3, 3, -3, 3.5, -0.4, 4.8) };
+        list.AddRange(Pillar("Rising pillar", 0, 8, 4, 12, -1, 0.8, -5, 4));
+        list.AddRange(Pillar("Sinking pillar", 0, 15, 14, 6, -0.8, 1, -4.6, 4.4));
+        list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -8, -2.4));
+        list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -0.4, 4.8));
+        return list.ToArray();
     }
 
     public static readonly Levels.Level risingPillars = new Levels.Level
     {
         name = "Rising pillars",
-        hint = "Stand on a pillar and hold X or Z: it rises and sinks through the 4th dimension",
-        start = new Vector4(0, 6, 0, -8),
+        hint = "Stand on a pillar and hold X or Z: it rises and sinks. Jump what's in your way",
+        start = new Vector4(0, 6, 0, -7.4f),
         sky = "dusk",
         fallLimit = -8,
-        pieces = new[]
-        {
-            Ground("Start", -3, 3, -3, 3.5, -8, 8),
-            Pillar("Rising pillar", 0, 8, 4, 12),
-            Pillar("Sinking pillar", 0, 15, 14, 6),
-            Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -8, 8),
-        },
-        finish = Pad(0, 14, 23, -8, 8, 2.2)
+        pieces = PillarPieces(),
+        finish = Pad(0, 14, 23, -8, -2.4, 2.2)
     };
 
     // ------------------------------------------------------------------ 4. Squeeze chimney
@@ -117,13 +150,18 @@ public static class Puzzles
         sky = "dusk",
         pieces = new[]
         {
-            Ground("Chimney floor", -5, 5, -12, 2, -6, 6),
+            // on the way to where the walls are close: a gap, then a low wall
+            Ground("Chimney floor", -5, 5, -12, 2, -6, -3),
+            Ground("Chimney floor", -5, 5, -12, 2, -1.2, 6),
+            Low(-5, 5, -12, 2, 1.8, 2.5, 4, 0.9),
             ChimneyWall("Squeezing wall (left)", -1, 3.6, 0.6),
             ChimneyWall("Squeezing wall (right)", 1, 3.6, 0.6),
-            Box("Chimney back", "island", "farisle", rock, -5, 5, 0, 11, 2, 3, -6, 6),
-            Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, -6, 6),
+            Box("Chimney back", "island", "farisle", rock, -5, 5, 0, 11, 2, 3, -6, -1),
+            Box("Chimney back", "island", "farisle", rock, -5, 5, 0, 11, 2, 3, 1, 6),
+            Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, -6, -1),
+            Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, 1, 6),
         },
-        finish = Pad(0, 11, 6.5, -6, 6, 2.2)
+        finish = Pad(0, 11, 6.5, 1, 6, 2.2)
     };
 
     // ------------------------------------------------------------------ 5. Blind leap
@@ -139,11 +177,14 @@ public static class Puzzles
         pieces = new[]
         {
             Ground("Cliff top", -3, 3, -4, 4, -6, 1),
+            Low(-3, 3, -4, 4, -4.2, -3.5, 4, 0.9),
             Box("Hidden ledge", "ledge", "rune", moss, -2.5, 2.5, -2, -1, 1.5, 11, 2.5, 5.5),
             Box("Deeper ledge", "ledge", "rune", moss, -2.5, 2.5, -7, -6, 9, 22, -2, 1.8),
-            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -11, 21, 31, -6, 6),
+            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -11, 21, 31, -3.2, 3),
+            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, -8, -5),
+            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, 4.8, 8),
         },
-        finish = Pad(0, -11, 27, -6, 6, 2.5)
+        finish = Pad(0, -11, 27, -3.2, 3, 2.5)
     };
 
     // ------------------------------------------------------------------ 6. The tower
@@ -153,11 +194,17 @@ public static class Puzzles
     // of q, a different band from the step before: standing on one, the next one up is missing until you jump and
     // shift into its band in mid-air. The two sides overlap a little in the middle, so standing at a step's inner edge
     // the side view shows the next step's band. Every 8 steps a wide landing, solid at every q, catches a fall.
-    const double towerRise = 1.3, towerBase = 4;
+    // Landings (and the foot) have a trench along q to jump over, so they don't lie flat. It lies lower, never higher: a
+    // wall there would be a step up that skips a step. It is where neither the step below nor the first one above is.
+    const double towerRise = 1.3, towerBase = 4, trench0 = -0.6, trench1 = 2.4, trenchDeep = 0.7;
 
     static Levels.Piece[] TowerPieces()
     {
-        var list = new List<Levels.Piece> { Ground("Foot of the tower", -4, 4, -3, 3, -6, 6) };
+        var list = new List<Levels.Piece>
+        {
+            Ground("Foot of the tower", -4, 4, -3, 3, -6, trench0), Ground("Foot of the tower", -4, 4, -3, 3, trench1, 6),
+            Box("Foot of the tower (trench)", "island", "farisle", grass, -4, 4, 0, towerBase - trenchDeep, -3, 3, trench0, trench1),
+        };
         // each section's bands, in q: wide and simple, then three places, then narrow ones far apart
         double[][] bands =
         {
@@ -180,8 +227,10 @@ public static class Puzzles
             }
             step++;
             double landing = towerBase + towerRise * step;
-            list.Add(Box(s < 2 ? "Landing " + (s + 1) : "Top of the tower", "island", "farisle", grass,
-                -3.4, 3.4, landing - 0.8, landing, -1.4, 1.4, -6, 6));
+            string name = s < 2 ? "Landing " + (s + 1) : "Top of the tower";
+            list.Add(Box(name, "island", "farisle", grass, -3.4, 3.4, landing - 0.8, landing, -1.4, 1.4, -6, trench0));
+            list.Add(Box(name, "island", "farisle", grass, -3.4, 3.4, landing - 0.8, landing, -1.4, 1.4, trench1, 6));
+            list.Add(Box(name + " (trench)", "island", "farisle", grass, -3.4, 3.4, landing - trenchDeep - 0.35, landing - trenchDeep, -1.4, 1.4, trench0, trench1));
         }
         return list.ToArray();
     }
@@ -193,6 +242,6 @@ public static class Puzzles
         start = new Vector4(0, 5, -2, -2),
         sky = "dusk",
         pieces = TowerPieces(),
-        finish = Pad(0, towerBase + towerRise * 24, 0, -6, 6, 1.3)
+        finish = Pad(0, towerBase + towerRise * 24, 0, -6, -0.6, 1.3)
     };
 }

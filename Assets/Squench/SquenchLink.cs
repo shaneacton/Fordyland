@@ -244,6 +244,18 @@ public class SquenchLink : MonoBehaviour
                     StartCoroutine(PlayAt(id, msg.ContainsKey("at") ? msg["at"] as string : null,
                                           msg.ContainsKey("checkpoint") ? Convert.ToInt32(msg["checkpoint"]) : 0));
                     break;
+                case "where":
+                {
+                    // for scripts that play the game (moments, films): where the player is, on which level and past which checkpoint
+                    var lm = LevelManager.singleton; var pc = PlayerController.current;
+                    Vector4 at = pc != null ? pc.player.getPosition() : Vector4.zero;
+                    var inv = CultureInfo.InvariantCulture;
+                    Send("{\"id\":" + id + ",\"ok\":true,\"x\":" + at.x.ToString(inv) + ",\"y\":" + at.y.ToString(inv) + ",\"z\":" + at.z.ToString(inv) +
+                         ",\"q\":" + at.q.ToString(inv) + ",\"grounded\":" + (pc != null && pc.Grounded ? "true" : "false") +
+                         ",\"level\":" + (lm != null ? lm.current + 1 : 0) + ",\"checkpoint\":" + (lm != null ? lm.CheckpointsPassed : 0) +
+                         ",\"finished\":" + (lm != null && lm.ReachedFinish ? "true" : "false") + ",\"respawns\":" + (lm != null ? lm.Respawns : 0) + "}");
+                    break;
+                }
                 case "mode":
                     if ((msg.ContainsKey("mode") ? msg["mode"] as string : null) == "pc")
                         Send("{\"id\":" + id + ",\"ok\":true}");

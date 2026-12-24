@@ -56,7 +56,8 @@ public static class Ridge
         new object[] { "Stair 2",            61.0, 64.0, 2.4 },
         new object[] { "Stair 3",            64.0, 67.0, 3.6 },
         new object[] { "Last wall ledge",    70.0, 76.0, 2.0 },
-        new object[] { "Finish ledge",       78.5, 88.0, 2.0 },
+        new object[] { "Finish ledge",       78.5, 83.0, 2.0 },
+        new object[] { "Finish step",        83.0, 88.5, 2.9 },
     };
 
     static Levels.Piece[] Pieces()
@@ -69,6 +70,9 @@ public static class Ridge
             list.Add(Ground((string)s[0], q0, q1, top));
             Tufts(list, q0, q1, top, seed++);
         }
+        // low walls, a single jump each, where the ridge would lie flat for longer than Beds.longest
+        list.Add(Wall("Low wall", 2.6, 3.4, 0, 0.9));
+        list.Add(Wall("Low wall", 51, 51.8, 0, 1.0));
         // two walls: the first takes the double jump (or a wall jump), the last a little more
         list.Add(Wall("Tall wall", 31, 32, 1, 2.2));
         list.Add(Wall("Taller wall", 73, 74, 2, 2.4));
@@ -101,9 +105,9 @@ public static class Ridge
         {
             Walk(0, 11.5f, 15f, 0.3f),
             Walk(1, 33f, 35.5f, 0.6f, 1.2f),
-            Walk(0, 47.5f, 51.5f, 0.1f, 1.6f),
-            Walk(0, 53f, 57f, 0.55f, 1.6f),
-            Walk(2, 79.2f, 80.6f, 0.2f, 1.0f), // in front of the finish
+            Walk(0, 47.4f, 50.2f, 0.1f, 1.6f),
+            Walk(0, 52.8f, 57f, 0.55f, 1.6f),
+            Walk(2, 79.8f, 82.1f, 0.2f, 1.0f), // in front of the finish
         },
         checkpoints = new[]
         {
@@ -118,8 +122,8 @@ public static class Ridge
         arrows = new[]
         {
             new WayArrow(3.5, 0), new WayArrow(13, 0), new WayArrow(22, 2), new WayArrow(29.5, 1), new WayArrow(40, 0),
-            new WayArrow(51, 0), new WayArrow(62.5, 2.4), new WayArrow(72, 2),
+            new WayArrow(51, 0), new WayArrow(62.5, 2.4), new WayArrow(72, 2), new WayArrow(80.5, 2),
         },
-        finish = new Levels.Finish { from = new Vec4(0, 2, 0, 81), to = new Vec4(0, 2, 0, 86), radius = 3.8 },
+        finish = new Levels.Finish { from = new Vec4(0, 2.9, 0, 84.2), to = new Vec4(0, 2.9, 0, 88.5), radius = 3.8 },
     };
 }

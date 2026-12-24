@@ -31,13 +31,15 @@ public static class CameraRoutes
     static readonly Dictionary<string, Point[]> designed = new Dictionary<string, Point[]>
     {
         // Bounce meadow (Meadow.cs): straight ahead over the islands, a little higher and further back than usual so
-        // the next gap and the waddlers on the next island are in view. Every q gives the same view: the way is the same.
+        // the next gap and the waddlers on the next island are in view. The way goes along q twice (at z 28 and 48.5).
         { "Bounce meadow", new[]
         {
             new Point(0, -3, 0, 26, 5.6f),
-            new Point(0, 22, 0, 27, 5.8f),
-            new Point(0, 44, 0, 27, 6f),
-            new Point(0, 66, 0, 24, 5.4f),
+            new Point(0, 28, 0, 27, 5.8f),
+            new Point(0, 28, 8, 27, 5.8f),
+            new Point(0, 48.5f, 8, 27, 6f),
+            new Point(0, 48.5f, 15.7f, 27, 6f),
+            new Point(0, 66, 15.7f, 24, 5.4f),
         } },
         // Ridge run (Ridge.cs): the way is along q, so the 3D view just looks ahead (+z) over the ridge you stand on,
         // a little high and back so the whole block under you, and its edge in q, are in view
@@ -61,6 +63,10 @@ public static class CameraRoutes
         { "The 4D garden", new[]
         {
             new Point(0, -15, 0, 22, 6f),
+            new Point(0, 6.5f, 0, 24, 6.6f),
+            new Point(0, 6.5f, 8, 22, 6f),
+            new Point(0, 10.5f, 8, 22, 6f),
+            new Point(0, 10.5f, 0, 22, 6f),
             new Point(0, 16, 0, 22, 6f),
         } },
         // Puzzles.cs. Ghost doors: straight down the corridor, weaving through q to each door's gap.
@@ -125,6 +131,7 @@ public static class CameraRoutes
             new Point(0, 7, -10, 30, 5.6f),
             new Point(0, 27, 10, 30, 5.6f),
             new Point(0, 34, 10),
+            new Point(0, 36, 0),
         } },
     };
 
