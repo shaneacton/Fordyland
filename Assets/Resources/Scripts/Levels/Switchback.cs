@@ -152,6 +152,18 @@ public static class Switchback
             Ring("Gold ring 3", 70, QC, "Side view again: run on with X"),
             Ring("Gold ring 4", 70, QE, "W A S D to the finish"),
         },
+        // each stretch's own, in the view it is run in: at a ring the arrows change sides with the controls
+        arrows = new[]
+        {
+            WayArrow.Ahead(2.4, Top, QA - 6, QA + 6), WayArrow.Ahead(10.5, Top, QA - 6, QA + 6), WayArrow.Ahead(22.4, Top, QA - 6, QA + 6),
+            WayArrow.Right(3.2, Top, 25.5, 34.5), WayArrow.Right(12, Top, 25.5, 34.5), WayArrow.Right(20, Top + 0.9, 25.5, 34.5),
+            WayArrow.Right(28, Top, 25.5, 34.5),
+            WayArrow.Ahead(33, Top, QC - 2.1, QC + 6), WayArrow.Ahead(40.5, Top, QC - 6, QC + 6), WayArrow.Ahead(52.4, Top, QC - 6, QC + 6),
+            WayArrow.Ahead(60.5, Top, QC - 6, QC + 6),
+            WayArrow.Right(QC + 3.2, Top, 65.5, 74.5), WayArrow.Right(50, Top, 65.5, 74.5), WayArrow.Right(58, Top + 0.9, 65.5, 74.5),
+            WayArrow.Right(65.5, Top + 1.8, 65.5, 74.5), WayArrow.Right(74, Top, 65.5, 74.5),
+            WayArrow.Ahead(73, Top, QE - 2.1, QE + 6), WayArrow.Ahead(80.5, Top, QE - 6, QE + 6), WayArrow.Ahead(90.5, Top, QE - 6, QE + 6),
+        },
         finish = new Levels.Finish { from = new Vec4(0, Top, 101.5, QE - 6), to = new Vec4(0, Top, 101.5, QE + 6), radius = 2 },
     };
 }

@@ -393,6 +393,28 @@ public class LevelManager : MonoBehaviour
                 if (e != null) e.teleport(new Vector4(me.x, l.Key.at.y - 2, me.z, l.Key.at.q - lanternBehind));
     }
 
+    // arrows pointing the way (WayArrows.cs): two parts each, the cream arrow and its plum edge
+    readonly List<KeyValuePair<WayArrow, Entity[]>> arrows = new List<KeyValuePair<WayArrow, Entity[]>>();
+
+    void SpawnArrows(Levels.Level level)
+    {
+        arrows.Clear();
+        if (level.arrows == null) return;
+        foreach (WayArrow a in level.arrows)
+        {
+            var fill = new Levels.Piece { name = "Arrow showing the way", kind = "arrow", solid = false, decoration = true };
+            var edge = new Levels.Piece { name = "Arrow showing the way (edge)", kind = "arrow", solid = false, decoration = true };
+            arrows.Add(new KeyValuePair<WayArrow, Entity[]>(a, new[] {
+                Spawn(fill, WayArrow.FillMaterial, false, a.Shape(0)), Spawn(edge, WayArrow.EdgeMaterial, false, a.Shape(0.11)) }));
+        }
+    }
+
+    void MoveArrows(Vector4 me)
+    {
+        foreach (var a in arrows)
+            for (int i = 0; i < a.Value.Length; i++) a.Key.Place(a.Value[i], i == 1, me, levelTime);
+    }
+
     void CheckCheckpoints(Levels.Level level, Player p) { CheckCheckpointsAt(level, p.getPosition()); }
 
     void CheckCheckpointsAt(Levels.Level level, Vector4 at)
@@ -479,7 +501,7 @@ public class LevelManager : MonoBehaviour
         levelTime += Time.deltaTime;
         MoveSweepers();
         Player me = Player();
-        if (me != null) { MoveWaddlers(me.getPosition()); MoveLanterns(me.getPosition()); }
+        if (me != null) { MoveWaddlers(me.getPosition()); MoveLanterns(me.getPosition()); MoveArrows(me.getPosition()); }
 
         if (finished)
         {
@@ -605,6 +627,7 @@ public class LevelManager : MonoBehaviour
         SpawnFinish(level);
         SpawnWaddlers(level);
         SpawnCheckpoints(level);
+        SpawnArrows(level);
         ApplySky(level);
         finished = reachedFinish = false;
         current = index;

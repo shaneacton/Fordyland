@@ -36,6 +36,7 @@ public static class Levels
         public Checkpoint[] checkpoints; // passing one: falls and bumps put you back there instead of at the start
         public Walker[] walkers;       // waddling enemies (Meadow.cs): land on one's head to squash it
         public Tip[] tips;             // a message shown the first time you come near a spot
+        public WayArrow[] arrows;      // arrows pointing the way, each in the view the way runs through (WayArrows.cs)
     }
 
     /// <summary>A checkpoint: a band across the way at 'at' (x within 'halfWidth', z from at.z to at.z + depth,

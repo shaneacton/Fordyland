@@ -199,6 +199,12 @@ public static class Meadow
             new Levels.Tip { x = 0, z = 9.5f, radius = 3, title = "Try Z and X here", text = "The flowers change as you move through the 4th dimension. The path doesn't" },
             new Levels.Tip { x = 0, z = 47.5f, radius = 3, title = "Try Z and X again", text = "Watch the sky islands and their trees" },
         },
+        // one on each island, at the side you leave it from, and one before the wall
+        arrows = new[]
+        {
+            WayArrow.Ahead(2.6, Top), WayArrow.Ahead(13.6, Top), WayArrow.Ahead(20.8, Top), WayArrow.Ahead(26.6, Top),
+            WayArrow.Ahead(33.4, Top), WayArrow.Ahead(47, Top), WayArrow.Ahead(54, Top),
+        },
         finish = new Levels.Finish { from = new Vec4(0, Top, 65.5, Q0), to = new Vec4(0, Top, 65.5, Q1), radius = 2 },
     };
 }

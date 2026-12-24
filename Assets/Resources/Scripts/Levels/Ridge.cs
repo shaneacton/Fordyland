@@ -114,6 +114,12 @@ public static class Ridge
             new Levels.Checkpoint { name = "Checkpoint 3", alongQ = true, at = new Vector4(0, 4, 0, 71.5f),
                                     tip = "One last wall, then the finish" },
         },
+        // about one to a view's width, so there is always one ahead
+        arrows = new[]
+        {
+            WayArrow.Right(3.5, 0), WayArrow.Right(13, 0), WayArrow.Right(22, 2), WayArrow.Right(29.5, 1), WayArrow.Right(40, 0),
+            WayArrow.Right(51, 0), WayArrow.Right(62.5, 2.4), WayArrow.Right(72, 2),
+        },
         finish = new Levels.Finish { from = new Vec4(0, 2, 0, 81), to = new Vec4(0, 2, 0, 86), radius = 3.8 },
     };
 }
