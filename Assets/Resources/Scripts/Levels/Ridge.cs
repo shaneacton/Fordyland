@@ -103,7 +103,7 @@ public static class Ridge
         pieces = Pieces(),
         walkers = new[]
         {
-            Walk(0, 11.5f, 15f, 0.3f),
+            Walk(0, 12.4f, 15.2f, 0.3f),
             Walk(1, 33f, 35.5f, 0.6f, 1.2f),
             Walk(0, 47.4f, 50.2f, 0.1f, 1.6f),
             Walk(0, 52.8f, 57f, 0.55f, 1.6f),

@@ -109,10 +109,10 @@ public static class Puzzles
 
     static Levels.Piece[] PillarPieces()
     {
-        var list = new List<Levels.Piece> { Ground("Start", -3, 3, -3, 3.5, -8, -2.4), Ground("Start", -3, 3, -3, 3.5, -0.4, 4.8) };
+        var list = new List<Levels.Piece> { Ground("Start", -3, 3, -3, 3.5, -8.6, -2.4), Ground("Start", -3, 3, -3, 3.5, -0.4, 4.8) };
         list.AddRange(Pillar("Rising pillar", 0, 8, 4, 12, -1, 0.8, -5, 4, 8));
         list.AddRange(Pillar("Sinking pillar", 0, 15, 14, 6, -0.8, 1, -4.6, 4.4, -8 - lowWallWide));
-        list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -8, -2.4));
+        list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -8.6, -2.4));
         list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -0.4, 4.8));
         return list.ToArray();
     }
@@ -125,7 +125,7 @@ public static class Puzzles
         sky = "dusk",
         fallLimit = -8,
         pieces = PillarPieces(),
-        finish = Pad(0, 14, 23, -8, -2.4, 2.2)
+        finish = Pad(0, 14, 23, -8.6, -2.4, 2.2)
     };
 
     // ------------------------------------------------------------------ 4. Squeeze chimney

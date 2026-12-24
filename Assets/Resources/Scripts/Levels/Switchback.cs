@@ -154,12 +154,12 @@ public static class Switchback
             Waddle(60, -2.4, 2.4, QC, 0.8f),
             Waddle(80, 2.4, -2.4, QE, 0.3f),
             Waddle(90, -2.4, 2.4, QE, 0.7f),
-            // side stretches: walkers along q
-            Pace(30, 10.8, 14.4, 0.3f),
-            Pace(30, 25.5, 30.2, 0.7f),
-            Pace(70, 48, 52, 0.5f),
-            Pace(70, 63.6, 67.4, 0.2f, Top + 1.8),
-            Pace(70, 71.4, 75.1, 0.6f),
+            // side stretches: walkers along q, never within about 2 of where you land
+            Pace(30, 12.1, 14.5, 0.3f),
+            Pace(30, 27.2, 30.2, 0.7f),
+            Pace(70, 49.4, 52.2, 0.5f),
+            Pace(70, 65, 67.3, 0.2f, Top + 1.8),
+            Pace(70, 72.8, 75.2, 0.6f),
         },
         checkpoints = new[]
         {
