@@ -4,7 +4,8 @@ using UnityEngine;
 /// An Xbox controller (or any XInput pad), read through the "Pad ..." axes in ProjectSettings/InputManager.asset
 /// (Windows layout: left stick axes 1-2, right stick 4-5, D-pad 6-7, triggers 9-10) and joystick buttons.
 ///
-/// Left stick or D-pad: move (as W/A/S/D). Right stick left/right, or LB/RB: through the 4th dimension (as Z/X).
+/// Left stick: move in the 3D view (as W/A/S/D). D-pad left/right, right stick left/right, or LB/RB: along the side
+/// view, through the 4th dimension (as Z/X). D-pad up/down does nothing in play, at the owner's word.
 /// A: jump (as Space). Start or View: the level picker (as Tab). In the picker: up/down picks, A plays, B goes back.
 /// The keyboard keeps working alongside it; the two add up.
 /// </summary>
@@ -16,24 +17,22 @@ public static class Pad
 
     static float Axis(string name) { return Input.GetAxisRaw(name); }
 
-    /// <summary>The move stick (or D-pad), forward is +y, keeping how far the stick is pushed.</summary>
+    /// <summary>The move stick, forward is +y, keeping how far the stick is pushed.</summary>
     public static Vector2 Move
     {
         get
         {
-            Vector2 stick = new Vector2(Axis("Pad Left X"), -Axis("Pad Left Y")); // the stick's up reads negative
-            Vector2 dpad = new Vector2(Axis("Pad Dpad X"), Axis("Pad Dpad Y"));
-            Vector2 m = stick + dpad;
+            Vector2 m = new Vector2(Axis("Pad Left X"), -Axis("Pad Left Y")); // the stick's up reads negative
             return m.sqrMagnitude > 1 ? m.normalized : m;
         }
     }
 
-    /// <summary>Along the 4th dimension: right stick across, or the bumpers. +1 is X's way, -1 is Z's.</summary>
+    /// <summary>Along the 4th dimension: D-pad or right stick across, or the bumpers. +1 is X's way, -1 is Z's.</summary>
     public static float Q
     {
         get
         {
-            float q = Axis("Pad Right X");
+            float q = Axis("Pad Right X") + Axis("Pad Dpad X");
             if (Input.GetKey(RB)) q += 1;
             if (Input.GetKey(LB)) q -= 1;
             return Mathf.Clamp(q, -1, 1);

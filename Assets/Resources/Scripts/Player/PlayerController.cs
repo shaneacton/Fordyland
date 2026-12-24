@@ -166,7 +166,7 @@ public class PlayerController : MonoBehaviour
         if (moveInput.sqrMagnitude > 1) moveInput.Normalize();
 
         qInput = 0;
-        // X or P forward along q, Z or L back (two pairs, for either hand); on a controller the right stick or LB/RB
+        // X or P forward along q, Z or L back (two pairs, for either hand); on a controller the D-pad, right stick or LB/RB
         if (Input.GetKey(KeyCode.X) || Input.GetKey(KeyCode.P)) qInput += 1;
         if (Input.GetKey(KeyCode.Z) || Input.GetKey(KeyCode.L)) qInput -= 1;
         qInput = Mathf.Clamp(qInput + Pad.Q, -1, 1);

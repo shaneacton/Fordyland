@@ -23,8 +23,8 @@ the player cannot aim the camera.
 Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 
 Xbox controller (`Assets/Resources/Scripts/Player/Pad.cs`, the eight `Pad ...` axes at the end of
-`ProjectSettings/InputManager.asset`, Windows XInput layout): left stick or D-pad = W/A/S/D (analog: a light push
-walks), right stick across or LB/RB = Z/X, A = Space, Start or View = Tab. In the picker, stick/D-pad up and down move
+`ProjectSettings/InputManager.asset`, Windows XInput layout): left stick = W/A/S/D (analog: a light push
+walks), D-pad left/right, right stick across or LB/RB = Z/X (D-pad up/down does nothing in play, at the owner's word), A = Space, Start or View = Tab. In the picker, stick/D-pad up and down move
 a gold frame (`PadPick`, `PickFrame` in LevelManager), A plays the framed level, B closes it. Keyboard and pad add up.
 **New input goes through both: read `Pad` wherever a key is read.**
 
