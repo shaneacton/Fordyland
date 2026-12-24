@@ -393,7 +393,7 @@ public class LevelManager : MonoBehaviour
                 if (e != null) e.teleport(new Vector4(me.x, l.Key.at.y - 2, me.z, l.Key.at.q - lanternBehind));
     }
 
-    // arrows pointing the way (WayArrows.cs): two parts each, the cream arrow and its plum edge
+    // arrows pointing the way in the side view (WayArrows.cs): two parts each, the cream arrow and its plum edge
     readonly List<KeyValuePair<WayArrow, Entity[]>> arrows = new List<KeyValuePair<WayArrow, Entity[]>>();
 
     void SpawnArrows(Levels.Level level)
@@ -405,7 +405,7 @@ public class LevelManager : MonoBehaviour
             var fill = new Levels.Piece { name = "Arrow showing the way", kind = "arrow", solid = false, decoration = true };
             var edge = new Levels.Piece { name = "Arrow showing the way (edge)", kind = "arrow", solid = false, decoration = true };
             arrows.Add(new KeyValuePair<WayArrow, Entity[]>(a, new[] {
-                Spawn(fill, WayArrow.FillMaterial, false, a.Shape(0)), Spawn(edge, WayArrow.EdgeMaterial, false, a.Shape(0.11)) }));
+                Spawn(fill, WayArrow.FillMaterial, false, WayArrow.Shape(0)), Spawn(edge, WayArrow.EdgeMaterial, false, WayArrow.Shape(0.11)) }));
         }
     }
 

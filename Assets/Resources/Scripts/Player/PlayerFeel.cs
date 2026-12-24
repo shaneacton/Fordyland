@@ -265,7 +265,7 @@ public class PlayerFeel : MonoBehaviour
                 }
                 else
                 {
-                    v.shadowT.position = v.groundPoint + v.groundNormal * 0.11f; // above the grass carpet (0.04 over the solid top) and the way arrows (0.09)
+                    v.shadowT.position = v.groundPoint + v.groundNormal * 0.07f; // above the grass carpet (Dusk: 0.04 over the solid top)
                     v.shadowT.rotation = Quaternion.FromToRotation(Vector3.up, v.groundNormal);
                     v.shadowT.localScale = new Vector3(size, 1, size);
                 }

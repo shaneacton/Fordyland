@@ -129,10 +129,10 @@ hide each stretch's enemies while you are elsewhere, so the two kinds never shar
 
 ### Arrows that point the way (`WayArrows.cs`, `Levels.Level.arrows`)
 
-The first three levels have cream arrows with a plum edge, each only in the view the way runs through there: `WayArrow.Ahead`
-lies on the ground in the 3D view, `WayArrow.Right` hangs in the side view (behind you). So at a gold ring the arrows change
-sides with the controls. `LevelManager` spawns and moves them (`SpawnArrows`, `MoveArrows`). When you move a platform in those
-levels, move its arrow. The shuttle and later levels have none on purpose: there, finding the way is the puzzle.
+Cream arrows with a plum edge in the side view, in Ridge run and in the side stretches of Switchback isles. **Only in the
+side view, at the owner's word: none in the 3D view.** So Bounce meadow has none (its way never runs along q). They hang behind
+you and keep to your x and z. `LevelManager` spawns and moves them (`SpawnArrows`, `MoveArrows`). When you move a platform in
+those levels, move its arrow. The shuttle and later levels have none on purpose: there, finding the way is the puzzle.
 
 ### The puzzle levels (`Puzzles.cs`)
 
