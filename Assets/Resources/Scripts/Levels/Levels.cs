@@ -254,6 +254,7 @@ public static class Levels
                 Part("Second island", secondFrom, secondTo, -6, -2),
                 Part("Second island", secondFrom, secondTo, -0.2, 6),
                 PartWall(secondFrom, secondTo, 3.4, 4.1, 0.8),
+                PartWall(secondFrom, secondTo, -6, -5.3, 0.8), // in sight from where you step over to the far shore
                 Stone("Far shore", 30, 0, -6, 0.4),
                 StoneWall(30, 0, -1.6, -0.9, 0.9),
                 Stone("Far shore", 30, 0, 2.4, 6),

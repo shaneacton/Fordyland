@@ -171,7 +171,7 @@ Each teaches one more use of q (Phantom bridge, the first, was deleted at the ow
 Ghost doors (walls too tall and wide to pass, each open over a slice of q; low walls and gaps between them), Rising pillars (`SweptPlatform` whose y
 changes with q, `drift.y` lifts you, each with a gap and two low walls on the way up), Squeeze chimney (two walls sheared in x along q: wide apart at q -6, close
 enough to wall-jump between at q 6), Blind leap (ledges below, at q the cliff does not reach: only the side view shows
-them), The tower (24 steps 1.3 apart, alternating left and right,
+them; beside each ledge a higher one over a gap, starting too far on to be seen from the cliff), The tower (24 steps 1.3 apart, alternating left and right,
 each solid only over a band of q that differs from the step below, so every step is a jump plus a shift in mid-air;
 two steps up is out of double-jump reach; a landing solid at every q every 8 steps catches falls; its trench is lower, never higher, so it skips no step). Looks keep one meaning: `isle`/`farisle` ground stays put,
 `rune` (violet moss and violet rock, `LevelManager.LookMaterial`) is what is different at another q, hot fire (looks `flame`, `ember`)

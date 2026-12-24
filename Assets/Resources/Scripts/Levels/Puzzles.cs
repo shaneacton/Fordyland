@@ -184,6 +184,10 @@ public static class Puzzles
             Low(-3, 3, -4, 4, -4.2, -3.5, 4, 0.9),
             Box("Hidden ledge", "ledge", "rune", moss, -2.5, 2.5, -2, -1, 1.5, 11, 2.5, 5.5),
             Box("Deeper ledge", "ledge", "rune", moss, -2.5, 2.5, -7, -6, 9, 22, -2, 1.8),
+            // over a gap beside each ledge, a higher one: something to jump there too. They start past the cliff and past
+            // the hidden ledge's near end, so from the cliff the side view shows only the ledge you need
+            Box("Ledge beside it", "ledge", "farisle", grass, -2.5, 2.5, -2, -0.1, 5.5, 11, 6.8, 9.5),
+            Box("Ledge beside it", "ledge", "farisle", grass, -2.5, 2.5, -7, -5.1, 12, 21, -5.6, -3.3),
             Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -11, 21, 31, -3.2, 3),
             Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, -8, -5),
             Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, 3, 7),
