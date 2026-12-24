@@ -196,8 +196,9 @@ public static class Puzzles
     // shift into its band in mid-air. The two sides overlap a little in the middle, so standing at a step's inner edge
     // the side view shows the next step's band. Every 8 steps a wide landing, solid at every q, catches a fall.
     // Landings (and the foot) have a trench along q to jump over, so they don't lie flat. It lies lower, never higher: a
-    // wall there would be a step up that skips a step. It is where neither the step below nor the first one above is.
-    const double towerRise = 1.3, towerBase = 4, trench0 = -0.6, trench1 = 2.4, trenchDeep = 0.7;
+    // wall there would be a step up that skips a step. It is where neither the step below nor the first one above is,
+    // and its underside is no lower than the landing's: you come up onto the last step right under it.
+    const double towerRise = 1.3, towerBase = 4, trench0 = -0.6, trench1 = 2.4, trenchDeep = 0.55, trenchThick = 0.25;
 
     static Levels.Piece[] TowerPieces()
     {
@@ -231,7 +232,7 @@ public static class Puzzles
             string name = s < 2 ? "Landing " + (s + 1) : "Top of the tower";
             list.Add(Box(name, "island", "farisle", grass, -3.4, 3.4, landing - 0.8, landing, -1.4, 1.4, -6, trench0));
             list.Add(Box(name, "island", "farisle", grass, -3.4, 3.4, landing - 0.8, landing, -1.4, 1.4, trench1, 6));
-            list.Add(Box(name + " (trench)", "island", "farisle", grass, -3.4, 3.4, landing - trenchDeep - 0.35, landing - trenchDeep, -1.4, 1.4, trench0, trench1));
+            list.Add(Box(name + " (trench)", "island", "farisle", grass, -3.4, 3.4, landing - trenchDeep - trenchThick, landing - trenchDeep, -1.4, 1.4, trench0, trench1));
         }
         return list.ToArray();
     }
