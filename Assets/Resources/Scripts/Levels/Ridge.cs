@@ -107,7 +107,7 @@ public static class Ridge
             Walk(1, 33f, 35.5f, 0.6f, 1.2f),
             Walk(0, 48.3f, 50.2f, 0.1f, 1.6f),
             Walk(0, 52.8f, 57f, 0.55f, 1.6f),
-            Walk(2, 79.8f, 82.1f, 0.2f, 1.0f), // in front of the finish
+            Walk(2, 80.6f, 82.2f, 0.2f, 1.0f), // in front of the finish, clear of where the jump over the last gap lands (79.1-79.4)
         },
         checkpoints = new[]
         {
