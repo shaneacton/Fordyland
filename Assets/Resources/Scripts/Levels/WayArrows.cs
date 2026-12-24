@@ -11,7 +11,7 @@ public class WayArrow
     public float q, y;     // its middle
     public float zMin = float.NegativeInfinity, zMax = float.PositiveInfinity; // shown while your z is in here
 
-    const float hang = 2.7f; // how far above the ground its middle hangs: over your head and the walkers'
+    const float hang = 2.3f; // how far above the ground its middle hangs: over your head and the walkers'
 
     /// <summary>An arrow at q, over ground at height 'ground'.</summary>
     public WayArrow(double q, double ground, double zMin = -1000, double zMax = 1000)
@@ -31,11 +31,11 @@ public class WayArrow
     public static Mesh4 Shape(double edge)
     {
         const double deep = 1; // in x and z, where it keeps to you
-        Mesh4 shaft = Decor4.Block(-deep, deep, -0.27 - edge, 0.27 + edge, -deep, deep, -1.1 - edge, 0.3);
+        Mesh4 shaft = Decor4.Block(-deep, deep, -0.2 - edge, 0.2 + edge, -deep, deep, -0.85 - edge, 0.25);
         // a loft's rings lie in x and z and its first corner points along +x: turned so that is +q, and z is y
-        double r = 0.85 + 2 * edge;
+        double r = 0.64 + 2 * edge;
         Mesh4 head = Decor4.Loft(new Vec4(0, 0, 0, 0), new[] { -deep, deep }, new[] { r, r }, Decor4.Along(-deep, deep, 2), 3)
-            .Transformed(p => new Vec4(p.y, p.z, p.q, p.x + 0.45));
+            .Transformed(p => new Vec4(p.y, p.z, p.q, p.x + 0.34));
         return Mesh4.Combine(shaft, head);
     }
 

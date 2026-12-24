@@ -406,7 +406,7 @@ public class LevelManager : MonoBehaviour
             var fill = new Levels.Piece { name = "Arrow showing the way", kind = "arrow", solid = false, decoration = true };
             var edge = new Levels.Piece { name = "Arrow showing the way (edge)", kind = "arrow", solid = false, decoration = true };
             arrows.Add(new KeyValuePair<WayArrow, Entity[]>(a, new[] {
-                Spawn(fill, WayArrow.FillMaterial, false, WayArrow.Shape(0)), Spawn(edge, WayArrow.EdgeMaterial, false, WayArrow.Shape(0.11)) }));
+                Spawn(fill, WayArrow.FillMaterial, false, WayArrow.Shape(0)), Spawn(edge, WayArrow.EdgeMaterial, false, WayArrow.Shape(0.085)) }));
         }
     }
 

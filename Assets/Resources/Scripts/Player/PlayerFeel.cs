@@ -16,7 +16,7 @@ public class PlayerFeel : MonoBehaviour
     public enum Jump { Ground, Air, Wall }
 
     // squash and stretch
-    const float springStiffness = 320f, springDamping = 17f;
+    const float springStiffness = 320f, springDamping = 17f, springStep = 1f / 60;
     static readonly Vector3 jumpStretch = new Vector3(0.78f, 1.3f, 0.78f);
     static readonly Vector3 airJumpStretch = new Vector3(0.86f, 1.18f, 0.86f);
     const float maxLandingSquash = 0.42f;     // how flat a hard landing gets it (0.42: to 58% of its height)
@@ -202,12 +202,13 @@ public class PlayerFeel : MonoBehaviour
         if (!Ready()) return;
         float dt = Time.deltaTime;
 
-        if (dt > 0)
+        // a spring back to its own shape, a little bouncy; in short steps, or a slow frame would blow the cube up
+        for (float left = Mathf.Min(dt, 0.35f); left > 0; left -= springStep)
         {
-            // a spring back to its own shape, a little bouncy
+            float h = Mathf.Min(left, springStep);
             Vector3 accel = (Vector3.one - squash) * springStiffness - squashVelocity * springDamping;
-            squashVelocity += accel * dt;
-            squash += squashVelocity * dt;
+            squashVelocity += accel * h;
+            squash += squashVelocity * h;
         }
 
         foreach (View v in new[] { v3, v2 })

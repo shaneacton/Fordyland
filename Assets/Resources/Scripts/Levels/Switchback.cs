@@ -171,10 +171,11 @@ public static class Switchback
         // the side stretches only: they show while you are at that stretch's z
         arrows = new[]
         {
-            new WayArrow(1.7, Top, 25.5, 34.5), new WayArrow(12, Top, 25.5, 34.5), new WayArrow(20, Top + 0.9, 25.5, 34.5),
-            new WayArrow(28, Top, 25.5, 34.5),
-            new WayArrow(QC + 1.7, Top, 65.5, 74.5), new WayArrow(50, Top, 65.5, 74.5), new WayArrow(58, Top + 0.9, 65.5, 74.5),
-            new WayArrow(65.5, Top + 1.8, 65.5, 74.5), new WayArrow(73.5, Top, 65.5, 74.5), new WayArrow(79.4, Top + 0.9, 65.5, 74.5),
+            new WayArrow(QA + 1.5, Top, 25.5, 34.5), new WayArrow(6.4, Top + 0.8, 25.5, 34.5), new WayArrow(12.4, Top, 25.5, 34.5),
+            new WayArrow(20, Top + 0.9, 25.5, 34.5), new WayArrow(28, Top, 25.5, 34.5),
+            new WayArrow(QC + 1.5, Top, 65.5, 74.5), new WayArrow(43.6, Top + 0.8, 65.5, 74.5), new WayArrow(50, Top, 65.5, 74.5),
+            new WayArrow(58, Top + 0.9, 65.5, 74.5), new WayArrow(65.5, Top + 1.8, 65.5, 74.5), new WayArrow(73.3, Top, 65.5, 74.5),
+            new WayArrow(79.4, Top + 0.9, 65.5, 74.5),
         },
         finish = new Levels.Finish { from = new Vec4(0, Top, 101.5, QE - H), to = new Vec4(0, Top, 101.5, QE + H), radius = 2 },
     };
