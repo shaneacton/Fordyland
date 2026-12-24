@@ -99,9 +99,9 @@ scenery, and a `Levels.Tip` says so. Three new `Levels.Level` fields, run by `Le
 - `walkers` (`Levels.Walker`): waddlers, each three non-solid entities (body, eyes, pupils, `WaddlerShapes`) that walk
   back and forth, rock and bob (`MoveWaddlers`, `levelTime`, so they stand still while paused), and always sit at
   the player's q (they are round in q, and moving through q never leaves them behind). `TouchWaddlers` is plain
-  geometry, no physics: falling onto the head squashes it (flattens, then hidden for the rest of the visit) and calls
+  geometry, no physics: falling onto the head squashes it (flattens, then hidden until you next respawn) and calls
   `PlayerController.Bounce()` (`bounceHeight`, `bounceHeightHeld` while Space is held; the double jump comes back);
-  any other touch sends you to the last checkpoint ("Bumped!"). Squashed ones stay squashed until the level loads again.
+  any other touch sends you to the last checkpoint ("Bumped!"). Any respawn (fall, bump, hazard) brings every squashed one back (`ReviveWaddlers`).
 - `checkpoints` (`Levels.Checkpoint`): a band across the way; passing it lights its lantern (violet to gold) and
   shows its tip. Falls, bumps and hazards all go to `RespawnPoint()`: the last checkpoint, or the start.
 - `tips` (`Levels.Tip`): a banner the first time you come within its radius, once per visit.

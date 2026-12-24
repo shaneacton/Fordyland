@@ -471,11 +471,23 @@ public class LevelManager : MonoBehaviour
         if (p != null) p.teleport(RespawnPoint());
     }
 
+    // every squashed waddler is back on its walk (the owner's word: dying brings back the enemies you killed)
+    void ReviveWaddlers()
+    {
+        foreach (Waddler w in waddlers)
+        {
+            if (w.squashedAt < 0) continue;
+            w.squashedAt = -1;
+            SetActive(w, w.shown);
+        }
+    }
+
     void Respawn(string title, string text)
     {
         Player p = Player();
         if (p == null) return;
         p.teleport(RespawnPoint());
+        ReviveWaddlers();
         bannerTitle = title;
         banner = checkpoint >= 0 ? text + ". Back to the checkpoint" : text + ". Back to the start";
         bannerLeft = 2.5f;
