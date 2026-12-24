@@ -55,7 +55,7 @@ public static class Ridge
         new object[] { "Stair 1",            58.0, 61.0, 1.2 },
         new object[] { "Stair 2",            61.0, 64.0, 2.4 },
         new object[] { "Stair 3",            64.0, 67.0, 3.6 },
-        new object[] { "Last wall ledge",    70.0, 76.0, 2.0 },
+        new object[] { "Last wall ledge",    70.0, 76.6, 2.0 }, // running off the wall you land at about 75.9
         new object[] { "Finish ledge",       78.5, 83.0, 2.0 },
         new object[] { "Finish step",        83.0, 88.5, 2.9 },
     };
