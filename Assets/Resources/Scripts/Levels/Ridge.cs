@@ -50,7 +50,7 @@ public static class Ridge
         new object[] { "Low step",           16.0, 20.0, 1.0 },
         new object[] { "High step",          20.0, 24.0, 2.0 },
         new object[] { "Wall ledge",         26.5, 36.0, 1.0 },
-        new object[] { "Little ledge",       38.5, 42.0, 0.0 },
+        new object[] { "Little ledge",       38.0, 42.0, 0.0 },
         new object[] { "Waddler run",        44.5, 58.0, 0.0 },
         new object[] { "Stair 1",            58.0, 61.0, 1.2 },
         new object[] { "Stair 2",            61.0, 64.0, 2.4 },
@@ -105,7 +105,7 @@ public static class Ridge
         {
             Walk(0, 12.4f, 15.2f, 0.3f),
             Walk(1, 33f, 35.5f, 0.6f, 1.2f),
-            Walk(0, 47.4f, 50.2f, 0.1f, 1.6f),
+            Walk(0, 48.3f, 50.2f, 0.1f, 1.6f),
             Walk(0, 52.8f, 57f, 0.55f, 1.6f),
             Walk(2, 79.8f, 82.1f, 0.2f, 1.0f), // in front of the finish
         },

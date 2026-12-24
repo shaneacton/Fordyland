@@ -136,7 +136,8 @@ stretches (along +q at one x, z, Z/X: platforms 4.5 wide round it, gaps and step
 Each hand-over is a `Levels.Checkpoint` with `ring`: a gold disc with a grass disc in it on the ground (both round in q,
 so the side view shows a strip gold at each end; look `gold`, brighter once passed), reached within `ringRadius` in x, z
 and q. 3D stretches have waddlers, side stretches The long ridge's walkers (`Walker.alongQ`); `Walker.qMin/qMax/zMin/zMax`
-hide each stretch's enemies while you are elsewhere, so the two kinds never share a stretch. Moments start at a ring with
+hide each stretch's enemies while you are elsewhere, so the two kinds never share a stretch. On a side stretch the step up
+stands right behind the walker, no gap between: the bounce off its head carries you about 3.5 along q, onto the step. Moments start at a ring with
 `m.play('Switchback isles', { checkpoint: n })` (the link's `play` takes `checkpoint`, `LevelManager.StartAtCheckpoint`).
 
 ### Arrows that point the way (`WayArrows.cs`, `Levels.Level.arrows`)
