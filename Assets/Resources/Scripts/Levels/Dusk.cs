@@ -23,8 +23,8 @@ public static class Dusk
 
     // the islands' and the shuttle's beds along q (Beds.cs): gaps between them to jump in the side view. Levels.cs
     // builds the ground from these, and the dressing here stands on them, so nothing hangs over a gap
-    public static readonly Beds.Bed[] startBeds = Beds.Of(Q0, -3.4, Top,  -1.9, 3.6, Top,  5.4, Q1, Top),
-        shuttleBeds = Beds.Of(Q0, -1, Top,  1, Q1, Top), farBeds = Beds.Of(Q0, -4.6, Top,  -3.2, 2.1, Top,  3.4, Q1, Top);
+    public static readonly Beds.Bed[] startBeds = Beds.Of(Q0, -3.1, Top,  -1.7, 2.7, Top,  4.1, Q1, Top),
+        shuttleBeds = Beds.Of(Q0, -0.7, Top,  0.7, Q1, Top), farBeds = Beds.Of(Q0, -4.2, Top,  -3, 1.8, Top,  3, Q1, Top);
 
     // solid: you bump into it (crystals, trees, the lantern post); the rest (grass, flowers, the sky) you pass through
     static Levels.Piece Decor(string name, string kind, string look, Color color, Func<Mesh4> shape, bool solid = false)

@@ -26,7 +26,7 @@ public static class Garden
         return new Levels.Piece { name = name, kind = kind, color = color, solid = solid, decoration = true, shape = shape };
     }
 
-    static readonly Beds.Bed[] beds = Beds.Of(-11, -5, G,  -3.2, 2.2, G,  3.5, 8.3, G,  8.3, 12, G + 0.8);
+    static readonly Beds.Bed[] beds = Beds.Of(-10.5, -4, G,  -2.8, 2, G,  3.2, 8.3, G,  8.3, 11.9, G + 0.8);
 
     static Levels.Piece Lawn(Beds.Bed b)
     {
@@ -66,6 +66,7 @@ public static class Garden
             Lawn(beds[0]), Lawn(beds[1]), Lawn(beds[2]), Lawn(beds[3]),
             // a hedge right across the middle and left beds: the way on is over the gap to the right, past it, and back
             Hedge(beds[0]), Hedge(beds[1]),
+            Beds.Wall("Low wall across the 4th dimension", 0, 0, 20, -8.4, -7.7, G, 0.9, 24),
             // the path: square flagstones, laid on the lawn for its whole q range
             Decor("Path", "path-stones", sand, () =>
             {

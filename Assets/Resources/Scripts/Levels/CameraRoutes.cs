@@ -76,8 +76,8 @@ public static class CameraRoutes
             new Point(0, 7, 3.2f, 22, 5.2f), new Point(0, 9, 3.2f, 22, 5.2f),
             new Point(0, 15, -3.2f, 22, 5.2f), new Point(0, 17, -3.2f, 22, 5.2f),
             new Point(0, 23, 0, 22, 5.2f), new Point(0, 25, 0, 22, 5.2f),
-            new Point(0, 31, 5, 22, 5.2f), new Point(0, 33, 5, 22, 5.2f),
-            new Point(0, 38, 0),
+            new Point(0, 31, 4.4f, 22, 5.2f), new Point(0, 33, 4.4f, 22, 5.2f),
+            new Point(0, 38, 4.4f),
         } },
         // Rising pillars: onto the first pillar, ride it up (q up), over to the second, ride it up (q down), and on to
         // the ledge. Further back and higher while riding, so both pillars and the ledge are in view.

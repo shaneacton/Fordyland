@@ -46,13 +46,14 @@ public static class Ridge
     static readonly object[][] stretches =
     {
         new object[] { "Start of the ridge", -4.0, 8.0, 0.0 },
-        new object[] { "First hop",          10.0, 16.0, 0.0 },
-        new object[] { "Low step",           16.0, 20.0, 1.0 },
+        new object[] { "First hop",          9.8, 15.2, 0.0 },
+        new object[] { "Low step",           15.2, 20.0, 1.0 },
         new object[] { "High step",          20.0, 24.0, 2.0 },
-        new object[] { "Wall ledge",         26.5, 36.0, 1.0 },
-        new object[] { "Little ledge",       38.0, 42.0, 0.0 },
-        new object[] { "Waddler run",        44.5, 58.0, 0.0 },
-        new object[] { "Stair 1",            58.0, 61.0, 1.2 },
+        new object[] { "Wall ledge",         26.5, 35.2, 1.0 },
+        new object[] { "Ledge step",         35.2, 37.8, 1.9 }, // right behind the walker: a bounce off its head lands here
+        new object[] { "Little ledge",       37.8, 42.6, 0.0 },
+        new object[] { "Waddler run",        44.5, 57.0, 0.0 },
+        new object[] { "Stair 1",            57.0, 61.0, 1.2 },
         new object[] { "Stair 2",            61.0, 64.0, 2.4 },
         new object[] { "Stair 3",            64.0, 67.0, 3.6 },
         new object[] { "Last wall ledge",    70.0, 76.6, 2.0 }, // running off the wall you land at about 75.9
@@ -72,7 +73,10 @@ public static class Ridge
         }
         // low walls, a single jump each, where the ridge would lie flat for longer than Beds.longest
         list.Add(Wall("Low wall", 2.6, 3.4, 0, 0.9));
-        list.Add(Wall("Low wall", 51, 51.8, 0, 1.0));
+        list.Add(Wall("Low wall", 49.8, 50.6, 0, 1.0));
+        // behind you at the start, and past the balloon: something in sight there too
+        list.Add(Wall("Low wall", -2.8, -2.1, 0, 0.9));
+        list.Add(Wall("Low wall", 87.8, 88.5, 2.9, 0.9));
         // two walls: the double jump (or a wall jump) clears both, a single jump neither. At 2.2 and 2.4 no double jump did
         list.Add(Wall("Tall wall", 31, 32, 1, 1.9));
         list.Add(Wall("Taller wall", 73, 74, 2, 2.05));
@@ -103,10 +107,10 @@ public static class Ridge
         pieces = Pieces(),
         walkers = new[]
         {
-            Walk(0, 12.4f, 15.2f, 0.3f),
-            Walk(1, 33f, 35.5f, 0.6f, 1.2f),
-            Walk(0, 48.3f, 50.2f, 0.1f, 1.6f),
-            Walk(0, 52.8f, 57f, 0.55f, 1.6f),
+            Walk(0, 12.4f, 14.4f, 0.3f, 1.2f),
+            Walk(1, 33.2f, 34.4f, 0.6f, 1.0f),
+            Walk(0, 47.9f, 49.0f, 0.1f, 1.2f),
+            Walk(0, 54.0f, 56.2f, 0.55f, 1.4f),
             Walk(2, 80.6f, 82.2f, 0.2f, 1.0f), // in front of the finish, clear of where the jump over the last gap lands (79.1-79.4)
         },
         checkpoints = new[]
@@ -125,6 +129,6 @@ public static class Ridge
             new WayArrow(29.3, 1), new WayArrow(34.2, 1), new WayArrow(40.2, 0), new WayArrow(47.5, 0), new WayArrow(53.5, 0),
             new WayArrow(59.5, 1.2), new WayArrow(65.5, 3.6), new WayArrow(71.8, 2), new WayArrow(77.3, 2),
         },
-        finish = new Levels.Finish { from = new Vec4(0, 2.9, 0, 84.2), to = new Vec4(0, 2.9, 0, 88.5), radius = 3.8, alongQ = true, mooring = 1.7f },
+        finish = new Levels.Finish { from = new Vec4(0, 2.9, 0, 84.2), to = new Vec4(0, 2.9, 0, 87.8), radius = 3.8, alongQ = true, mooring = 1.7f },
     };
 }

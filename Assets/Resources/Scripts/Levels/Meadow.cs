@@ -106,10 +106,11 @@ public static class Meadow
             Beds.Cut(beds, Still(), (b, st) => Decor4.Crystal(At(x + 0.7, z + 0.5, b.top), 1.3, 0.28, 1, 0, 0.2, 0.1, 0, st))), true));
     }
 
-    // the islands' centres (z) and top radii: gaps of 0.8 to 1.8 between them, an easy hop each
+    // the islands' centres (z) and top radii: gaps of 0.6 to 2.2 between them, an easy hop each. A waddler
+    // stands at least 4 in front of its island's far end, so the bounce off its head (about 3) never drops you into the gap
     static readonly double[][] isles =
     {
-        new[] { 0.0, 4.85 }, new[] { 11.5, 4.85 }, new[] { 23.5, 5.35 }, new[] { 33.0, 3.35 }, new[] { 44, 5.85 }, new[] { 54.0, 3 }, new[] { 63.5, 5 },
+        new[] { 0.0, 4.85 }, new[] { 11.5, 4.85 }, new[] { 23.5, 5.9 }, new[] { 33.0, 2.95 }, new[] { 44, 5.85 }, new[] { 54.0, 3 }, new[] { 63.5, 5 },
     };
     static readonly string[] isleNames =
     {
@@ -119,23 +120,33 @@ public static class Meadow
     // stepping stone is, over the green's low wall to q 13 on, where the little stone and the finish are
     static readonly Beds.Bed[][] beds =
     {
-        Beds.Of(-10.5, -5, 4.9,   -3, 3, 4,   3, 7, 4.9,   9, 14.5, 4),
-        Beds.Of(-10.5, -5, 4,     -3, 1.8, 4, 3.2, 9.2, 4.9,  11, 17.4, 4),
-        Beds.Of(-10.5, -5, 4,     -3, 2, 4,   3.6, 9.7, 4, 11.3, 17.4, 4.9),
+        Beds.Of(-10.5, -4.2, 4.9, -3, 3, 4,   3, 7, 4.9,   9, 14.5, 4),
+        Beds.Of(-10.5, -4, 4,     -2.8, 1.8, 4, 3, 7.8, 4.9,  9, 17.4, 4),
+        Beds.Of(-10.5, -4, 4,     -2.8, 2, 4, 3.2, 9.7, 4, 11.3, 17.4, 4.9),
         Beds.Of(5, 9.7, 4,        11.3, 17.4, 4),
-        Beds.Of(-3, 2, 4,         5, 17.4, 4,   18.9, 23.4, 4.9),
-        Beds.Of(13, 17.4, 4,      18.9, 23.4, 4.9),
-        Beds.Of(7, 11.2, 4.9,     13, 17.8, 4,   17.8, 22.4, 4.9),
+        Beds.Of(-3, 3.4, 4,       5, 17.4, 4,   18.6, 23.4, 4.9),
+        Beds.Of(13, 16.4, 4,      16.4, 23.4, 4.9),
+        Beds.Of(9.4, 11.2, 4.9,   13, 17.8, 4,   17.8, 21.4, 4.9),
+    };
+
+    // the low walls on them, across the whole island: which island, from q, to q, the ground's top. With these, wherever
+    // you stand on an island something to jump is in sight (SightAlongTheWay). The green's at q 10.6 stands in the way
+    static readonly double[][] walls =
+    {
+        new[] { 0, -8.2, -7.4, 4.9 }, new[] { 0, 12, 12.8, 4 },
+        new[] { 1, -8.2, -7.4, 4 }, new[] { 1, 13.2, 14, 4 },
+        new[] { 2, -8.2, -7.4, 4 }, new[] { 2, 6.5, 7.2, 4 }, new[] { 2, 13.8, 14.6, 4.9 },
+        new[] { 3, 6.5, 7.2, 4 }, new[] { 3, 13.8, 14.6, 4 },
+        new[] { 4, -0.3, 0.4, 4 }, new[] { 4, 10.6, 11.4, 4 }, new[] { 4, 21.4, 22.1, 4.9 },
+        new[] { 5, 19.6, 20.3, 4.9 },
     };
 
     static Levels.Piece[] Pieces()
     {
         var list = new List<Levels.Piece>();
         for (int i = 0; i < isles.Length; i++) Island(list, isleNames[i], isles[i][0], isles[i][1], 60 + 10 * i, beds[i]);
-        // the low walls to jump in the side view (across the whole island): one on the flower island's left bed, and the
-        // green's, which stands in the way
-        list.Add(Beds.Wall("Low wall across the 4th dimension", 0, isles[1][0], isles[1][1], -8.2, -7.4, 4, 1, 18));
-        list.Add(Beds.Wall("Low wall across the 4th dimension", 0, isles[4][0], isles[4][1], 11.3, 12.1, 4, 1, 18));
+        foreach (double[] w in walls)
+            list.Add(Beds.Wall("Low wall across the 4th dimension", 0, isles[(int)w[0]][0], isles[(int)w[0]][1], w[1], w[2], w[3], 1, 18));
 
         // ---- the starting island: a tree and some tufts at the rim, the way ahead left open; crystals over the gap to the left
         Beds.Bed[] on = beds[0];
@@ -163,7 +174,7 @@ public static class Meadow
             Beds.Bed b = bed;
             if (b.q0 == on[2].q0) continue;
             list.Add(new Levels.Piece { name = "Low wall", kind = "wall", look = "farisle", color = rock,
-                shape = () => Decor4.Block(-5.2, 5.2, b.top - 0.2, b.top + 1.1, 23.1, 23.9, b.q0, b.q1) });
+                shape = () => Decor4.Block(-5.75, 5.75, b.top - 0.2, b.top + 1.1, 23.1, 23.9, b.q0, b.q1) });
         }
         Tuft(list, on, -3.8, 26.5, 6); Tuft(list, on, 3.9, 20.6, 7);
         Flower(list, on, 4.0, 25.8, 0.6, amber, t => 1);
@@ -233,12 +244,12 @@ public static class Meadow
         pieces = Pieces(),
         walkers = new[]
         {
-            Walk(12.5, -2.6, 2.6, 0.25f, -3, 1.8),
-            Walk(12.5, 2.6, -2.6, 0.5f, 11, 17.4),
-            Walk(26.6, 3, -3, 0.6f, -3, 2),
-            Walk(42.5, -3.4, 3.4, 0.1f, 5, 11.3, 1.6f),
-            Walk(46.2, 3.4, -3.4, 0.45f, 5, 11.3, 1.6f),
-            Walk(43.5, 3.4, -3.4, 0.3f, 12.1, 17.4, 1.6f),
+            Walk(12.3, -2.6, 2.6, 0.25f, -3, 1.8),
+            Walk(12.3, 2.6, -2.6, 0.5f, 14, 17.4),
+            Walk(25.6, 3, -3, 0.6f, -3, 2),
+            Walk(42.5, -3.4, 3.4, 0.1f, 5, 10.6, 1.6f),
+            Walk(46.2, 3.4, -3.4, 0.45f, 5, 10.6, 1.6f),
+            Walk(43.5, 3.4, -3.4, 0.3f, 11.4, 17.4, 1.6f),
             Walk(62, -2.8, 2.8, 0.7f, 13, 17.8),
         },
         checkpoints = new[]
@@ -259,7 +270,7 @@ public static class Meadow
         // where the way runs along q: beyond the low wall on the wall island, and at the far end of the green
         arrows = new[]
         {
-            new WayArrow(1.9, Top, 24.2, 30), new WayArrow(1.9, Top, 37, 51), new WayArrow(9.8, Top, 46.5, 51),
+            new WayArrow(1.9, Top, 24.2, 30), new WayArrow(1.9, Top, 37, 51), new WayArrow(9.1, Top, 46.5, 51),
         },
         finish = new Levels.Finish { from = new Vec4(0, Top, 65.5, 13), to = new Vec4(0, Top, 65.5, 17.8), radius = 2 },
     };

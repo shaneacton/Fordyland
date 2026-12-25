@@ -44,9 +44,10 @@ public static class Puzzles
     // ------------------------------------------------------------------ Ghost doors (Phantom bridge, which came first, was deleted at the owner's word)
 
     // a wall across the corridor at z, too tall to jump and too wide to get round, solid at every q except from gap0 to gap1
+    const double doorsFrom = -5.5, doorsTo = 5.2; // the corridor, along q
     static IEnumerable<Levels.Piece> Door(string name, double z, double gap0, double gap1)
     {
-        const double q0 = -6, q1 = 6;
+        const double q0 = doorsFrom, q1 = doorsTo;
         if (gap0 > q0) yield return Box(name, "ghost-wall", "rune", moss, -8, 8, 4, 11, z - 0.5, z + 0.5, q0, gap0);
         if (gap1 < q1) yield return Box(name, "ghost-wall", "rune", moss, -8, 8, 4, 11, z - 0.5, z + 0.5, gap1, q1);
     }
@@ -54,23 +55,25 @@ public static class Puzzles
     static Levels.Piece[] DoorPieces()
     {
         // weaving through q from door to door means jumping: a low wall before doors 1 and 3, a gap before 2 and 4.
-        // The floor is whole but for those two gaps: z 8..16 over q -0.9..0.9 and z 24..32 over q 1.6..3.4
+        // The floor is whole but for those two gaps: z 8..16 over q -0.6..0.6 and z 24..32 over q 1.6..3.4.
+        // Wherever you come through a door or line up for the next, a wall or a gap's far side is in sight
         var list = new List<Levels.Piece>
         {
-            Ground("Corridor", -3, 3, -3, 42, -6, -0.9),
-            Ground("Corridor", -3, 3, -3, 8, -0.9, 0.9), Ground("Corridor", -3, 3, 16, 42, -0.9, 0.9),
-            Ground("Corridor", -3, 3, -3, 42, 0.9, 1.6),
+            Ground("Corridor", -3, 3, -3, 42, doorsFrom, -0.6),
+            Ground("Corridor", -3, 3, -3, 8, -0.6, 0.6), Ground("Corridor", -3, 3, 16, 42, -0.6, 0.6),
+            Ground("Corridor", -3, 3, -3, 42, 0.6, 1.6),
             Ground("Corridor", -3, 3, -3, 24, 1.6, 3.4), Ground("Corridor", -3, 3, 32, 42, 1.6, 3.4),
-            Ground("Corridor", -3, 3, -3, 42, 3.4, 6),
+            Ground("Corridor", -3, 3, -3, 42, 3.4, doorsTo),
             Low(-3, 3, -3, 7.5, 1.0, 1.7, 4, 0.9), Low(-3, 3, -3, 7.5, -3.3, -2.6, 4, 0.9),
+            Low(-3, 3, 8.5, 15.5, 4.6, doorsTo, 4, 0.9), Low(-3, 3, 8.5, 15.5, doorsFrom, -4.7, 4, 0.9),
             Low(-3, 3, 16.5, 23.5, -1.9, -1.2, 4, 1.0), Low(-3, 3, 16.5, 23.5, 2.6, 3.3, 4, 1.0),
             Low(-3, 3, 24.5, 31.5, -3.6, -2.9, 4, 1.0),
-            Low(-3, 3, 32.5, 42, 0.5, 1.2, 4, 0.9),
+            Low(-3, 3, 32.5, 42, 1.7, 2.4, 4, 0.9), Low(-3, 3, 32.5, 42, -3.2, -2.5, 4, 0.9),
         };
         list.AddRange(Door("Ghost door 1", 8, 2, 4.5));
         list.AddRange(Door("Ghost door 2", 16, -4.5, -2));
         list.AddRange(Door("Ghost door 3", 24, -1, 1));
-        list.AddRange(Door("Ghost door 4", 32, 4, 6));
+        list.AddRange(Door("Ghost door 4", 32, 3.5, doorsTo));
         return list.ToArray();
     }
 
@@ -81,7 +84,7 @@ public static class Puzzles
         start = new Vector4(0, 6, 0, 0),
         sky = "dusk",
         pieces = DoorPieces(),
-        finish = Pad(0, 4, 38, 1.2, 6, 2.5)
+        finish = Pad(0, 4, 38, 2.4, doorsTo, 2.5)
     };
 
     // ------------------------------------------------------------------ 3. Rising pillars
@@ -110,12 +113,13 @@ public static class Puzzles
     static Levels.Piece[] PillarPieces()
     {
         var list = new List<Levels.Piece> { Ground("Start", -3, 3, -3, 3.5, -8.6, -2.4), Ground("Start", -3, 3, -3, 3.5, -0.4, 4.8),
-            Low(-3, 3, -3, 3.5, -5, -4.4, 4, 0.9) };
+            Low(-3, 3, -3, 3.5, -5, -4.4, 4, 0.9), Low(-3, 3, -3, 3.5, 2.2, 2.9, 4, 0.9) };
         list.AddRange(Pillar("Rising pillar", 0, 8, 4, 12, -1, 0.8, -5, 4, 8));
         list.AddRange(Pillar("Sinking pillar", 0, 15, 14, 6, -0.8, 1, -4.6, 4.4, -8 - lowWallWide));
         list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -8.6, -2.4));
         list.Add(Box("High ledge", "island", "farisle", grass, -3.5, 3.5, 8, 14, 19, 26, -0.4, 4.8));
-        list.Add(Low(-3.5, 3.5, 19, 26, -4.7, -4, 14, 0.9));
+        list.Add(Low(-3.5, 3.5, 19, 26, -5, -4.3, 14, 0.9));
+        list.Add(Low(-3.5, 3.5, 19, 26, 2.2, 2.9, 14, 0.9));
         return list.ToArray();
     }
 
@@ -127,7 +131,7 @@ public static class Puzzles
         sky = "dusk",
         fallLimit = -8,
         pieces = PillarPieces(),
-        finish = Pad(0, 14, 23, -8.6, -4.7, 2.2)
+        finish = Pad(0, 14, 23, -8.6, -5, 2.2)
     };
 
     // ------------------------------------------------------------------ 4. Squeeze chimney
@@ -154,8 +158,8 @@ public static class Puzzles
         pieces = new[]
         {
             // on the way to where the walls are close: a gap, then a low wall
-            Ground("Chimney floor", -5, 5, -12, 2, -6, -3.4),
-            Ground("Chimney floor", -5, 5, -12, 2, -1.8, 4.6),
+            Ground("Chimney floor", -5, 5, -12, 2, -6, -3.6),
+            Ground("Chimney floor", -5, 5, -12, 2, -2.4, 4.6),
             Box("Chimney floor (raised)", "island", "farisle", grass, -5, 5, 0, 4.6, -12, 2, 4.6, 6),
             Low(-5, 5, -12, 2, 1.8, 2.5, 4, 0.9),
             ChimneyWall("Squeezing wall (left)", -1, 3.6, 0.6),
@@ -164,7 +168,8 @@ public static class Puzzles
             Box("Chimney back", "island", "farisle", rock, -5, 5, 0, 11, 2, 3, 1, 6),
             Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, -6, -1),
             Box("Top ledge", "island", "farisle", grass, -5, 5, 0, 11, 3, 10, 1, 6),
-            Low(-5, 5, 3, 10, 2.4, 3.1, 11, 0.9), // in sight from the balloon, which stands past it
+            Low(-5, 5, 2, 10, -4.4, -3.7, 11, 0.9),
+            Low(-5, 5, 2, 10, 2.4, 3.1, 11, 0.9), // in sight from the balloon, which stands past it
         },
         finish = Pad(0, 11, 6.5, 3.1, 6, 2.2, 22, 6, 8.5f) // closer and higher, clear of the chimney's walls
     };
@@ -181,18 +186,21 @@ public static class Puzzles
         fallLimit = -22,
         pieces = new[]
         {
-            Ground("Cliff top", -3, 3, -4, 4, -6, 1),
-            Low(-3, 3, -4, 4, -4.2, -3.5, 4, 0.9),
+            Ground("Cliff top", -3, 3, -4, 4, -6, 0.4),
+            Low(-3, 3, -4, 4, -3.9, -3.2, 4, 0.9),
             Box("Hidden ledge", "ledge", "rune", moss, -2.5, 2.5, -2, -1, 1.5, 11, 2.5, 5.5),
             Box("Deeper ledge", "ledge", "rune", moss, -2.5, 2.5, -7, -6, 9, 22, -2, 1.8),
+            // a low wall at the far end of each, the way you come falling: something to jump in sight the moment you land, and
+            // it catches you when you shift too far. Never at the near end: there you walk off
+            Low(-2.5, 2.5, 1.5, 11, 5, 5.5, -1, 0.8), Low(-2.5, 2.5, 9, 22, -2, -1.4, -6, 0.8),
             // over a gap beside each ledge, a higher one: something to jump there too. They start past the cliff and past
             // the hidden ledge's near end, so from the cliff the side view shows only the ledge you need
-            Box("Ledge beside it", "ledge", "farisle", grass, -2.5, 2.5, -2, -0.1, 5.5, 11, 6.8, 9.5),
+            Box("Ledge beside it", "ledge", "farisle", grass, -2.5, 2.5, -2, -0.1, 5.5, 11, 6.8, 9.1),
             Box("Ledge beside it", "ledge", "farisle", grass, -2.5, 2.5, -7, -5.1, 12, 21, -5.6, -3.3),
-            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -11, 21, 31, -3.2, 3),
-            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, -8, -5),
-            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, 3, 7),
+            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -11, 21, 31, -3, 3),
+            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, -6.6, -4.2),
+            Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, 3, 6.6),
         },
-        finish = Pad(0, -11, 27, -3.2, 3, 2.5, 24) // higher: you come down onto the valley
+        finish = Pad(0, -11, 27, -3, 3, 2.5, 24) // higher: you come down onto the valley
     };
 }
