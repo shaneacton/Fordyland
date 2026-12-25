@@ -41,10 +41,22 @@ public static class Garden
             shape = () => Decor4.Block(-18.4, 18.4, G - 0.1, G + 3.4, 7.7, 8.4, b.q0, b.q1) };
     }
 
+    const double middle = -0.4; // the middle of the way's bed along q: wide things stand there, whole and clear of both gaps
+
+    // a shape's stations along q, cut off at the edges of the bed it stands on: nothing hangs over a gap (HangingOverGaps)
+    static Decor4.Station[] OnBed(double q, Decor4.Station[] st)
+    {
+        foreach (Beds.Bed b in beds)
+            if (q >= b.q0 && q <= b.q1) return Decor4.Within(st, Math.Max(b.q0, st[0].q), Math.Min(b.q1, st[st.Length - 1].q));
+        return st;
+    }
+
     static IEnumerable<Levels.Piece> Pine(string name, double x, double z, double q, double height)
     {
+        double width = 0.45 * height;
         yield return Decor(name + " (trunk)", "tree", trunk, () => Decor4.Trunk(At(x, z, q), height * 0.4, 0.22 + 0.03 * height));
-        yield return Decor(name, "tree", needles, () => Decor4.PineCrown(At(x, z, q), height * 0.22, height * 0.8, 0.45 * height));
+        yield return Decor(name, "tree", needles, () => Decor4.PineCrown(At(x, z, q), height * 0.22, height * 0.8, width,
+            OnBed(q, Decor4.Round(q, width, 7, 0.12, 0.5, false))));
     }
 
     static IEnumerable<Levels.Piece> Person(string name, double x, double z, double q, double size, Color shirt,
@@ -78,16 +90,16 @@ public static class Garden
         };
 
         // the woods by the start: pines, and a round tree leaning over the path
-        list.AddRange(Pine("Pine tree", -4.5, -11, 0, 5.5));
-        list.AddRange(Pine("Small pine", -7, -6.5, 1.2, 4));
-        list.AddRange(Pine("Pine tree", -9.5, 2, 0, 6.5));
-        list.AddRange(Pine("Pine tree", 9.5, -4, -1, 6));
-        list.AddRange(Pine("Pine tree", -8.5, 11, -2.6, 5.5));
-        list.AddRange(Pine("Pine tree", 9, 12, 1, 6.5));
-        list.Add(Decor("Round tree (trunk)", "tree", trunk, () => Decor4.Trunk(At(4.2, -9), 3.4, 0.35, -0.35)));
+        list.AddRange(Pine("Pine tree", -4.5, -11, middle, 5.5));
+        list.AddRange(Pine("Small pine", -7, -6.5, 0.1, 4));
+        list.AddRange(Pine("Pine tree", -9.5, 2, middle, 6.5));
+        list.AddRange(Pine("Pine tree", 9.5, -4, -0.6, 6));
+        list.AddRange(Pine("Pine tree", -8.5, 11, -0.8, 5.5));
+        list.AddRange(Pine("Pine tree", 9, 12, middle, 6.5));
+        list.Add(Decor("Round tree (trunk)", "tree", trunk, () => Decor4.Trunk(At(4.2, -9, middle), 3.4, 0.35, -0.35)));
         list.Add(Decor("Round tree", "tree", leaves, () => Mesh4.Combine(
-            Decor4.Ball(new Vec4(2.6, G + 4.4, -9, 0), 2.4),
-            Decor4.Ball(new Vec4(4.2, G + 5.2, -9.6, 0.6), 1.5))));
+            Decor4.Ball(new Vec4(2.6, G + 4.4, -9, middle), 2.4),
+            Decor4.Ball(new Vec4(4.2, G + 5.2, -9.6, 0.4), 1.5))));
 
         // mushrooms
         foreach (double[] m in new[] { new[] { -2.5, -8, 0, 0.5 }, new[] { -3.2, -7.3, 0.4, 0.38 }, new[] { -2.2, -7, -0.5, 0.3 } })
@@ -106,8 +118,8 @@ public static class Garden
             Decor4.Crystal(At(5.4, -5, 0), 2.6, 0.4, 0.7, 0.8, 0.1, 0, 0.45)));
         list.Add(Decor("Crystal", "crystal", violet, () => Decor4.Crystal(At(-4.5, -3, 0), 2.4, 0.45, 1, -1.2)));
 
-        // the gateway the path runs through
-        list.Add(Decor("Gateway", "arch", stone, () => Decor4.Arch(At(0, 0), 2.2, 3.4)));
+        // the gateway the path runs through: narrower along q than across the path, so all of it stands on the way's bed
+        list.Add(Decor("Gateway", "arch", stone, () => Decor4.Arch(At(0, 0, middle), 2.2, 3.4, 0.3, 1.8)));
 
         // a picnic: a table with chairs on every side, the 4th dimension's sides too
         list.Add(Decor("Picnic table", "table", wood, () => Decor4.Table(At(-5.5, 4), 1.0, 1.1, 1.0)));
@@ -151,7 +163,7 @@ public static class Garden
         start = new Vector4(0, 8, -15, 0),
         sky = "dusk",
         pieces = Pieces(),
-        finish = new Levels.Finish { from = new Vec4(0, G, 16, -3.2), to = new Vec4(0, G, 16, 2.2),
+        finish = new Levels.Finish { from = new Vec4(0, G, 16, -2.8), to = new Vec4(0, G, 16, 2),
                                      viewPitch = 15, viewDistance = 6, rideDistance = 6.2f } // in front of the giant, not behind it
     };
 }
