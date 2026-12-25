@@ -73,7 +73,7 @@ public static class Puzzles
         list.AddRange(Door("Ghost door 1", 8, 2, 4.5));
         list.AddRange(Door("Ghost door 2", 16, -4.5, -2));
         list.AddRange(Door("Ghost door 3", 24, -1, 1));
-        list.AddRange(Door("Ghost door 4", 32, 3.5, doorsTo));
+        list.AddRange(Door("Ghost door 4", 32, 3.5, 4.8));
         return list.ToArray();
     }
 

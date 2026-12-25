@@ -415,6 +415,16 @@ public class LevelManager : MonoBehaviour
         }
     }
 
+    /// <summary>The waddlers about you that are still up, each as [x, y, z, q] (Squench's "where", for scripts that play).</summary>
+    public string WaddlersNow()
+    {
+        var all = new List<string>();
+        foreach (Waddler w in waddlers)
+            if (w.shown && w.squashedAt < 0)
+                all.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[{0:0.###},{1:0.###},{2:0.###},{3:0.###}]", w.at.x, w.at.y, w.at.z, w.q));
+        return string.Join(",", all.ToArray());
+    }
+
     static void SetActive(Waddler w, bool on)
     {
         foreach (Entity e in w.parts)

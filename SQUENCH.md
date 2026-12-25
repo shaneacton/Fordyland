@@ -102,9 +102,12 @@ to q, top) with gaps of 1.2 to 2, steps of 0.8-1 or low walls of about 1 between
 **And something to jump is in sight from every spot you can stand on**, at any q, not only along the way, without moving first: 4.2 of q shows to each side of you in any window, so
 a wall or step stands within 4.1 of every q there is ground at (the levels were laid out for 3.6; the rest is margin), or a gap with its far side within that. A bed between two gaps is therefore at most about 4.5 long, or has a wall of its own. A slab with both edges showing and nothing beyond is the very picture the owner disliked. Decorations go
 through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap: not a crown, a post or a beam (`Assets/Squench/Editor/HangingOverGaps.cs` lists what does, in any level). `Assets/Squench/Editor/FlatStretches.cs` measures every level
-(`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight along each camera route, from every q there is ground at (all but inside doorways, between their posts, and one spot at the very back lip of the shuttle): run it when you add or change ground.
+(`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight from all over the ground, right up to the rims (all but thin lips at the sides of the two moving rides, the shuttle and the drifting islands): run it when you add or change ground.
 **A squashed walker never bounces you into a gap.** With the direction held, the bounce carries you about 3 (up to 3.5) from where you hit it, which is up to 1 past its middle: along q
-(with Space held too it is about 5.7, and there it lands on ground as well) a step up stands right behind the walker, and in 3D it keeps at least 4 from its island's far end.
+(with Space held too it is about 5.7, and there it lands on ground as well) a step up stands right behind the walker. **In 3D** you come down 1.6 to 4.1 past the waddler's
+middle with W held, and 5.7 to 7.3 past it with Space held too. So either its island goes on for all of that (where nothing follows straight ahead), or the next gap lies between
+the two: the island ends at least 3.9 past the waddler and the next one begins at most 5.5 past it, across all of its walk (which is why each walks only 1.3 to either side).
+`Tools/squash-bot.mjs` squashes each one at the front, middle and back of its head, with and without Space: run it when you move a waddler or an island.
 Where a ride ends (the shuttle, the drifting islands) a low wall stands at the last bit of q.
 On ground that drifts (the shuttle), a jump keeps you riding: `PlayerController.ridingDrift` goes on carrying you until you
 stand on something else, and a wall that holds you up in q stops the carrying (`heldUp`).
@@ -319,7 +322,7 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
     "Play it" on finished work opens the game at the level its agent named, the check looks at one with
     `check.mjs . --at "The 4D garden"`, and film scripts use `f.play("The 4D garden")`. New levels in `Levels.all` are found by
     themselves. With `x`, `y`, `z` and `q` as well (`m.play('The spire', { x: 5.7, y: 7.6, z: 2.3, q: 1 })`) you start right at that spot.
-  - **where**: for scripts that play (moments, films): `m.ask('where')` gives x, y, z, q, grounded, level, checkpoint, finished, respawns.
+  - **where**: for scripts that play (moments, films): `m.ask('where')` gives x, y, z, q, grounded, level, checkpoint, finished, respawns, and `waddlers`: [x, y, z, q] of each one about you that is still up.
 - `Assets/Squench/Editor/SquenchBuild.cs`: `SquenchBuild.Build`, a release Windows 64-bit player in
   `SquenchBuild/`. Not a development build, so no "Development Build" mark or error console is drawn over the
   game. It sets windowed and resizable only for this build and puts the player settings back afterwards.

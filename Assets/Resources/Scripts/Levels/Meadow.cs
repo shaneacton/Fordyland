@@ -38,10 +38,12 @@ public static class Meadow
         return st.ToArray();
     }
 
+    static int Sides(double r) { return r > 4 ? 18 : 14; }
+
     // a round island centred at (0, z), its top 'r' wide, laid in beds along q, with a grass carpet and rocky roots
     static void Island(List<Levels.Piece> list, string name, double z, double r, int seed, Beds.Bed[] beds)
     {
-        int sides = r > 4 ? 18 : 14;
+        int sides = Sides(r);
         foreach (Beds.Bed bed in beds)
         {
             Beds.Bed b = bed;
@@ -106,11 +108,12 @@ public static class Meadow
             Beds.Cut(beds, Still(), (b, st) => Decor4.Crystal(At(x + 0.7, z + 0.5, b.top), 1.3, 0.28, 1, 0, 0.2, 0.1, 0, st))), true));
     }
 
-    // the islands' centres (z) and top radii: gaps of 0.6 to 2.2 between them, an easy hop each. A waddler
-    // stands at least 4 in front of its island's far end, so the bounce off its head (about 3) never drops you into the gap
+    // the islands' centres (z) and top radii: gaps of 0.6 to 2.2 between them, an easy hop each. The
+    // bounce off a waddler lands you 1.6 to 3.8 past its middle with W held, and 5.1 to 7.2 past it with Space held too: there is
+    // ground at both, with the next gap between them, or the island goes on for all of it (Tools/squash-bot.mjs tries them all)
     static readonly double[][] isles =
     {
-        new[] { 0.0, 4.85 }, new[] { 11.5, 4.85 }, new[] { 23.5, 5.9 }, new[] { 33.0, 2.95 }, new[] { 44, 5.85 }, new[] { 54.0, 3 }, new[] { 63.5, 5 },
+        new[] { 0.0, 4.85 }, new[] { 11.5, 5.1 }, new[] { 23.5, 5.9 }, new[] { 33.0, 2.95 }, new[] { 44, 5.85 }, new[] { 54.0, 3.2 }, new[] { 64.1, 5.6 },
     };
     static readonly string[] isleNames =
     {
@@ -146,7 +149,7 @@ public static class Meadow
         var list = new List<Levels.Piece>();
         for (int i = 0; i < isles.Length; i++) Island(list, isleNames[i], isles[i][0], isles[i][1], 60 + 10 * i, beds[i]);
         foreach (double[] w in walls)
-            list.Add(Beds.Wall("Low wall across the 4th dimension", 0, isles[(int)w[0]][0], isles[(int)w[0]][1], w[1], w[2], w[3], 1, 18));
+            list.Add(Beds.Wall("Low wall across the 4th dimension", 0, isles[(int)w[0]][0], isles[(int)w[0]][1], w[1], w[2], w[3], 1, Sides(isles[(int)w[0]][1])));
 
         // ---- the starting island: a tree and some tufts at the rim, the way ahead left open; crystals over the gap to the left
         Beds.Bed[] on = beds[0];
@@ -207,7 +210,7 @@ public static class Meadow
                 Decor4.Shard(new Vec4(0, 0, 0, 0), 1.3, 0.34, Decor4.Along(Q0, Q1, 25, t =>
                 {
                     double a = a0 + t * Math.PI * 4;
-                    return new Vec4(8.5 * Math.Cos(a), Top + 2.5 + 2.2 * Math.Sin(t * Math.PI * 6 + a0), 74 + 5 * Math.Sin(a), 0);
+                    return new Vec4(8.5 * Math.Cos(a), Top + 2.5 + 2.2 * Math.Sin(t * Math.PI * 6 + a0), 75.3 + 5 * Math.Sin(a), 0);
                 }))));
         }
         on = beds[6];
@@ -244,19 +247,19 @@ public static class Meadow
         pieces = Pieces(),
         walkers = new[]
         {
-            Walk(12.3, -2.6, 2.6, 0.25f, -3, 1.8),
-            Walk(12.3, 2.6, -2.6, 0.5f, 14, 17.4),
-            Walk(25.6, 3, -3, 0.6f, -3, 2),
-            Walk(42.5, -3.4, 3.4, 0.1f, 5, 10.6, 1.6f),
-            Walk(46.2, 3.4, -3.4, 0.45f, 5, 10.6, 1.6f),
-            Walk(43.5, 3.4, -3.4, 0.3f, 11.4, 17.4, 1.6f),
-            Walk(62, -2.8, 2.8, 0.7f, 13, 17.8),
+            Walk(12.7, -1.4, 1.4, 0.25f, -3, 1.8, 1.1f),
+            Walk(12.7, 1.4, -1.4, 0.5f, 14, 17.4, 1.1f),
+            Walk(21.9, 1.4, -1.4, 0.6f, -3, 2, 1.1f),       // before the low wall: its bounce takes you over
+            Walk(42, -2.9, -0.6, 0.1f, 5, 10.6, 1.1f),      // two side by side
+            Walk(42, 0.6, 2.9, 0.45f, 5, 10.6, 1.1f),
+            Walk(46, 1.4, -1.4, 0.3f, 11.4, 17.4, 1.1f),
+            Walk(62, -1.6, 1.6, 0.7f, 13, 17.8, 1.1f),
         },
         checkpoints = new[]
         {
-            new Levels.Checkpoint { name = "Checkpoint 1", at = new Vector4(0, 6, 20.5f, 0), halfWidth = 5, q0 = -3, q1 = 2,
+            new Levels.Checkpoint { name = "Checkpoint 1", at = new Vector4(0, 6, 18.9f, 0), halfWidth = 5, q0 = -3, q1 = 2,
                                     tip = "Hold Space as you land on a waddler to bounce higher" },
-            new Levels.Checkpoint { name = "Checkpoint 2", at = new Vector4(0, 6, 40.5f, 8), halfWidth = 5.5f, q0 = 5, q1 = 17.4f,
+            new Levels.Checkpoint { name = "Checkpoint 2", at = new Vector4(0, 6, 39.6f, 8), halfWidth = 5.5f, q0 = 5, q1 = 17.4f,
                                     tip = "Bump into one from the side and you're back here" },
             new Levels.Checkpoint { name = "Checkpoint 3", at = new Vector4(0, 6, 60, 15.7f), halfWidth = 5, q0 = 13, q1 = 17.8f,
                                     tip = "Hop in the balloon to fly to the next level" },

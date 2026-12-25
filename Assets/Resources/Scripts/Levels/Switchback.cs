@@ -62,12 +62,12 @@ public static class Switchback
         Island(list, "Starting island", 0, 4.5, QA - H, 1.8);
         Low(list, 0, 4.5, -2.5, -1.8);
         Island(list, "Stone beside it", 0, 3.5, 3.2, 5.4, Top + 0.9);
-        Island(list, "Hop isle", 10, 4, QA - H, QA + H);
-        Low(list, 10, 4, 1.7, 2.4);
-        Island(list, "Hop isle (raised)", 10, 4, -6.4, QA - H, Top + 0.8);
-        Island(list, "Waddle isle", 20, 4.5, QA - H, QA + H);
-        Island(list, "Waddle isle (raised)", 20, 4.5, QA + H, 6.4, Top + 0.8);
-        Island(list, "Stone beside it", 20, 4.5, -6.6, -4.2);
+        Island(list, "Hop isle", 10, 4.3, QA - H, QA + H);
+        Low(list, 10, 4.3, 1.7, 2.4);
+        Island(list, "Hop isle (raised)", 10, 4.3, -6.4, QA - H, Top + 0.8);
+        Island(list, "Waddle isle", 20, 4.6, QA - H, QA + H);
+        Island(list, "Waddle isle (raised)", 20, 4.6, QA + H, 6.4, Top + 0.8);
+        Island(list, "Stone beside it", 20, 4.6, -6.6, -4.2);
         // first ring island: reached in 3D, left along q (B)
         Island(list, "First ring island", 30, 4.5, QA - H, 2.4);
         Low(list, 30, 4.5, QA - H, -2.4);
@@ -87,15 +87,15 @@ public static class Switchback
         Island(list, "Second ring island (raised)", 30, 4.5, 39.4, 43, Top + 0.8);
 
         // ---- C: 3D, along z at q 37
-        Island(list, "Lantern isle", 40, 4, QC - H, QC + H);
-        Island(list, "Lantern isle (raised)", 40, 4, QC + H, 43.4, Top + 0.8);
-        Low(list, 40, 4, QC - H, 34.7);
-        Island(list, "Wide green", 50, 4.5, QC - H, 38.8);
-        Island(list, "Stone beside it", 50, 4.5, 30.4, 32.8, Top + 0.9);
-        Island(list, "Stone beside it", 50, 4.5, 40, 42.4);
-        Island(list, "Small isle", 60, 4, QC - H, QC + H);
-        Island(list, "Small isle (raised)", 60, 4, 30.6, QC - H, Top + 0.8);
-        Low(list, 60, 4, 39.3, QC + H);
+        Island(list, "Lantern isle", 40, 4.3, QC - H, QC + H);
+        Island(list, "Lantern isle (raised)", 40, 4.3, QC + H, 43.4, Top + 0.8);
+        Low(list, 40, 4.3, QC - H, 34.7);
+        Island(list, "Wide green", 50, 4.6, QC - H, 38.8);
+        Island(list, "Stone beside it", 50, 4.6, 30.4, 32.8, Top + 0.9);
+        Island(list, "Stone beside it", 50, 4.6, 40, 42.4);
+        Island(list, "Small isle", 60, 4.3, QC - H, QC + H);
+        Island(list, "Small isle (raised)", 60, 4.3, 30.6, QC - H, Top + 0.8);
+        Low(list, 60, 4.3, 39.3, QC + H);
         Island(list, "Third ring island", 70, 4.5, QC - H, 39.4);
         Low(list, 70, 4.5, QC - H, 34.6);
         Tree(list, -3.4, 50, QC - H, 38.8, 0.9);
@@ -113,12 +113,12 @@ public static class Switchback
         Island(list, "Fourth ring island (raised)", 70, 4.5, 88.2, 91.8, Top + 0.8);
 
         // ---- E: 3D, along z at q 86, to the finish
-        Island(list, "Last hop", 80, 4, 84.2, QE + H);
-        Island(list, "Stone beside it", 80, 4, 80.6, 82.7, Top + 0.9);
-        Low(list, 80, 4, 88.3, QE + H);
-        Island(list, "Last green", 90, 4, QE - H, 87.8);
-        Island(list, "Stone beside it", 90, 4, 89.3, 91.4);
-        Low(list, 90, 4, QE - H, 83.7);
+        Island(list, "Last hop", 80, 4.3, 84.2, QE + H);
+        Island(list, "Stone beside it", 80, 4.3, 80.6, 82.7, Top + 0.9);
+        Low(list, 80, 4.3, 88.3, QE + H);
+        Island(list, "Last green", 90, 4.6, QE - H, 87.8);
+        Island(list, "Stone beside it", 90, 4.6, 89.3, 91.4);
+        Low(list, 90, 4.6, QE - H, 83.7);
         Island(list, "Finish island", 100, 4.5, QE - H, QE + H);
         Island(list, "Finish island (raised)", 100, 4.5, QE + H, 92.4, Top + 0.8);
         Low(list, 100, 4.5, QE - H, 83.7);
@@ -140,7 +140,7 @@ public static class Switchback
     static Levels.Walker Waddle(double z, double x0, double x1, double q, float phase, double left = H, double right = H)
     {
         return new Levels.Walker { from = new V3((float)x0, (float)Top, (float)z), to = new V3((float)x1, (float)Top, (float)z),
-                                   phase = phase, qMin = (float)(q - left), qMax = (float)(q + right) };
+                                   phase = phase, speed = 1.1f, qMin = (float)(q - left), qMax = (float)(q + right) };
     }
 
     // a walker pacing along q on a side-view platform at z, from q0 to q1, on ground at height 'top'
@@ -167,15 +167,15 @@ public static class Switchback
         pieces = Pieces(),
         walkers = new[]
         {
-            // 3D stretches: waddlers
-            Waddle(9.7, -2.4, 2.4, QA, 0.2f, H, 1.6),
-            Waddle(20.2, 2.8, -2.8, QA, 0.6f),
-            Waddle(39.6, -2.4, 2.4, QC, 0.4f, 2.2, H),
-            Waddle(48.2, -3, 3, QC, 0.1f, H, 1.9),
-            Waddle(50.3, 3, -3, QC, 0.55f, H, 1.9),
-            Waddle(59.6, -2.4, 2.4, QC, 0.8f, H, 2.2),
-            Waddle(79.6, 2.4, -2.4, QE, 0.3f, 1.8, 2.2),
-            Waddle(89.6, -2.4, 2.4, QE, 0.7f, 2.2, 1.8),
+            // 3D stretches: waddlers where the bounce lands on ground: 1.6 to 3.8 past them with W, 5.1 to 7.2 with W and Space (Meadow.isles)
+            Waddle(10.4, -1.3, 1.3, QA, 0.2f, H, 1.6),
+            Waddle(20.6, 1.3, -1.3, QA, 0.6f),
+            Waddle(40.4, -1.3, 1.3, QC, 0.4f, 2.2, H),
+            Waddle(47.3, -1.3, 1.3, QC, 0.1f, H, 1.9),
+            Waddle(50.7, 1.3, -1.3, QC, 0.55f, H, 1.9),
+            Waddle(60.4, -1.3, 1.3, QC, 0.8f, H, 2.2),
+            Waddle(80.4, 1.3, -1.3, QE, 0.3f, 1.8, 2.2),
+            Waddle(90.6, -1.3, 1.3, QE, 0.7f, 2.2, 1.8),
             // side stretches: walkers along q, never near the spot where a jump from the platform before comes down
             Pace(30, 12.8, 13.8, 0.3f),
             Pace(30, 25.4, 27.0, 0.7f),

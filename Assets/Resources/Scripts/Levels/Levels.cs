@@ -264,8 +264,9 @@ public static class Levels
         list.Add(StoneWall(0, 0, -6.9, -6.2, 0.9));
         list.Add(StoneWall(0, 0, 7.6, 8.3, 0.9));
         foreach (Beds.Bed b in Dusk.shuttleBeds) list.Add(Part("Shuttle", shuttleFrom, shuttleTo, b.q0, b.q1, "shuttle"));
-        // two on either side of the gap, so that one is in sight from its rims too, and one at the very end, where the ride stops
-        list.Add(PartWall(shuttleFrom, shuttleTo, -8.8, -8.1, 0.8));
+        // one at either end, where the ride stops, and two on either side of the gap, so that one is in sight from its rims too
+        list.Add(PartWall(shuttleFrom, shuttleTo, -10, -9.6, 0.8));
+        list.Add(PartWall(shuttleFrom, shuttleTo, -7.4, -6.7, 0.8));
         list.Add(PartWall(shuttleFrom, shuttleTo, -4.1, -3.4, 0.8));
         list.Add(PartWall(shuttleFrom, shuttleTo, 3.4, 4.1, 0.8));
         list.Add(PartWall(shuttleFrom, shuttleTo, 6.6, 7.3, 0.8));
@@ -304,9 +305,10 @@ public static class Levels
             pieces = new[]
             {
                 Island("First island", firstFrom, firstTo),
+                PartWall(firstFrom, firstTo, -6, -5.6, 0.8), // where the ride stops, at either end
                 PartWall(firstFrom, firstTo, -2.6, -1.9, 0.8),
                 PartWall(firstFrom, firstTo, 2.2, 2.9, 0.8),
-                PartWall(firstFrom, firstTo, 5.6, 6, 0.8), // where the ride stops
+                PartWall(firstFrom, firstTo, 5.6, 6, 0.8),
                 Part("Second island", secondFrom, secondTo, -6, -2.3),
                 Part("Second island", secondFrom, secondTo, -0.5, 6),
                 PartWall(secondFrom, secondTo, 2.1, 2.8, 0.8),
