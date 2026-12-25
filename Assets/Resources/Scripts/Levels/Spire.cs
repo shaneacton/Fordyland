@@ -423,9 +423,9 @@ public static class Spire
         {
             Tip(112, 7.6, 3, "No ledge ahead?", "It goes on further along the 4th dimension: hop over the gap with X"),
             Tip(212, 42.3, 3, "The next cap is over the gap", "Hop onto it with X, and hold X as it throws you up"),
-            // these two stay until you are up
-            Tip(238, 20.4, 4.4, "Kick from wall to wall", "Push into a wall with Z or X and press Space, then the other wall", true),
-            Tip(cleft, 35.6, 4.4, "Kick from rock to rock", "Push into a rock with A or D and press Space, then the other rock", true),
+            // these two stay until you are up. They end below the lantern above them: its own words are for what comes next
+            Tip(238, 19.4, 3, "Kick from wall to wall", "Push into a wall with Z or X and press Space, then the other wall", true),
+            Tip(cleft, 34.6, 3.3, "Kick from rock to rock", "Push into a rock with A or D and press Space, then the other rock", true),
         },
         arrows = new[]
         {

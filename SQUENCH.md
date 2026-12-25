@@ -202,7 +202,7 @@ of the six stretches is (round steps, side climb, carrying stone, cleft, bounce 
 
 New kinds of piece, for any level: `Piece.spring` (a bounce cap: standing on it throws you that high; teal, the only teal thing;
 shape round the origin, at `position`), `Piece.loose` (a loose stone: pale and sandy; shakes 1 s under you, drops, is back 2.6 s later or when you respawn).
-`Checkpoint.ledge` is a lantern reached by standing on its ledge, `Tip.y/tall` a tip at one height only, `Tip.stays` one that is shown for as long as you are there (the wall kicks),
+`Checkpoint.ledge` is a lantern reached by standing on its ledge, `Tip.y/tall` a tip at one height only, `Tip.stays` one that is shown for as long as you are there (the wall kicks; it must end below the next lantern, or it talks over it),
 `WayArrow.yMin/yMax/qMin/qMax/left/up` an arrow at some heights and q, or pointing left or up.
 From every spot on every ledge there is something to jump in the side view, which shows 3.6 of q to each side. So a ledge is about 4 long in q, with a stone
 over a gap of about 1 past both ends (`Beside`), or a raised end where such a stone would look like the way on (`RaisedEnd`). The carrying
