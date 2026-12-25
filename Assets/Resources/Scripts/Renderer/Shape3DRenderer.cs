@@ -57,14 +57,25 @@ public class Shape3DRenderer : MonoBehaviour
         }
     }
 
-    public void updateMesh(Slice slice) {
+    /// <summary>onlyMoved: the slice has the triangles that are shown now, only with their corners elsewhere.</summary>
+    public void updateMesh(Slice slice, bool onlyMoved = false) {
         if (mesh == null) {
             mesh = new Mesh();
             mesh.MarkDynamic();
             meshFilter.mesh = mesh;
         }
+        if (slice.IsEmpty && !gameObject.activeSelf && mesh.vertexCount == 0) return; // still nothing there
         gameObject.SetActive(!slice.IsEmpty);
 
+        if (onlyMoved && mesh.vertexCount == slice.triangles.Count)
+        {
+            vertices.Clear();
+            foreach (int i in slice.triangles) vertices.Add(slice.points[i]);
+            mesh.SetVertices(vertices);
+            mesh.RecalculateBounds();
+            if (meshCollider.enabled) refreshCollider();
+            return;
+        }
         // every triangle gets its own corners, so that flat sides are shaded flat
         vertices.Clear();
         normals.Clear();

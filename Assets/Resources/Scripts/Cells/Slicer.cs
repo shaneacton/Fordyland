@@ -50,9 +50,24 @@ public class Slicer
     public void SliceQ(Mesh4 mesh, double q, Slice result)
     {
         result.Clear();
+        int band = mesh.BandAt(q);
+        if (band < 0) return;
+        Mesh4.BandCut known = mesh.CutOf(band);
+        if (known != null)
+        {
+            for (int i = 0; i < known.edges.Length; i += 2)
+            {
+                Vec4 from = mesh.verts[known.edges[i]], to = mesh.verts[known.edges[i + 1]];
+                Vec4 p = from + (to - from) * ((q - from.q) / (to.q - from.q));
+                result.points.Add(new Vector3((float)p.x, (float)p.y, (float)p.z));
+            }
+            result.triangles.AddRange(known.triangles);
+            result.normals.AddRange(known.normals);
+            return;
+        }
         cutIds.Clear();
         cutPoints.Clear();
-        for (int t = 0; t < mesh.TetCount; t++)
+        foreach (int t in mesh.BandTets(band))
         {
             int n = CutTet(mesh, t, 3, q);
             if (n == 0) continue;
@@ -62,6 +77,9 @@ public class Slicer
             for (int i = 1; i + 1 < n; i++) result.AddTriangle(polygon[0], polygon[i + 1], polygon[i], normal);
         }
         foreach (Vec4 p in cutPoints) result.points.Add(new Vector3((float)p.x, (float)p.y, (float)p.z));
+        var edges = new int[2 * cutPoints.Count];
+        foreach (KeyValuePair<long, int> cut in cutIds) { edges[2 * cut.Value] = (int)(cut.Key >> 32); edges[2 * cut.Value + 1] = (int)(uint)cut.Key; }
+        mesh.KeepCut(band, new Mesh4.BandCut { edges = edges, triangles = result.triangles.ToArray(), normals = result.normals.ToArray() });
     }
 
     /// <summary>The 2D slice at (x, z), with q across and y up, made SideDepth thick along the view.</summary>
@@ -99,6 +117,7 @@ public class Slicer
         outlineIds.Clear();
         outline.Clear();
         next.Clear();
+        if (!mesh.MayMeet(x, z)) return;
         for (int t = 0; t < mesh.TetCount; t++)
         {
             int n = CutTet(mesh, t, 2, z);

@@ -164,6 +164,43 @@ public static class Decor4
         return Shapes4.Box(x1 - x0, y1 - y0, z1 - z0, q1 - q0).Transformed(p => p + centre);
     }
 
+    /// <summary>
+    /// Ground with any convex outline: 'outline' is x, z, x, z... of its top, upright from y0 to y1, there from q0 to q1.
+    /// 'taper' makes its underside smaller (1: as big as the top), and 'inset' shorter in q at both ends, so the side view shows
+    /// it narrowing downwards too. All its sides are flat, so its collider is exactly what you see.
+    /// </summary>
+    public static Mesh4 Shelf(double[] outline, double y0, double y1, double q0, double q1, double taper = 1, double inset = 0)
+    {
+        int n = outline.Length / 2;
+        double mx = 0, mz = 0;
+        for (int k = 0; k < n; k++) { mx += outline[2 * k] / n; mz += outline[2 * k + 1] / n; }
+        var b = new Mesh4.Builder();
+        var v = new int[2, 2, n + 1]; // end in q, level (bottom, top), corner; the last corner is the middle
+        for (int end = 0; end < 2; end++)
+            for (int level = 0; level < 2; level++)
+            {
+                double s = level == 0 ? taper : 1, y = level == 0 ? y0 : y1, i = level == 0 ? inset : 0, q = end == 0 ? q0 + i : q1 - i;
+                for (int k = 0; k < n; k++)
+                    v[end, level, k] = b.AddVertex(new Vec4(mx + (outline[2 * k] - mx) * s, y, mz + (outline[2 * k + 1] - mz) * s, q));
+                v[end, level, n] = b.AddVertex(new Vec4(mx, y, mz, q));
+            }
+        for (int k = 0; k < n; k++)
+        {
+            int next = (k + 1) % n;
+            b.AddCube(new[]
+            {
+                v[0, 0, k], v[0, 0, next], v[0, 1, k], v[0, 1, next],
+                v[1, 0, k], v[1, 0, next], v[1, 1, k], v[1, 1, next]
+            });
+            for (int i = 0; i < 2; i++)
+            {
+                b.AddPrism(v[0, i, n], v[0, i, k], v[0, i, next], v[1, i, n], v[1, i, k], v[1, i, next]);
+                b.AddPrism(v[i, 0, n], v[i, 0, k], v[i, 0, next], v[i, 1, n], v[i, 1, k], v[i, 1, next]);
+            }
+        }
+        return b.Build();
+    }
+
     // ------------------------------------------------------------------ round things
 
     /// <summary>A 4D ball (a glome, cut into rings): a ball in the 3D view that grows and shrinks, a disc in the side view.</summary>

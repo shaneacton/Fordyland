@@ -26,6 +26,100 @@ public class Mesh4
         for (int t = 0; t < TetCount; t++) normals[t] = TetNormal(t);
     }
 
+    // ------------------------------------------------------------------ what a slice at q has to look at
+    // Between two neighbouring q's where vertices lie (a band), the same tetrahedra are cut wherever the slice is taken. Each
+    // band's list is made the first time it is needed, so a slice looks at its own few tetrahedra instead of all of them.
+
+    double[] bandEnds;     // the q's where vertices lie, in order
+    int[][] bandTets;      // the tetrahedra that reach across band i, from bandEnds[i] (not in it) to bandEnds[i + 1] (in it)
+    bool[] bandStill;      // whether the slice is the same everywhere in band i
+    static readonly int[] none = new int[0];
+
+    /// <summary>The band q lies in; -1 when the shape is not there at q.</summary>
+    public int BandAt(double q)
+    {
+        if (bandEnds == null)
+        {
+            var ends = new double[verts.Length];
+            for (int i = 0; i < ends.Length; i++) ends[i] = verts[i].q;
+            Array.Sort(ends);
+            int n = 0;
+            for (int i = 0; i < ends.Length; i++) if (n == 0 || ends[i] != ends[n - 1]) ends[n++] = ends[i];
+            Array.Resize(ref ends, n);
+            bandTets = new int[Math.Max(0, n - 1)][];
+            bandStill = new bool[Math.Max(0, n - 1)];
+            bandEnds = ends;
+        }
+        int last = bandEnds.Length - 1;
+        if (last < 1 || !(q > bandEnds[0]) || q > bandEnds[last]) return -1;
+        int lo = 0, hi = last; // bandEnds[lo] < q <= bandEnds[hi]
+        while (hi - lo > 1) { int mid = (lo + hi) / 2; if (bandEnds[mid] < q) lo = mid; else hi = mid; }
+        return lo;
+    }
+
+    /// <summary>The tetrahedra that a slice in this band cuts, in their order.</summary>
+    public int[] BandTets(int band)
+    {
+        if (band < 0) return none;
+        if (bandTets[band] == null)
+        {
+            var list = new List<int>();
+            double from = bandEnds[band], to = bandEnds[band + 1];
+            bool still = true;
+            for (int t = 0; t < TetCount; t++)
+            {
+                double a = verts[tets[4 * t]].q, b = verts[tets[4 * t + 1]].q, c = verts[tets[4 * t + 2]].q, d = verts[tets[4 * t + 3]].q;
+                if (Math.Min(Math.Min(a, b), Math.Min(c, d)) > from || Math.Max(Math.Max(a, b), Math.Max(c, d)) < to) continue;
+                list.Add(t);
+                // a boundary that does not lean in q stays where it is as q changes
+                Vec4 m = normals[t];
+                if (Math.Abs(m.q) > 1e-9 * (Math.Abs(m.x) + Math.Abs(m.y) + Math.Abs(m.z))) still = false;
+            }
+            bandStill[band] = still;
+            bandTets[band] = list.ToArray();
+        }
+        return bandTets[band];
+    }
+
+    /// <summary>Whether the slice looks the same at every q in this band, so that it need not be cut again in it.</summary>
+    public bool BandIsStill(int band)
+    {
+        if (band < 0) return true;
+        BandTets(band);
+        return bandStill[band];
+    }
+
+    // How a slice in band i is put together, once it has been cut there (Slicer.SliceQ): the edge each point lies on, two vertices
+    // each, and its triangles. In one band only the points move, so the next slice in it takes no cutting at all.
+    internal class BandCut { public int[] edges, triangles; public UnityEngine.Vector3[] normals; }
+    BandCut[] bandCuts;
+
+    internal BandCut CutOf(int band) { return bandCuts == null ? null : bandCuts[band]; }
+
+    internal void KeepCut(int band, BandCut cut)
+    {
+        if (bandCuts == null) bandCuts = new BandCut[bandTets.Length];
+        bandCuts[band] = cut;
+    }
+
+    double[] box; // x0, x1, z0, z1
+
+    /// <summary>Whether a line upright through (x, z) can meet the shape at all.</summary>
+    public bool MayMeet(double x, double z)
+    {
+        if (box == null)
+        {
+            var b = new[] { double.MaxValue, double.MinValue, double.MaxValue, double.MinValue };
+            foreach (Vec4 v in verts)
+            {
+                b[0] = Math.Min(b[0], v.x); b[1] = Math.Max(b[1], v.x);
+                b[2] = Math.Min(b[2], v.z); b[3] = Math.Max(b[3], v.z);
+            }
+            box = b;
+        }
+        return x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3];
+    }
+
     Vec4 TetNormal(int t)
     {
         Vec4 a = verts[tets[4 * t]];

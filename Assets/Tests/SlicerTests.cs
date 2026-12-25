@@ -109,6 +109,31 @@ public class SlicerTests
         }
     }
 
+    // A shape remembers how its slices go together (Mesh4.BandCut): what comes out must be what a first cut there gives.
+    [Test]
+    public void SlicesCutAgainAreTheSame([Values("cube", "path", "tapered", "skyisle", "shelf", "carpet")] string name)
+    {
+        Func<Mesh4> make = () => name == "cube" || name == "path" || name == "tapered" ? Shape(name) : Decoration(name);
+        Mesh4 mesh = make();
+        var random = new System.Random(3);
+        var fresh = new Slice();
+        for (int i = 0; i < 60; i++)
+        {
+            double q = i % 6 == 5 ? mesh.verts[random.Next(mesh.verts.Length)].q : Inside(mesh, random).q;
+            slicer.SliceQ(mesh, q, slice);
+            new Slicer().SliceQ(make(), q, fresh);
+            CollectionAssert.AreEqual(fresh.triangles, slice.triangles, "triangles at q=" + q);
+            CollectionAssert.AreEqual(fresh.points, slice.points, "points at q=" + q);
+            CollectionAssert.AreEqual(fresh.normals, slice.normals, "normals at q=" + q);
+            if (mesh.BandIsStill(mesh.BandAt(q)) && !slice.IsEmpty)
+            {
+                double other = q + 1e-3 * (mesh.BandAt(q + 1e-3) == mesh.BandAt(q) ? 1 : 0);
+                slicer.SliceQ(mesh, other, slice);
+                for (int k = 0; k < slice.points.Count; k++) Assert.Less(Vector3.Dot(slice.normals[0], slice.points[k] - fresh.points[k]), 1e-3f, "a still band moved at q=" + q);
+            }
+        }
+    }
+
     void CheckSolid(string where)
     {
         Assert.IsFalse(slice.IsEmpty, "nothing at " + where);
@@ -129,6 +154,8 @@ public class SlicerTests
             case "cap": return Decor4.Cap(at, 0.5, 0.6);
             case "table": return Decor4.Table(at, 1, 1.1, 1);
             case "chair": return Decor4.Chair(at, 1, -1);
+            // the ledges of The spire (Spire.cs)
+            case "shelf": return Decor4.Shelf(new[] { 0, 0, 3, 0, 4, 2, 2, 4, 0.0, 3 }, 1, 2, -2, 3, 0.8, 0.3);
             case "arch": return Decor4.Arch(at, 2.2, 3.4);
             // level 1's dusk dressing (Dusk.cs): stations that ride along z, bob in y and change height along q
             case "underside": return Decor4.Underside(at, 3, 5.5, Decor4.Along(-10, 10, 9, t => new Vec4(0, 0, 20 * t, 0), t => 0.8 + 0.3 * Math.Sin(t * 7)), 2);
@@ -149,7 +176,7 @@ public class SlicerTests
     // Decorations are many shapes, some apart and some overlapping, with cells that are not flat: every slice of
     // each must still be closed and the right way out.
     [Test]
-    public void DecorationSlicesAreClosed([Values("crystal", "rock", "pine", "ball", "cap", "table", "chair", "arch", "person", "underside", "carpet", "shard", "skyisle", "grow", "revolve", "walls", "ropes")] string name)
+    public void DecorationSlicesAreClosed([Values("crystal", "rock", "pine", "ball", "cap", "table", "chair", "arch", "shelf", "person", "underside", "carpet", "shard", "skyisle", "grow", "revolve", "walls", "ropes")] string name)
     {
         Mesh4 mesh = Decoration(name);
         double x0 = double.MaxValue, x1 = double.MinValue, z0 = x0, z1 = x1, q0 = x0, q1 = x1;

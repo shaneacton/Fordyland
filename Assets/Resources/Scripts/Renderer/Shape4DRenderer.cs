@@ -16,6 +16,7 @@ public class Shape4DRenderer : MonoBehaviour
 
     // Where the slices now shown were cut, so that the same slice is not cut again.
     float? shownQ;
+    int shownBand = -2; // the band of q (Mesh4.BandAt) the 3D view's slice was cut in
     Vector2? shownXZ;
 
     public void setShape(Mesh4 shape4, PositionType posType, Entity owner) {
@@ -55,8 +56,13 @@ public class Shape4DRenderer : MonoBehaviour
         float q = posType == PositionType.PLAYER_RELATIVE ? 0 : SceneRenderer.q - ownerEntity.getPosition().q;
         if (q == shownQ) return;
         shownQ = q;
+        // most ground is the same all along its stretch of q: then what is shown, and its collider, still hold
+        int band = shape4.BandAt(q);
+        if (band == shownBand && shape4.BandIsStill(band)) return;
+        bool onlyMoved = band == shownBand && band >= 0; // the same triangles in the same order, their corners elsewhere
+        shownBand = band;
         slicer.SliceQ(shape4, q, slice);
-        shape3Rend.updateMesh(slice);
+        shape3Rend.updateMesh(slice, onlyMoved);
     }
 
     public void update2DMesh(PositionType posType)
