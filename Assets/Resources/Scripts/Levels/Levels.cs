@@ -213,11 +213,16 @@ public static class Levels
         var list = new System.Collections.Generic.List<Piece>();
         foreach (Beds.Bed b in Dusk.startBeds) list.Add(Stone("Starting island", 0, 0, b.q0, b.q1));
         list.Add(StoneWall(0, 0, -6.9, -6.2, 0.9));
+        list.Add(StoneWall(0, 0, 7.6, 8.3, 0.9));
         foreach (Beds.Bed b in Dusk.shuttleBeds) list.Add(Part("Shuttle", shuttleFrom, shuttleTo, b.q0, b.q1, "shuttle"));
-        list.Add(PartWall(shuttleFrom, shuttleTo, -6.9, -6.1, 0.8));
+        // two on the way out, one on the way in, and one at the very end, where the ride stops
+        list.Add(PartWall(shuttleFrom, shuttleTo, -8.8, -8.1, 0.8));
+        list.Add(PartWall(shuttleFrom, shuttleTo, -4.7, -4, 0.8));
         list.Add(PartWall(shuttleFrom, shuttleTo, 4.8, 5.6, 0.8));
+        list.Add(PartWall(shuttleFrom, shuttleTo, 9.5, 10, 0.8));
         foreach (Beds.Bed b in Dusk.farBeds) list.Add(Stone("Far island", 0, 34, b.q0, b.q1));
         list.Add(StoneWall(0, 34, 7.8, 8.5, 0.9));
+        list.Add(StoneWall(0, 34, -7.9, -7.2, 0.9));
         return Dusk.Dress(list.ToArray());
     }
 
@@ -238,7 +243,7 @@ public static class Levels
             // has a low wall on either half and a gap in the middle. The finish is on the far island's middle bed: straight
             // ahead of you at the start, and one hop back along q when you arrive
             pieces = ShuttlePieces(),
-            finish = StoneFinish(0, 34, -3.2, 2.1)
+            finish = StoneFinish(0, 34, -3, 1.8)
         },
         new Level
         {
@@ -249,17 +254,19 @@ public static class Levels
             pieces = new[]
             {
                 Island("First island", firstFrom, firstTo),
-                PartWall(firstFrom, firstTo, -3.5, -2.8, 0.8),
-                PartWall(firstFrom, firstTo, 2.8, 3.5, 0.8),
+                PartWall(firstFrom, firstTo, -3.1, -2.4, 0.8),
+                PartWall(firstFrom, firstTo, 2.2, 2.9, 0.8),
+                PartWall(firstFrom, firstTo, 5.6, 6, 0.8), // where the ride stops
                 Part("Second island", secondFrom, secondTo, -6, -2),
                 Part("Second island", secondFrom, secondTo, -0.2, 6),
                 PartWall(secondFrom, secondTo, 3.4, 4.1, 0.8),
+                PartWall(secondFrom, secondTo, 5.6, 6, 0.8),
                 PartWall(secondFrom, secondTo, -6, -5.3, 0.8), // in sight from where you step over to the far shore
-                Stone("Far shore", 30, 0, -6, 0.4),
+                Stone("Far shore", 30, 0, -5.2, 0.4),
                 StoneWall(30, 0, -1.6, -0.9, 0.9),
-                Stone("Far shore", 30, 0, 2.4, 6),
+                Stone("Far shore", 30, 0, 2, 4),
             },
-            finish = StoneFinish(30, 0, -6, -1.6)
+            finish = StoneFinish(30, 0, -5.2, -1.6)
         },
         // Puzzles.cs: one new way to use the 4th dimension each
         Puzzles.ghostDoors,

@@ -95,10 +95,13 @@ The picker's rows get shorter when there are many levels, so it always fits the 
 flat along q for more than `Beds.longest` (6.6), in any level, also where the way runs through 3D. Ground is laid in beds (from q,
 to q, top) with gaps of 1.2 to 2, steps of 0.8-1 or low walls of about 1 between them (rock, `Beds.Wall` on round islands,
 `Puzzles.Low` on square ground), each a single jump, and what is over a gap is a little different in 3D.
-**And something to jump is in sight from wherever the way goes in 3D**, without moving along q first: about 3.7 of q shows to each side of you, so
-a wall or step stands within 3.5 of the way's q, or a gap with its far side within that (1.2-1.6 wide does it). A slab with both edges showing and nothing beyond is the very picture the owner disliked. Decorations go
+**And something to jump is in sight from every spot you can stand on**, at any q, not only along the way, without moving first: about 3.7 of q shows to each side of you, so
+a wall or step stands within 3.6 of every q there is ground at, or a gap with its far side within that. A bed between two gaps is therefore at most about 4.5 long, or has a wall of its own. A slab with both edges showing and nothing beyond is the very picture the owner disliked. Decorations go
 through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap. `Assets/Squench/Editor/FlatStretches.cs` measures every level
-(`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight along each camera route: run it when you add or change ground.
+(`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight along each camera route, from every q there is ground at (all but a few spots inside doorways and at the very rim of what moves): run it when you add or change ground.
+**A squashed walker never bounces you into a gap.** With the direction held, the bounce carries you about 3 (up to 3.5) from where you hit it, which is up to 1 past its middle: along q
+a step up stands right behind the walker, and in 3D it keeps at least 4 from its island's far end.
+Where a ride ends (the shuttle, the drifting islands) a low wall stands at the last bit of q.
 On ground that drifts (the shuttle), a jump keeps you riding: `PlayerController.ridingDrift` goes on carrying you until you
 stand on something else, and a wall that holds you up in q stops the carrying (`heldUp`).
 
@@ -120,8 +123,8 @@ them within 9 units of the finish. Keep a few units in front of it free of tall 
 
 ### Bounce meadow (`Meadow.cs`, level 1)
 
-An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 0.8-1.8, one low wall a normal jump clears).
-Each island lies in beds along q (`Meadow.beds`; the way's lanes are q 0, 8 and 15.7), and the way goes along q twice, with an arrow
+An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 0.6-2.2, one low wall a normal jump clears).
+Each island lies in beds along q (`Meadow.beds`) with low walls across it (`Meadow.walls`; the way's lanes are q 0, 8 and 15.7), and the way goes along q twice, with an arrow
 and a `Levels.Tip`: from the wall island over a gap to where the stepping stone is (q 5 on), and over the green's low wall to where the
 little stone and the finish are (q 13 on). Scenery changes along q too (flowers bloom in a wave, sky islands rise with trees
 that grow, shards circle behind the balloon). Three `Levels.Level` fields, run by `LevelManager` for any level:
@@ -138,7 +141,7 @@ that grow, shards circle behind the balloon). Three `Levels.Level` fields, run b
 
 ### Ridge run (`Ridge.cs`, level 2)
 
-A side-view platformer: the way runs along q (Z / X) from q 0 to the finish at q 84-88.5, so it is played in the side
+A side-view platformer: the way runs along q (Z / X) from q 0 to the finish at q 84-87.8, so it is played in the side
 view. Every stretch is a `Decor4.Block` 8 wide in x and z (no falling off sideways in 3D), look `farisle` (grass by
 slope, so any top height works): gaps of 2-3 in q, steps of 0.9-1.2, low walls, and two walls 1.9 and 2.05 tall (double jump, which rises 2 to 2.5, or a
 wall jump). Its waddlers and checkpoints are the q kind: `Walker.alongQ` walks from `q0` to `q1` at `from.y` and keeps
@@ -154,8 +157,8 @@ stretches (along +q at one x, z, Z/X: platforms 4.5 wide round it, gaps and step
 Each hand-over is a `Levels.Checkpoint` with `ring`: a gold disc with a grass disc in it on the ground (both round in q,
 so the side view shows a strip gold at each end; look `gold`, brighter once passed), reached within `ringRadius` in x, z
 and q. 3D stretches have waddlers, side stretches The long ridge's walkers (`Walker.alongQ`); `Walker.qMin/qMax/zMin/zMax`
-hide each stretch's enemies while you are elsewhere, so the two kinds never share a stretch. On a side stretch the step up
-stands right behind the walker, no gap between: the bounce off its head carries you about 3.5 along q, onto the step. Moments start at a ring with
+hide each stretch's enemies while you are elsewhere, so the two kinds never share a stretch. On a side stretch a step up
+stands right behind every walker, no gap between: the bounce off its head carries you onto it. Moments start at a ring with
 `m.play('Switchback isles', { checkpoint: n })` (the link's `play` takes `checkpoint`, `LevelManager.StartAtCheckpoint`).
 
 ### Arrows that point the way (`WayArrows.cs`, `Levels.Level.arrows`)
