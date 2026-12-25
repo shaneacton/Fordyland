@@ -99,7 +99,7 @@ to q, top) with gaps of 1.2 to 2, steps of 0.8-1 or low walls of about 1 between
 `Puzzles.Low` on square ground), each a single jump, and what is over a gap is a little different in 3D.
 **And something to jump is in sight from every spot you can stand on**, at any q, not only along the way, without moving first: about 3.7 of q shows to each side of you, so
 a wall or step stands within 3.6 of every q there is ground at, or a gap with its far side within that. A bed between two gaps is therefore at most about 4.5 long, or has a wall of its own. A slab with both edges showing and nothing beyond is the very picture the owner disliked. Decorations go
-through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap. `Assets/Squench/Editor/FlatStretches.cs` measures every level
+through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap: not a crown, a post or a beam (`Assets/Squench/Editor/HangingOverGaps.cs` lists what does, in any level). `Assets/Squench/Editor/FlatStretches.cs` measures every level
 (`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight along each camera route, from every q there is ground at (all but a few spots inside doorways and at the very rim of what moves): run it when you add or change ground.
 **A squashed walker never bounces you into a gap.** With the direction held, the bounce carries you about 3 (up to 3.5) from where you hit it, which is up to 1 past its middle: along q
 a step up stands right behind the walker, and in 3D it keeps at least 4 from its island's far end.

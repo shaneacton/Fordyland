@@ -361,17 +361,17 @@ public static class Decor4
 
     /// <summary>
     /// A gateway over a path that runs along z: two posts at x = ±span in the 3D view, two more at q = ±span on the
-    /// path's middle for the side view, and a lintel over all four. Walk under it to see the side view's arch.
+    /// path's middle for the side view, and a lintel over all four. Walk under it to see the side view's arch. 'spanQ' sets the posts out in q closer (0: as far as in x), to fit the ground.
     /// </summary>
-    public static Mesh4 Arch(Vec4 at, double span, double height, double post = 0.3)
+    public static Mesh4 Arch(Vec4 at, double span, double height, double post = 0.3, double spanQ = 0)
     {
-        double x = at.x, y = at.y, z = at.z, q = at.q, depth = 0.45, beam = 0.55;
+        double x = at.x, y = at.y, z = at.z, q = at.q, depth = 0.45, beam = 0.55, along = spanQ > 0 ? spanQ : span;
         return Mesh4.Combine(
-            Block(x - span - post, x - span + post, y, y + height, z - post, z + post, q - span - post, q + span + post),
-            Block(x + span - post, x + span + post, y, y + height, z - post, z + post, q - span - post, q + span + post),
-            Block(x - post, x + post, y, y + height, z - post, z + post, q - span - post, q - span + post),
-            Block(x - post, x + post, y, y + height, z - post, z + post, q + span - post, q + span + post),
-            Block(x - span - 0.6, x + span + 0.6, y + height, y + height + beam, z - depth, z + depth, q - span - 0.6, q + span + 0.6));
+            Block(x - span - post, x - span + post, y, y + height, z - post, z + post, q - along - post, q + along + post),
+            Block(x + span - post, x + span + post, y, y + height, z - post, z + post, q - along - post, q + along + post),
+            Block(x - post, x + post, y, y + height, z - post, z + post, q - along - post, q - along + post),
+            Block(x - post, x + post, y, y + height, z - post, z + post, q + along - post, q + along + post),
+            Block(x - span - 0.6, x + span + 0.6, y + height, y + height + beam, z - depth, z + depth, q - along - 0.6, q + along + 0.6));
     }
 
     /// <summary>The parts of a 4D person, each its own colour.</summary>

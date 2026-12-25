@@ -17,7 +17,9 @@ public static class FlatStretches
         string wrong = Report();
         UnityEngine.Debug.Log(wrong == "" ? "FLAT STRETCHES: none" : "FLAT STRETCHES:\n" + wrong);
         UnityEngine.Debug.Log("IN SIGHT:\n" + SightAlongTheWay.Report());
-        if (wrong != "") UnityEditor.EditorApplication.Exit(1);
+        string hanging = HangingOverGaps.Report();
+        UnityEngine.Debug.Log(hanging == "" ? "HANGING OVER GAPS: none" : "HANGING OVER GAPS:\n" + hanging);
+        if (wrong != "" || hanging != "") UnityEditor.EditorApplication.Exit(1);
     }
 
     /// <summary>The longest flat stretch of each level that has one that is too long; "" when none has.</summary>
