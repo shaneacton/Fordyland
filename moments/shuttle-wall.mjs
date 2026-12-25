@@ -10,7 +10,7 @@ export default async m => {
   m.down('w'); await until('z', z => z > 2.9); m.press('space', 0.28);
   await until('z', z => z > 6.6); m.up('w');
   await m.wait(0.5);
-  m.down('x'); await until('q', q => q > -7.7);
+  m.down('x');                    // the first wall stands right there (q -8.8)
   await m.press('space', 0.22);
   await m.pause();
   m.up('x');
