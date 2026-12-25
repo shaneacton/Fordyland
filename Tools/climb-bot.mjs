@@ -66,14 +66,14 @@ export const stretches = {
   1: async b => { await b.start(0, 0); return all(b, [[[34, 5.1, 0], [17, 4, 0]], [[72, 6.2, 0], [44, 5, 0]], [[112, 7.3, 0], [82, 6, 0]], [[112, 8.2, 5], [112, 7, 1.8]], [[155, 9.3, 5], [126, 8, 5]], [[195, 10.4, 5], [165, 9, 5]], [[238, 11.5, 5], [205, 10, 5]]]); },
   2: async b => { await b.start(1, 238);
     return await all(b, [[[238, 12.6, 9.8], [238, 11, 7.1]], [[238, 13.8, 13.4], [238, 12, 10.7]], [[238, 15.3, 10.6], [238, 13, 12.6]], [[238, 16.9, 7.7], [238, 15, 9.5]]]) && (await b.walk([238, 17, 5.6]), b.kick('z', 'x', 22.9, 'z')); },
-  3: async b => { await b.start(2, 238); if (!await b.hop([283, 23.4, 3], [250, 23, 3])) return false;
-    const lives = b.w.respawns, t = b.w.t, walls = [7.4, 11.7]; let was; await b.set('x', true);
-    while (b.w.t < t + 9 && b.w.q < 17.6) { was = b.w; await b.look(); if (b.w.respawns > lives) { b.log.push(`carried to q ${was.q.toFixed(1)} ground ${was.g.toFixed(1)} a ${was.a.toFixed(0)} r ${was.r.toFixed(1)}, then fell`); await b.free(); return false; }
+  3: async b => { await b.start(2, 238); if (!await b.hop([290, 23.4, 3], [250, 23, 3])) return false;
+    const lives = b.w.respawns, t = b.w.t, walls = [4.3, 8.3, 12.3]; let was; await b.set('x', true);
+    while (b.w.t < t + 9 && b.w.q < 16.4) { was = b.w; await b.look(); if (b.w.respawns > lives) { b.log.push(`carried to q ${was.q.toFixed(1)} ground ${was.g.toFixed(1)} a ${was.a.toFixed(0)} r ${was.r.toFixed(1)}, then fell`); await b.free(); return false; }
       if (b.w.q > walls[0]) { walls.shift(); await b.set('space', true); await b.wait(0.2); await b.set('space', false); } }
-    await b.free(); b.say(`carried ${(b.w.t - t).toFixed(1)} s`); return b.hop([436, 31, 17.8], [403, 30, 17.8]); },
+    await b.free(); b.say(`carried ${(b.w.t - t).toFixed(1)} s`); return b.hop([436, 31, 17], [397, 30, 16.5]); },
   4: async b => { await b.start(3, 436 - 360); return await b.hop([114, 32, 17.6], [88, 31, 17.6]) && b.kick('d', 'a', 38.6, 'd'); },
   5: async b => { await b.start(4, 146); const lives = b.w.respawns;
-    for (const [from, cap, to] of [[[153, 38, 17.6], [176, 0, 17.6], [212, 42, 17.6]], [[212, 42, 18.9], [212, 0, 22.4], [212, 45.6, 26]], [[222, 45, 26.4], [247, 0, 26.4], null], [null, [281, 0, 26.4], [328, 52.4, 26.2]]]) {
+    for (const [from, cap, to] of [[[153, 38, 17.6], [176, 0, 17.6], [212, 42, 17.6]], [[212, 42, 18.2], [212, 0, 21.7], [212, 45.6, 25.8]], [[222, 45, 26.4], [247, 0, 26.4], null], [null, [281, 0, 26.4], [328, 52.4, 26.2]]]) {
       if (from) { await b.walk(from); await b.set('space', true); }
       let t = b.w.t, y = 1e9, up = false;
       while (b.w.t < t + 2.5 && !up) { await b.look(); await b.steer(cap); if (b.w.t > t + 0.2) await b.set('space', false); up = b.w.t > t + 0.25 && b.w.y > y + 0.1; y = b.w.y; }

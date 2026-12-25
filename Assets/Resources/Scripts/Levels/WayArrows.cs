@@ -12,7 +12,8 @@ public class WayArrow
     public float zMin = float.NegativeInfinity, zMax = float.PositiveInfinity; // shown while your z is in here
 
     public float yMin = float.NegativeInfinity, yMax = float.PositiveInfinity; // and your height in here (Spire.cs)
-    public bool left;      // points left (-q) instead of right
+    public float qMin = float.NegativeInfinity, qMax = float.PositiveInfinity; // and your q in here
+    public bool left, up;  // points left (-q), or up, instead of right
 
     const float hang = 2.3f; // how far above the ground its middle hangs: over your head and the walkers'
 
@@ -47,12 +48,13 @@ public class WayArrow
     public void Place(Entity e, bool isEdge, Vector4 me, float time)
     {
         if (e == null || e.shape4 == null) return;
-        bool shown = me.z >= zMin && me.z <= zMax && me.y >= yMin && me.y <= yMax;
+        bool shown = me.z >= zMin && me.z <= zMax && me.y >= yMin && me.y <= yMax && me.q >= qMin && me.q <= qMax;
         e.shape3.meshRenderer.enabled = false;
         e.shape2.meshRenderer.enabled = shown;
         if (!shown) return;
-        e.teleport(new Vector4(me.x, y, me.z, q + 0.14f * Mathf.Sin(time * 3.2f)));
-        e.shape2.transform.localRotation = left ? Quaternion.Euler(0, 0, 180) : Quaternion.identity;
+        float nudge = 0.14f * Mathf.Sin(time * 3.2f);
+        e.teleport(new Vector4(me.x, up ? y + nudge : y, me.z, up ? q : q + nudge));
+        e.shape2.transform.localRotation = up ? Quaternion.Euler(0, 0, 90) : left ? Quaternion.Euler(0, 0, 180) : Quaternion.identity;
         // the side view's slices all lie equally deep: the arrow goes behind you and the walkers, its edge last
         e.shape2.transform.position += new Vector3(0, 0, isEdge ? 0.04f : 0.02f);
     }

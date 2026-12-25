@@ -299,6 +299,7 @@ public class LevelManager : MonoBehaviour
     readonly HashSet<Entity> rings = new HashSet<Entity>(); // the gold rings among them (Levels.Checkpoint.ring)
     static readonly Color ringOff = new Color(0.85f, 0.62f, 0.22f), ringOn = new Color(1f, 0.86f, 0.4f);
     readonly HashSet<int> tipsShown = new HashSet<int>();
+    float climbedTo = float.NegativeInfinity; // on a climb, the highest ground you stood on since you were last put somewhere
     float safeUntil;                     // just after a respawn or a squash, bumps don't count
 
     static readonly Color waddlerSkin = new Color(0.86f, 0.38f, 0.5f), eyeWhite = new Color(1f, 0.95f, 0.88f),
@@ -568,8 +569,13 @@ public class LevelManager : MonoBehaviour
         {
             Levels.Tip t = level.tips[i];
             float dx = at.x - t.x, dz = at.z - t.z;
-            if (Mathf.Abs(at.y - t.y) > 3) continue; // never so when it has no height of its own (NaN)
-            if (tipsShown.Contains(i) || dx * dx + dz * dz > t.radius * t.radius) continue;
+            if (Mathf.Abs(at.y - t.y) > t.tall) continue; // never so when it has no height of its own (NaN)
+            if (dx * dx + dz * dz > t.radius * t.radius) continue;
+            if (tipsShown.Contains(i))
+            {
+                if (t.stays && (bannerTitle == t.title || bannerLeft <= 0)) { bannerTitle = t.title; banner = t.text; bannerLeft = Mathf.Max(bannerLeft, 0.8f); }
+                continue;
+            }
             tipsShown.Add(i);
             bannerTitle = t.title; banner = t.text; bannerLeft = 4.5f;
         }
@@ -654,6 +660,8 @@ public class LevelManager : MonoBehaviour
             // on a climb every stretch asks something else of you: say again what this one does
             banner = checkpoint >= 0 ? level.checkpoints[checkpoint].tip : level.hint;
             bannerLeft = 4f;
+            tipsShown.Clear(); // and what the places on it say
+            climbedTo = float.NegativeInfinity;
         }
         safeUntil = Time.time + 1f;
     }
@@ -738,6 +746,13 @@ public class LevelManager : MonoBehaviour
             Respawn("Fell off!", "Mind the gaps");
             return;
         }
+        // and before the first one you are not left at the foot, maybe at a q where no way up begins
+        if (p != null && up4 != null && checkpoint < 0 && PlayerController.current != null && PlayerController.current.Grounded)
+        {
+            float ground = p.getPosition().y - 0.15f;
+            climbedTo = Mathf.Max(climbedTo, ground);
+            if (climbedTo >= up4.fellFrom && ground <= up4.fellTo) { Respawn("Fell off!", "Mind the gaps"); return; }
+        }
         if (p != null)
         {
             TouchWaddlers(p);
@@ -809,6 +824,7 @@ public class LevelManager : MonoBehaviour
         looseStones.Clear();
         waddlers.Clear();
         tipsShown.Clear();
+        climbedTo = float.NegativeInfinity;
         checkpoint = -1;
         levelTime = 0;
 
@@ -935,7 +951,7 @@ public class LevelManager : MonoBehaviour
         {
             case "moss": m.SetFloat("_Runes", 1); m.SetColor("_GrassDark", new Color(0.32f, 0.22f, 0.6f)); break;
             case "farisle": m.SetFloat("_TopY", -1000); break;
-            case "spire": m.SetFloat("_TopY", -1000); m.SetFloat("_High", 1); m.SetFloat("_Strata", 0.32f); break;
+            case "spire": m.SetFloat("_TopY", -1000); m.SetFloat("_High", 1); m.SetFloat("_Strata", 0.32f); m.SetFloat("_Bare", 1); break;
             // anything that is different at another q (Puzzles.cs): violet moss and violet rock, its top found by slope
             case "rune": m.SetFloat("_Runes", 1); m.SetColor("_GrassDark", new Color(0.32f, 0.22f, 0.6f)); m.SetFloat("_TopY", -1000);
                 m.SetColor("_Rock", new Color(0.62f, 0.46f, 0.86f)); m.SetColor("_RockDark", new Color(0.4f, 0.28f, 0.64f)); break;

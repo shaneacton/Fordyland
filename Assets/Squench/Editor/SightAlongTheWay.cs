@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using UnityEngine;
 
 /// <summary>
 /// The other half of the owner's word on the side view: standing on the way, there is something to jump in sight. For
@@ -28,9 +29,14 @@ public static class SightAlongTheWay
             CameraRoutes.Point[] r = CameraRoutes.Route(level);
             if (level.climb != null)
             {
-                // a climb goes round and up: the places of its way (Levels.Climb.way)
+                // a climb goes round and up: the places of its way (Levels.Climb.way), and to both sides of each, near and far
                 foreach (Vector4 w in level.climb.way)
-                    if (!ways.Exists(o => Math.Abs(o[0] - w.x) + Math.Abs(o[1] - w.z) < 0.3f)) ways.Add(new[] { w.x, w.z });
+                    foreach (float turn in new[] { 0f, -8f, 8f })
+                        foreach (float reach in new[] { 1f, 0.87f, 1.13f })
+                        {
+                            Vector3 v = Quaternion.Euler(0, turn, 0) * new Vector3(w.x, 0, w.z) * reach;
+                            if (!ways.Exists(o => Math.Abs(o[0] - v.x) + Math.Abs(o[1] - v.z) < 0.3f)) ways.Add(new[] { v.x, v.z });
+                        }
                 r = new CameraRoutes.Point[0];
             }
             for (int i = 0; i + 1 < r.Length; i++)
@@ -56,6 +62,14 @@ public static class SightAlongTheWay
                 foreach (Mesh4 m in solids) { double[][] a = FlatStretches.Across(m, at[0], at[1], q0, count); if (a != null) pieces.Add(a); }
                 foreach (Mesh4 m in tall) { double[][] a = FlatStretches.Across(m, at[0], at[1], q0, count); if (a != null) blocks.Add(a); }
                 var tops = new List<double[][]>(pieces); // each piece's own top, where nothing lies on it
+                foreach (Levels.Piece p in level.pieces) // a bounce cap is something to jump onto, not to stand on
+                    if (p.spring > 0)
+                    {
+                        double[][] a = FlatStretches.Across(p.shape(), at[0] - p.position.x, at[1] - p.position.z, q0 - p.position.q, count);
+                        if (a == null) continue;
+                        for (int i = 0; i < count; i++) { a[0][i] += p.position.y; a[1][i] += p.position.y; }
+                        pieces.Add(a);
+                    }
                 foreach (double[][] own in tops)
                 {
                     int from = -1;
@@ -72,7 +86,9 @@ public static class SightAlongTheWay
                         {
                             string q = string.Format(CultureInfo.InvariantCulture, "q {0:0.0}..{1:0.0}", q0 + from * dq, q0 + i * dq);
                             if (!none.ContainsKey(q)) none[q] = new List<string>();
-                            none[q].Add(string.Format(CultureInfo.InvariantCulture, Math.Abs(at[0]) > 0.05f ? "x {0:0.0}" : "z {1:0.0}", at[0], at[1]));
+                            if (level.climb != null) none[q].Add(string.Format(CultureInfo.InvariantCulture, "angle {0:0} height {1:0.0} radius {2:0.0}",
+                                (Math.Atan2(at[0], -at[1]) * 180 / Math.PI + 360) % 360, own[1][i - 1], Math.Sqrt(at[0] * at[0] + at[1] * at[1])));
+                            else none[q].Add(string.Format(CultureInfo.InvariantCulture, Math.Abs(at[0]) > 0.05f ? "x {0:0.0}" : "z {1:0.0}", at[0], at[1]));
                             from = -1;
                         }
                     }

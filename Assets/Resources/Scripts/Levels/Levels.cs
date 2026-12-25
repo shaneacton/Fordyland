@@ -53,6 +53,8 @@ public static class Levels
     {
         public float bottom, top;      // the heights the line runs between
         public float catchBelow = 5;
+        // before the first checkpoint: standing no higher than fellTo after you stood at fellFrom or higher is a fall too
+        public float fellTo = float.NegativeInfinity, fellFrom;
         public View[] views;           // the camera on the way up, lowest first
         public Vector4[] way;          // places on the way, for the check on what is in sight (SightAlongTheWay.cs)
 
@@ -133,7 +135,9 @@ public static class Levels
     {
         public float x, z, radius = 4;
         public string title, text;
-        public float y = float.NaN;    // a climb (Spire.cs): only when you are within 3 of this height too
+        public float y = float.NaN;    // a climb (Spire.cs): only when you are within 'tall' of this height too
+        public float tall = 3;
+        public bool stays;             // shown for as long as you are there, not only for a moment
     }
 
     /// <summary>

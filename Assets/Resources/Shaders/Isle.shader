@@ -15,6 +15,7 @@ Shader "Fordyland/Isle"
 		_Runes ("Glowing runes", Float) = 0
 		_RuneColor ("Rune colour", Color) = (0.45, 1, 0.95, 1)
 		_High ("Colder the higher it is (Spire.cs)", Float) = 0
+		_Bare ("No grass on top", Range(0, 1)) = 0
 		_Strata ("How strong the dark strata are", Range(0, 1)) = 0.6
 		_Fade ("See-through, 0 to 1 (SeeThrough.cs)", Range(0, 1)) = 0
 		[HideInInspector] _ZWrite ("", Float) = 1
@@ -34,6 +35,7 @@ Shader "Fordyland/Isle"
 
 			fixed4 _Color, _GrassDark, _Rock, _RockDark, _Rim, _RuneColor;
 			float _TopY, _Runes, _Fade, _High, _Strata;
+			float _Bare;
 
 			struct v2f
 			{
@@ -104,7 +106,7 @@ Shader "Fordyland/Isle"
 				// the ragged edge where grass hangs over the sides
 				float below = _TopY - p.y;
 				float lip = 0.28 + 0.3 * noise2(float2(along * 2.2, 0)) + 0.18 * noise2(float2(along * 7, 3));
-				half topness = smoothstep(0.5, 0.7, n.y);
+				half topness = smoothstep(0.5, 0.7, n.y) * (1 - _Bare);
 				half onLip = _TopY > -999 ? 1 - smoothstep(lip - 0.04, lip + 0.04, below) : 0;
 				half grassy = max(topness, onLip);
 

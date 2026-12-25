@@ -32,6 +32,7 @@ public static class Spire
     const double Outer = 8;         // where ledges end
     const double Foot = 4, Summit = 62.4;
     const double SummitRadius = 5.4; // inside the way, or its rim is over your head on the last jump
+    const double SpireTop = Summit - 1.1; // the summit's ground stands right on it, bare rock (the look "spire" has no grass)
 
     static readonly Color rock = Beds.rock, cap = new Color(0.16f, 0.78f, 0.74f), capSpots = new Color(0.86f, 1f, 0.94f),
         looseRock = new Color(1f, 0.8f, 0.5f), cloud = new Color(1f, 0.84f, 0.86f);
@@ -100,10 +101,16 @@ public static class Spire
             Decor4.Along(q0 + mid, q1 - mid, 7, null, t => 0.3 + 0.7 * Math.Sin(Math.PI * (0.12 + 0.76 * t))), (int)a)));
     }
 
-    // a stone over a gap in q beside a ledge: something to jump in the side view
-    static void Beside(List<Levels.Piece> list, double a, double y, double q0, double q1)
+    // a stone over a gap in q beside a ledge, as far round as the ledge itself: something to jump in the side view
+    static void Beside(List<Levels.Piece> list, double a, double half, double y, double q0, double q1)
     {
-        list.Add(Solid("Stone beside it", "ledge", Arc(a, 10, 7.6), y - 0.7, y, q0, q1));
+        list.Add(Solid("Stone beside it", "ledge", Arc(a, half), y - 0.7, y, q0, q1));
+    }
+
+    // the raised end of a ledge in q: something to jump where a stone beside it would look like the way on
+    static void RaisedEnd(List<Levels.Piece> list, double a, double half, double y, double q0, double q1)
+    {
+        list.Add(Solid("Raised end of the ledge", "ledge", Arc(a, half), y - 0.3, y + 0.45, q0, q1));
     }
 
     static void Loose(List<Levels.Piece> list, double a, double y, double q0, double q1)
@@ -130,7 +137,7 @@ public static class Spire
     // ------------------------------------------------------------------ the climb
 
     // the carrying stone: where its middle is at q
-    const double carryA0 = 283, carryA1 = 393, carryY0 = 23.4, carryY1 = 30.2, carryQ0 = 4.6, carryQ1 = 16.6, carryRadius = 1.8;
+    const double carryA0 = 290, carryA1 = 387, carryY0 = 23.4, carryY1 = 30.2, carryQ0 = 4.6, carryQ1 = 16.6, carryRadius = 2.0;
 
     static Vec4 Carry(double q)
     {
@@ -142,14 +149,14 @@ public static class Spire
     {
         var qs = new List<double> { 1.2 };
         for (int i = 0; i <= 8; i++) qs.Add(carryQ0 + (carryQ1 - carryQ0) * i / 8);
-        qs.Add(19.6);
+        qs.Add(19.0);
         for (int i = 0; i + 1 < qs.Count; i++)
         {
             Vec4 from = Carry(qs[i]) + new Vec4(0, -0.7, 0, 0), to = Carry(qs[i + 1]) + new Vec4(0, -0.7, 0, 0);
             list.Add(new Levels.Piece { name = "Carrying stone", kind = "carrying-stone", look = "rune", color = Dusk.moss, drift = Drift(from, to),
                 shape = () => Shapes4.SweptPlatform(from, to, 0.7, carryRadius * 0.75, carryRadius, 12) });
         }
-        foreach (double w in new[] { 8.3, 12.6 })
+        foreach (double w in new[] { 5.2, 9.2, 13.2, 17.4 }) // as it turns away along q, one is always in sight; the last stops you at its end
         {
             Vec4 from = Carry(w), to = Carry(w + 0.55);
             list.Add(Beds.Wall("Low wall on the carrying stone", from.x, from.z, carryRadius, w, w + 0.55, from.y, 0.55, 12, Drift(from, to)));
@@ -171,13 +178,13 @@ public static class Spire
         const double summitQ = 18.6;      // where the summit begins
 
         list.Add(new Levels.Piece { name = "The spire", kind = "spire", look = "spire", color = rock,
-            shape = () => Decor4.Loft(new Vec4(0, 0, 0, 0), new[] { -14, Summit - 1.2 }, new[] { Radius, Radius }, Decor4.Along(summitQ, high, 2), 24) });
+            shape = () => Decor4.Loft(new Vec4(0, 0, 0, 0), new[] { -14, SpireTop }, new[] { Radius, Radius }, Decor4.Along(summitQ, high, 2), 24) });
         // before the summit's q it goes on up: its top would be one long flat stretch in the side view, and a way round the end
         list.Add(new Levels.Piece { name = "The spire", kind = "spire", look = "spire", color = rock,
             shape = () => Decor4.Loft(new Vec4(0, 0, 0, 0), new[] { -14, Summit + 22 }, new[] { Radius, Radius }, Decor4.Along(low, summitQ, 2), 24) });
 
         // ---- the foot: a round meadow, in beds along q
-        foreach (double[] b in new[] { new[] { -7.6, -5.9, 5.4 }, new[] { -5.9, -3.8, 4.8 }, new[] { -2.6, 1.9, 4 }, new[] { 3.1, 5.4, 4.8 }, new[] { 5.4, 8, 5.4 } })
+        foreach (double[] b in new[] { new[] { -7.6, -5.6, 5.4 }, new[] { -5.6, -3.4, 4.8 }, new[] { -2.4, 1.8, 4 }, new[] { 2.9, 5.2, 4.8 }, new[] { 5.2, 8, 5.4 } })
         {
             var o = new List<double>();
             for (int k = 0; k < 20; k++) { Vec4 p = At(18 * k, 10.5, 0); o.Add(p.x); o.Add(p.z); }
@@ -187,64 +194,68 @@ public static class Spire
                 Decor4.Along(b[0] + 0.2, b[1] - 0.2, 7, null, t => 0.35 + 0.65 * Math.Sin(Math.PI * (0.12 + 0.76 * t))), 7)));
         }
 
+        // In the side view you see about 3.6 of q to each side. So a ledge is some 4 long in q, and past both its ends there is a
+        // stone over a gap of about 1, or the end itself is raised: from every spot on it there is something to jump in sight
+
         // ---- 1: round steps
-        Ledge(list, "Round step", 34, 13, 5.1, -2.4, 2.2); Beside(list, 34, 5.9, 3.5, 5.9);
-        Ledge(list, "Round step", 72, 13, 6.2, -2.2, 2.4); Beside(list, 72, 7.0, -5.8, -3.5);
-        Ledge(list, "Last step here", 112, 19, 7.3, -2.6, 2.1);
-        list.Add(Solid("Stone further along the 4th dimension", "ledge", Arc(112, 17), 7.4, 8.2, 3.5, 7.6));
-        Ledge(list, "Round step", 155, 13, 9.3, 2.9, 7.4); Beside(list, 155, 10.1, 8.7, 11);
-        Ledge(list, "Round step", 195, 13, 10.4, 2.8, 7.2); Beside(list, 195, 11.2, -0.9, 1.5);
+        Ledge(list, "Round step", 34, 13, 5.1, -2.2, 2.0); RaisedEnd(list, 34, 13, 5.1, -2.2, -1.5); RaisedEnd(list, 34, 13, 5.1, 1.3, 2.0);
+        Ledge(list, "Round step", 72, 13, 6.2, -2.2, 2.0); RaisedEnd(list, 72, 13, 6.2, -2.2, -1.5); RaisedEnd(list, 72, 13, 6.2, 1.3, 2.0);
+        Ledge(list, "Last step here", 112, 19, 7.3, -2.4, 2.1); RaisedEnd(list, 112, 19, 7.3, -2.4, -1.6);
+        list.Add(Solid("Stone further along the 4th dimension", "ledge", Arc(112, 17), 7.4, 8.2, 3.5, 7.4)); RaisedEnd(list, 112, 17, 8.2, 6.6, 7.4);
+        Ledge(list, "Round step", 155, 13, 9.3, 3.0, 7.0); Beside(list, 155, 13, 10.1, -0.1, 1.9); Beside(list, 155, 13, 8.5, 8.1, 10.1);
+        Ledge(list, "Round step", 195, 13, 10.4, 3.0, 7.0); Beside(list, 195, 13, 11.2, -0.1, 1.9); Beside(list, 195, 13, 11.2, 8.1, 10.1);
         const double side = 238; // stretch 2 goes straight up here
-        Ledge(list, "Lantern ledge 1", side, 20, 11.5, 2.4, 7.4);
+        Ledge(list, "Lantern ledge 1", side, 20, 11.5, 3.4, 7.4); Beside(list, side, 20, 12.3, 0.2, 2.3);
 
         // ---- 2: the side climb, to the right, back to the left, and up between two walls
-        Ledge(list, "Side step", side, 13, 12.6, 8.7, 11.0);
+        Ledge(list, "Side step", side, 13, 12.6, 8.6, 11.0);
         Ledge(list, "Side step", side, 13, 13.8, 12.3, 14.8);
         list.Add(Solid("Side step", "ledge", Arc(side, 13), 14.5, 15.3, 9.2, 11.2)); // no root: it hangs over the first one
         list.Add(Solid("Floor of the shaft", "ledge", Arc(side, 13), 16.1, 16.9, 4.6, 8.3));
-        list.Add(Solid("Shaft wall (left)", "tall-rock", Arc(side, 18), 15.6, 22.9, 0.4, 4.6));
-        list.Add(Solid("Shaft wall (right)", "tall-rock", Arc(side, 13), 18.2, 24.3, 6.5, 7.2));
-        Beside(list, side, 23.7, -3.0, -0.9);
+        list.Add(Solid("Shaft wall (left)", "tall-rock", Arc(side, 18), 15.6, 22.9, 1.2, 4.6));
+        list.Add(Solid("Shaft wall (right)", "tall-rock", Arc(side, 18), 18.2, 24.3, 6.5, 7.2));
+        Beside(list, side, 18, 23.7, -2.0, 0.1);
 
         // ---- 3: the carrying stone, then a rest
-        CarryingStone(list); Beside(list, 393, 31.0, 20.8, 22.9);
-        Ledge(list, "Lantern ledge 3", 436, 18, 31.0, 15.4, 19.7); Beside(list, 436, 31.8, 20.8, 23.4); Beside(list, 436, 31.8, 11.9, 14.2);
+        CarryingStone(list); Beside(list, carryA0, 13, 24.2, -2.0, 0.1); Beside(list, carryA1, 13, 31.0, 20.0, 21.8);
+        Ledge(list, "Lantern ledge 3", 436, 18, 31.0, 15.6, 19.6); Beside(list, 436, 18, 31.8, 12.4, 14.5); Beside(list, 436, 18, 31.8, 20.7, 22.8);
 
         // ---- 4: the cleft
-        list.Add(Solid("Floor of the cleft", "ledge", Slab(cleft, -1.95, 0.9, 3.6, 7.8), 31.2, 32.0, 15.4, 19.8));
-        list.Add(Solid("Cleft wall (left)", "tall-rock", Slab(cleft, -1.95, -1.0, 3.6, 7.8), 33.4, 40.2, 15.4, 19.8));
-        list.Add(Solid("Cleft wall (right)", "tall-rock", Slab(cleft, 0.85, 4.9, 3.6, 7.8), 30.4, 38.6, 15.4, 19.8));
-        list.Add(Solid("Stone beside it", "ledge", Slab(cleft, -1.6, 1.0, 3.6, 7.6), 32.1, 32.8, 21.1, 23.6));
-        list.Add(Solid("Stone beside it", "ledge", Slab(cleft, -1.6, 0.8, 3.6, 7.6), 32.1, 32.8, 12.0, 14.2));
-        list.Add(Solid("Stone beside it", "ledge", Slab(cleft, 1.6, 4.4, 3.6, 7.6), 38.7, 39.4, 12.0, 14.2));
-        list.Add(Solid("Stone beside it", "ledge", Slab(cleft, 1.6, 4.4, 3.6, 7.6), 38.7, 39.4, 21.1, 23.6));
+        list.Add(Solid("Floor of the cleft", "ledge", Slab(cleft, -1.95, 0.8, 3.6, 7.8), 31.2, 32.0, 15.6, 19.6));
+        list.Add(Solid("Cleft wall (left)", "tall-rock", Slab(cleft, -1.95, -0.88, 3.6, 7.8), 33.4, 40.2, 15.6, 19.6));
+        list.Add(Solid("Cleft wall (right)", "tall-rock", Slab(cleft, 0.72, 4.9, 3.6, 7.8), 30.4, 38.6, 15.6, 19.6));
+        foreach (double[] s in new[] { new[] { 12.4, 14.5 }, new[] { 20.7, 22.8 } })
+        {
+            list.Add(Solid("Stone beside it", "ledge", Slab(cleft, -1.95, 0.7, 3.6, 7.8), 32.1, 32.8, s[0], s[1]));
+            list.Add(Solid("Stone beside it", "ledge", Slab(cleft, 0.72, 4.9, 3.6, 7.8), 38.7, 39.4, s[0], s[1]));
+        }
 
         // ---- 5: bounce caps, the second one straight up in the side view
         Cap(list, 176, 38.4, 17.6);
-        Ledge(list, "Cap ledge", 212, 14, 42.0, 15.4, 19.6); Beside(list, 212, 42.8, 12.0, 14.2);
-        Cap(list, 212, 42.0, 22.4);
-        Ledge(list, "Cap ledge", 212, 14, 45.6, 24.6, 28.2); Beside(list, 212, 46.4, 29.4, 31.6);
+        Ledge(list, "Cap ledge", 212, 14, 42.0, 15.9, 18.9); Beside(list, 212, 14, 42.8, 12.7, 14.8);
+        Cap(list, 212, 42.0, 21.7);
+        Ledge(list, "Cap ledge", 212, 14, 45.6, 24.2, 27.1); Beside(list, 212, 14, 46.4, 27.8, 29.9);
         Cap(list, 247, 45.4, 26.4);
         Cap(list, 281, 48.9, 26.4);
-        Ledge(list, "Lantern ledge 5", 328, 19, 52.4, 23.8, 28.4); Beside(list, 328, 53.2, 29.7, 31.8);
+        Ledge(list, "Lantern ledge 5", 328, 19, 52.4, 24.2, 28.2); Beside(list, 328, 19, 53.2, 21.0, 23.1); Beside(list, 328, 19, 53.2, 29.3, 31.4);
 
-        // ---- 6: loose stones, two hops along q among them
-        Loose(list, 366, 53.5, 24.4, 27.8); Loose(list, 366, 54.3, 29.0, 31.2);
-        Loose(list, 400, 54.6, 24.4, 27.8);
-        Loose(list, 400, 55.6, 20.4, 23.2);
-        Loose(list, 434, 56.7, 20.4, 23.6); Loose(list, 434, 57.5, 24.8, 27.0);
-        Loose(list, 468, 57.8, 20.4, 23.6); Loose(list, 468, 58.6, 24.8, 27.0);
-        Loose(list, 502, 58.9, 20.4, 23.4);
-        Loose(list, 502, 60.1, 24.6, 27.6); Loose(list, 502, 60.9, 28.8, 31.0);
-        Loose(list, 536, 61.2, 24.4, 27.8); Loose(list, 536, 62.0, 29.0, 31.2);
+        // ---- 6: loose stones, two hops along q among them. The ones beside them lie lower: no way on from there
+        Loose(list, 366, 53.5, 24.4, 27.8); Loose(list, 366, 52.7, 21.3, 23.3); Loose(list, 366, 52.7, 28.9, 30.9);
+        Loose(list, 400, 54.6, 24.4, 27.8); Loose(list, 400, 53.8, 28.9, 30.9);
+        Loose(list, 400, 55.6, 20.4, 23.2); Loose(list, 400, 54.8, 17.3, 19.3);
+        Loose(list, 434, 56.7, 20.4, 23.6); Loose(list, 434, 55.9, 17.3, 19.3); Loose(list, 434, 55.9, 24.7, 26.7);
+        Loose(list, 468, 57.8, 20.4, 23.6); Loose(list, 468, 57.0, 17.3, 19.3); Loose(list, 468, 57.0, 24.7, 26.7);
+        Loose(list, 502, 58.9, 20.4, 23.4); Loose(list, 502, 58.1, 17.3, 19.3);
+        Loose(list, 502, 60.1, 24.6, 27.6); Loose(list, 502, 59.3, 28.7, 30.7);
+        Loose(list, 536, 61.2, 24.4, 27.8); Loose(list, 536, 60.4, 21.3, 23.3); Loose(list, 536, 60.4, 28.9, 30.9);
 
         // ---- the summit, in beds along q
-        foreach (double[] b in new[] { new[] { summitQ, 22.3, Summit + 0.8 }, new[] { 23.6, 28.4, Summit }, new[] { 29.7, 32, Summit + 0.8 } })
+        foreach (double[] b in new[] { new[] { summitQ, 20.6, Summit + 1.6 }, new[] { 20.6, 22.9, Summit + 0.8 }, new[] { 24.0, 28.0, Summit }, new[] { 29.1, 30.6, Summit + 0.8 }, new[] { 30.6, 32, Summit + 1.6 } })
         {
             var o = new List<double>();
             for (int k = 0; k < 20; k++) { Vec4 p = At(18 * k, SummitRadius, 0); o.Add(p.x); o.Add(p.z); }
             double[] round = o.ToArray();
-            list.Add(Solid("The summit", "island", round, b[2] - 1.1, b[2], b[0], b[1]));
+            list.Add(Solid("The summit", "island", round, SpireTop, b[2], b[0], b[1]));
         }
         Dress(list);
         return list.ToArray();
@@ -299,21 +310,21 @@ public static class Spire
     static void Dress(List<Levels.Piece> list)
     {
         const double low = -8, high = 32;
-        // the foot
-        Tree(list, -38, 7.6, Foot, -2.6, 1.9, 1.15); Tree(list, 60, 9.2, Foot, -2.6, 1.9, 0.9); Tree(list, 200, 8.6, Foot, -2.6, 1.9, 1);
-        Pine(list, 262, 7.4, Foot, -2.6, 1.9, 1.2); Tree(list, 20, 8.8, 4.8, 3.1, 5.4, 1);
+        // the foot (no tree between a 0 and 180: the camera looks past there at the first steps)
+        Tree(list, -38, 7.6, Foot, -2.4, 1.8, 1.15); Tree(list, 286, 8.8, Foot, -2.4, 1.8, 0.9); Tree(list, 200, 8.6, Foot, -2.4, 1.8, 1);
+        Pine(list, 262, 7.4, Foot, -2.4, 1.8, 1.2); Tree(list, 20, 8.8, 4.8, 2.9, 5.2, 1);
         double[][] flowers = { new[] { -14, 9.4, 0.55 }, new[] { 14, 9.0, 0.7 }, new[] { -26, 6.2, 0.6 }, new[] { 26, 5.6, 0.5 }, new[] { 300, 9.3, 0.7 } };
-        for (int i = 0; i < flowers.Length; i++) Flower(list, flowers[i][0], flowers[i][1], Foot, -2.6, 1.9, flowers[i][2], i % 2 == 0 ? Dusk.violet : Dusk.amber);
+        for (int i = 0; i < flowers.Length; i++) Flower(list, flowers[i][0], flowers[i][1], Foot, -2.4, 1.8, flowers[i][2], i % 2 == 0 ? Dusk.violet : Dusk.amber);
 
         // on the ledges, close to the rock and out of the way
-        Flower(list, 118, 7.5, 7.3, -2.6, 2.1, 0.5, Dusk.amber);
-        Crystals(list, 160, 4.9, 9.3, 2.9, 7.4, 0.7, Dusk.cyan);
-        Pine(list, 252, 5.0, 11.5, 2.4, 7.4, 0.6);
-        Pine(list, 251, 5.0, 22.9, 0.4, 4.6, 0.7);
-        Crystals(list, 448, 4.9, 31, 15.4, 19.7, 0.8, Dusk.violet);
-        Crystals(list, 151, 5.0, 38.6, 15.4, 19.8, 0.7, Dusk.cyan);
-        Pine(list, 220, 4.95, 42, 15.4, 19.6, 0.6);
-        Crystals(list, 341, 4.9, 52.4, 23.8, 28.4, 0.8, Dusk.cyan);
+        Flower(list, 118, 7.5, 7.3, -1.6, 2.1, 0.5, Dusk.amber);
+        Crystals(list, 160, 4.9, 9.3, 3.0, 7.0, 0.7, Dusk.cyan);
+        Pine(list, 252, 5.0, 11.5, 3.4, 7.4, 0.6);
+        Pine(list, 251, 5.0, 22.9, 1.2, 4.6, 0.7);
+        Crystals(list, 448, 4.9, 31, 15.6, 19.6, 0.8, Dusk.violet);
+        Crystals(list, 151, 5.0, 38.6, 15.6, 19.6, 0.7, Dusk.cyan);
+        Pine(list, 220, 4.95, 42, 15.9, 18.9, 0.6);
+        Crystals(list, 341, 4.9, 52.4, 24.2, 28.2, 0.8, Dusk.cyan);
 
         // leafy cushions growing on the spire all the way up, fuller at some q than at others
         var rnd = new Random(5);
@@ -367,9 +378,9 @@ public static class Spire
         list.Add(Decor("A 4D moon", "moon", "moon", Dusk.moon, () => Decor4.Ball(At(150, 110, 84), 11, 16, 10, 0, Decor4.Along(low, high, 9, null, t => 0.6 + 0.4 * Math.Sin(Math.PI * t)))));
 
         // the summit: trees and crystals along its rim, away from where you come up (a 176) and from the camera's way in
-        Tree(list, 318, 4.5, Summit, 23.6, 28.4, 0.8); Pine(list, 352, 4.7, Summit, 23.6, 28.4, 0.9); Tree(list, 28, 4.4, Summit, 23.6, 28.4, 0.7);
-        Crystals(list, 62, 4.6, Summit, 23.6, 28.4, 1.1, Dusk.violet); Crystals(list, 284, 4.6, Summit, 23.6, 28.4, 1.0, Dusk.cyan);
-        Flower(list, 100, 4.8, Summit, 23.6, 28.4, 0.6, Dusk.amber); Flower(list, 246, 4.8, Summit, 23.6, 28.4, 0.6, Dusk.amber); Flower(list, 124, 4.2, Summit, 23.6, 28.4, 0.45, Dusk.violet);
+        Tree(list, 318, 4.5, Summit, 24.0, 28.0, 0.8); Pine(list, 352, 4.7, Summit, 24.0, 28.0, 0.9); Tree(list, 28, 4.4, Summit, 24.0, 28.0, 0.7);
+        Crystals(list, 62, 4.6, Summit, 24.0, 28.0, 1.1, Dusk.violet); Crystals(list, 284, 4.6, Summit, 24.0, 28.0, 1.0, Dusk.cyan);
+        Flower(list, 100, 4.8, Summit, 24.0, 28.0, 0.6, Dusk.amber); Flower(list, 246, 4.8, Summit, 24.0, 28.0, 0.6, Dusk.amber); Flower(list, 124, 4.2, Summit, 24.0, 28.0, 0.45, Dusk.violet);
     }
 
     // ------------------------------------------------------------------ lanterns, tips, arrows
@@ -386,10 +397,10 @@ public static class Spire
         return new WayArrow(q, ground) { yMin = (float)yMin, yMax = (float)yMax, left = left };
     }
 
-    static Levels.Tip Tip(double a, double y, string title, string text)
+    static Levels.Tip Tip(double a, double y, double tall, string title, string text, bool stays = false)
     {
         Vec4 p = At(a, Way, y);
-        return new Levels.Tip { x = (float)p.x, z = (float)p.z, y = (float)y, radius = 1.8f, title = title, text = text };
+        return new Levels.Tip { x = (float)p.x, z = (float)p.z, y = (float)y, tall = (float)tall, stays = stays, radius = 1.8f, title = title, text = text };
     }
 
     public static readonly Levels.Level level = new Levels.Level
@@ -402,28 +413,34 @@ public static class Spire
         pieces = Pieces(),
         checkpoints = new[]
         {
-            Lantern(1, 238, 11.5, 5, 2.4, 7.4, 226, "Now climb in the right-hand view: X to the right, Z to the left"),
-            Lantern(2, 238, 22.9, 2.6, 0.4, 4.6, 226, "Step onto the violet stone and hold X: it carries you up and round"),
-            Lantern(3, 436, 31.0, 17.6, 15.4, 19.7, 424, "Up between the rocks: push into one with A or D and jump, then the other"),
-            Lantern(4, 146, 38.6, 17.6, 15.4, 19.8, 143, "Land on the bounce caps: they throw you higher than you can jump"),
-            Lantern(5, 328, 52.4, 26.2, 23.8, 28.4, 316, "The loose stones drop when you stand on them. Keep moving, all the way up"),
+            Lantern(1, 238, 11.5, 5, 3.4, 7.4, 226, "Now climb in the right-hand view: X to the right, Z to the left"),
+            Lantern(2, 238, 22.9, 2.9, 1.2, 4.6, 226, "Step onto the violet stone and hold X: it carries you up. Jump its low walls"),
+            Lantern(3, 436, 31.0, 17.6, 15.6, 19.6, 424, "Up between the rocks: push into one with A or D and jump, then the other"),
+            Lantern(4, 146, 38.6, 17.6, 15.6, 19.6, 143, "Land on the bounce caps: they throw you higher than you can jump"),
+            Lantern(5, 328, 52.4, 26.2, 24.2, 28.2, 316, "The loose stones drop when you stand on them. Keep moving, all the way up"),
         },
         tips = new[]
         {
-            Tip(112, 7.6, "No ledge ahead?", "It goes on further along the 4th dimension: hop over the gap with X"),
-            Tip(212, 42.3, "The next cap is over the gap", "Hop onto it with X, and hold X as it throws you up"),
+            Tip(112, 7.6, 3, "No ledge ahead?", "It goes on further along the 4th dimension: hop over the gap with X"),
+            Tip(212, 42.3, 3, "The next cap is over the gap", "Hop onto it with X, and hold X as it throws you up"),
+            // these two stay until you are up
+            Tip(238, 20.4, 4.4, "Kick from wall to wall", "Push into a wall with Z or X and press Space, then the other wall", true),
+            Tip(cleft, 35.6, 4.4, "Kick from rock to rock", "Push into a rock with A or D and press Space, then the other rock", true),
         },
         arrows = new[]
         {
             Arrow(1.4, 7.3, 6.8, 9.2),
-            Arrow(6.6, 11.5, 11, 13), Arrow(10.2, 12.6, 12.4, 13.9),
+            // off the start's stretch of q the first steps are not there: back
+            new WayArrow(4.1, 4.8) { left = true, qMin = 2.6f, yMax = 7 }, new WayArrow(-4.5, 4.8) { qMax = -3.1f, yMax = 7 },
+            new WayArrow(5.55, 16.9) { up = true, yMin = 16.5f, yMax = 22.5f, qMin = 3, qMax = 9 },
+            new WayArrow(6.6, 11.5) { yMin = 11, yMax = 13, qMax = 8.4f }, Arrow(10.2, 11.35, 12.4, 13.9), // that one below the step above it
             Arrow(12.9, 13.8, 13.7, 15.3, true), Arrow(9.2, 15.3, 15.2, 16.9, true),
             Arrow(3.2, 22.9, 22.8, 24.6),
-            Arrow(18.9, 42, 41.8, 43.5),
+            Arrow(18.3, 42, 41.8, 43.5),
         },
         climb = new Levels.Climb
         {
-            bottom = (float)Foot, top = (float)Summit,
+            bottom = (float)Foot, top = (float)Summit, fellTo = 5.5f, fellFrom = 6,
             views = new[]
             {
                 new Levels.Climb.View(5, 15, 9.5f, 26), new Levels.Climb.View(11, 15, 9.5f, 26),
@@ -436,11 +453,11 @@ public static class Spire
             way = new[]
             {
                 Spot(0, 4.2, 0, 7.4), Spot(34, 5.3, 0), Spot(72, 6.4, 0), Spot(112, 7.5, 0), Spot(112, 8.4, 5), Spot(155, 9.5, 5), Spot(195, 10.6, 5),
-                Spot(238, 11.7, 5), Spot(238, 12.8, 10), Spot(238, 14, 13.4), Spot(238, 15.5, 10), Spot(238, 17.1, 6), Spot(238, 23.1, 2.5),
-                Spot(436, 31.2, 17.6), Spot(cleft, 32.2, 17.6), Spot(146, 38.8, 17.6), Spot(212, 42.2, 17.6), Spot(212, 45.8, 26.4), Spot(328, 52.6, 26.2),
+                Spot(238, 11.7, 5), Spot(238, 12.8, 10), Spot(238, 14, 13.4), Spot(238, 15.5, 10), Spot(238, 17.1, 6), Spot(238, 23.1, 2.9), Spot(carryA0, 23.6, 3), Spot(carryA1, 30.4, 17.6),
+                Spot(436, 31.2, 17.6), Spot(cleft, 32.2, 17.6), Spot(146, 38.8, 17.6), Spot(212, 42.2, 17.6), Spot(212, 45.8, 26.4), Spot(328, 52.6, 26.2), Spot(366, 53.7, 26), Spot(400, 54.8, 26), Spot(400, 55.8, 22), Spot(434, 56.9, 22), Spot(468, 58, 22), Spot(502, 59.1, 22), Spot(502, 60.3, 26), Spot(536, 61.4, 26),
                 Spot(0, Summit + 0.2, 26, 3),
             },
         },
-        finish = new Levels.Finish { from = new Vec4(0, Summit, 0, 23.6), to = new Vec4(0, Summit, 0, 28.4), radius = 1.9, viewPitch = 11, viewDistance = 9.5f, rideDistance = 12 },
+        finish = new Levels.Finish { from = new Vec4(0, Summit, 0, 24.0), to = new Vec4(0, Summit, 0, 28.0), radius = 1.9, viewPitch = 11, viewDistance = 9.5f, rideDistance = 12 },
     };
 }
