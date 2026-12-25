@@ -142,7 +142,7 @@ public static class Spire
     {
         var qs = new List<double> { 1.2 };
         for (int i = 0; i <= 8; i++) qs.Add(carryQ0 + (carryQ1 - carryQ0) * i / 8);
-        qs.Add(20);
+        qs.Add(19.6);
         for (int i = 0; i + 1 < qs.Count; i++)
         {
             Vec4 from = Carry(qs[i]) + new Vec4(0, -0.7, 0, 0), to = Carry(qs[i + 1]) + new Vec4(0, -0.7, 0, 0);
@@ -177,14 +177,14 @@ public static class Spire
             shape = () => Decor4.Loft(new Vec4(0, 0, 0, 0), new[] { -14, Summit + 22 }, new[] { Radius, Radius }, Decor4.Along(low, summitQ, 2), 24) });
 
         // ---- the foot: a round meadow, in beds along q
-        foreach (double[] b in new[] { new[] { -7.6, -3.8, 4.8 }, new[] { -2.6, 1.9, 4 }, new[] { 3.1, 8, 4.8 } })
+        foreach (double[] b in new[] { new[] { -7.6, -5.9, 5.4 }, new[] { -5.9, -3.8, 4.8 }, new[] { -2.6, 1.9, 4 }, new[] { 3.1, 5.4, 4.8 }, new[] { 5.4, 8, 5.4 } })
         {
             var o = new List<double>();
             for (int k = 0; k < 20; k++) { Vec4 p = At(18 * k, 10.5, 0); o.Add(p.x); o.Add(p.z); }
             double[] round = o.ToArray();
             list.Add(Solid("Foot of the spire", "island", round, b[2] - 3.4, b[2], b[0], b[1], 0.86));
             list.Add(Decor("Foot of the spire (rocky root)", "root", Isle(b[2]), Grass(4), () => Decor4.Underside(new Vec4(0, b[2] - 3.4, 0, 0), 8.6, 9,
-                Decor4.Along(b[0] + 0.3, b[1] - 0.3, 7, null, t => 0.35 + 0.65 * Math.Sin(Math.PI * (0.12 + 0.76 * t))), 7)));
+                Decor4.Along(b[0] + 0.2, b[1] - 0.2, 7, null, t => 0.35 + 0.65 * Math.Sin(Math.PI * (0.12 + 0.76 * t))), 7)));
         }
 
         // ---- 1: round steps
@@ -207,19 +207,21 @@ public static class Spire
         Beside(list, side, 23.7, -3.0, -0.9);
 
         // ---- 3: the carrying stone, then a rest
-        CarryingStone(list);
-        Ledge(list, "Lantern ledge 3", 436, 18, 31.0, 15.4, 19.7); Beside(list, 436, 31.8, 20.8, 23.4);
+        CarryingStone(list); Beside(list, 393, 31.0, 20.8, 22.9);
+        Ledge(list, "Lantern ledge 3", 436, 18, 31.0, 15.4, 19.7); Beside(list, 436, 31.8, 20.8, 23.4); Beside(list, 436, 31.8, 11.9, 14.2);
 
         // ---- 4: the cleft
         list.Add(Solid("Floor of the cleft", "ledge", Slab(cleft, -1.95, 0.9, 3.6, 7.8), 31.2, 32.0, 15.4, 19.8));
         list.Add(Solid("Cleft wall (left)", "tall-rock", Slab(cleft, -1.95, -1.0, 3.6, 7.8), 33.4, 40.2, 15.4, 19.8));
         list.Add(Solid("Cleft wall (right)", "tall-rock", Slab(cleft, 0.85, 4.9, 3.6, 7.8), 30.4, 38.6, 15.4, 19.8));
         list.Add(Solid("Stone beside it", "ledge", Slab(cleft, -1.6, 1.0, 3.6, 7.6), 32.1, 32.8, 21.1, 23.6));
+        list.Add(Solid("Stone beside it", "ledge", Slab(cleft, -1.6, 0.8, 3.6, 7.6), 32.1, 32.8, 12.0, 14.2));
+        list.Add(Solid("Stone beside it", "ledge", Slab(cleft, 1.6, 4.4, 3.6, 7.6), 38.7, 39.4, 12.0, 14.2));
         list.Add(Solid("Stone beside it", "ledge", Slab(cleft, 1.6, 4.4, 3.6, 7.6), 38.7, 39.4, 21.1, 23.6));
 
         // ---- 5: bounce caps, the second one straight up in the side view
         Cap(list, 176, 38.4, 17.6);
-        Ledge(list, "Cap ledge", 212, 14, 42.0, 15.4, 19.6);
+        Ledge(list, "Cap ledge", 212, 14, 42.0, 15.4, 19.6); Beside(list, 212, 42.8, 12.0, 14.2);
         Cap(list, 212, 42.0, 22.4);
         Ledge(list, "Cap ledge", 212, 14, 45.6, 24.6, 28.2); Beside(list, 212, 46.4, 29.4, 31.6);
         Cap(list, 247, 45.4, 26.4);
@@ -227,14 +229,14 @@ public static class Spire
         Ledge(list, "Lantern ledge 5", 328, 19, 52.4, 23.8, 28.4); Beside(list, 328, 53.2, 29.7, 31.8);
 
         // ---- 6: loose stones, two hops along q among them
-        Loose(list, 366, 53.5, 24.4, 27.8);
+        Loose(list, 366, 53.5, 24.4, 27.8); Loose(list, 366, 54.3, 29.0, 31.2);
         Loose(list, 400, 54.6, 24.4, 27.8);
         Loose(list, 400, 55.6, 20.4, 23.2);
-        Loose(list, 434, 56.7, 20.4, 23.6);
-        Loose(list, 468, 57.8, 20.4, 23.6);
+        Loose(list, 434, 56.7, 20.4, 23.6); Loose(list, 434, 57.5, 24.8, 27.0);
+        Loose(list, 468, 57.8, 20.4, 23.6); Loose(list, 468, 58.6, 24.8, 27.0);
         Loose(list, 502, 58.9, 20.4, 23.4);
-        Loose(list, 502, 60.1, 24.6, 27.6);
-        Loose(list, 536, 61.2, 24.4, 27.8);
+        Loose(list, 502, 60.1, 24.6, 27.6); Loose(list, 502, 60.9, 28.8, 31.0);
+        Loose(list, 536, 61.2, 24.4, 27.8); Loose(list, 536, 62.0, 29.0, 31.2);
 
         // ---- the summit, in beds along q
         foreach (double[] b in new[] { new[] { summitQ, 22.3, Summit + 0.8 }, new[] { 23.6, 28.4, Summit }, new[] { 29.7, 32, Summit + 0.8 } })
@@ -299,7 +301,7 @@ public static class Spire
         const double low = -8, high = 32;
         // the foot
         Tree(list, -38, 7.6, Foot, -2.6, 1.9, 1.15); Tree(list, 60, 9.2, Foot, -2.6, 1.9, 0.9); Tree(list, 200, 8.6, Foot, -2.6, 1.9, 1);
-        Pine(list, 262, 7.4, Foot, -2.6, 1.9, 1.2); Tree(list, 20, 8.8, 4.8, 3.1, 8, 1);
+        Pine(list, 262, 7.4, Foot, -2.6, 1.9, 1.2); Tree(list, 20, 8.8, 4.8, 3.1, 5.4, 1);
         double[][] flowers = { new[] { -14, 9.4, 0.55 }, new[] { 14, 9.0, 0.7 }, new[] { -26, 6.2, 0.6 }, new[] { 26, 5.6, 0.5 }, new[] { 300, 9.3, 0.7 } };
         for (int i = 0; i < flowers.Length; i++) Flower(list, flowers[i][0], flowers[i][1], Foot, -2.6, 1.9, flowers[i][2], i % 2 == 0 ? Dusk.violet : Dusk.amber);
 
@@ -370,7 +372,7 @@ public static class Spire
         Flower(list, 100, 4.8, Summit, 23.6, 28.4, 0.6, Dusk.amber); Flower(list, 246, 4.8, Summit, 23.6, 28.4, 0.6, Dusk.amber); Flower(list, 124, 4.2, Summit, 23.6, 28.4, 0.45, Dusk.violet);
     }
 
-    // ------------------------------------------------------------------ lanterns, tips, walkers
+    // ------------------------------------------------------------------ lanterns, tips, arrows
 
     static Levels.Checkpoint Lantern(int n, double a, double y, double q, double q0, double q1, double lampA, string tip)
     {
@@ -382,13 +384,6 @@ public static class Spire
     static WayArrow Arrow(double q, double ground, double yMin, double yMax, bool left = false)
     {
         return new WayArrow(q, ground) { yMin = (float)yMin, yMax = (float)yMax, left = left };
-    }
-
-    static Levels.Walker Waddle(double a, double half, double y, double q0, double q1, float phase)
-    {
-        Vec4 f = At(a - half, Way + 0.2, y), t = At(a + half, Way + 0.2, y);
-        return new Levels.Walker { from = new V3((float)f.x, (float)y, (float)f.z), to = new V3((float)t.x, (float)y, (float)t.z), phase = phase,
-            speed = 1.1f, qMin = (float)q0, qMax = (float)q1 };
     }
 
     static Levels.Tip Tip(double a, double y, string title, string text)

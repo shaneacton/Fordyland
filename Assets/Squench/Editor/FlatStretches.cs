@@ -27,13 +27,13 @@ public static class FlatStretches
         foreach (Levels.Level level in Levels.all)
         {
             var solids = new List<Mesh4>();
-            var walked = new HashSet<Mesh4>(); // the ghost doors are too tall to stand on: they only stand in the way
+            var walked = new HashSet<Mesh4>(); // the ghost doors and the spire are too tall to stand on: they only stand in the way
             foreach (Levels.Piece p in level.pieces)
             {
                 if (!p.solid || p.decoration) continue;
                 Mesh4 m = p.shape();
                 solids.Add(m);
-                if (p.kind != "ghost-wall") walked.Add(m);
+                if (p.kind != "ghost-wall" && p.kind != "spire") walked.Add(m);
             }
             double x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, q0 = 1e9, q1 = -1e9;
             foreach (Mesh4 m in solids) foreach (Vec4 v in m.verts)

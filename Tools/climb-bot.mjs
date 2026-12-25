@@ -43,11 +43,11 @@ export function bot(f) {
   // up between two walls: 'one' and 'two' push into them, until you stand at 'top'; 'over' leads off the end
   const tap = !!process.env.TAP; // only tapping Space gives lower kicks: that must do too
   const kick = async (one, two, top, over, secs = 9) => {
-    const pos = () => one === 'x' || one === 'z' ? w.q : w.u; let side = one, kicks = 0; const t = (await look()).t, lives = w.respawns;
+    const pos = () => one === 'x' || one === 'z' ? w.q : w.u; let side = one, kicks = 0; const t = (await look()).t, lives = w.respawns, passed = w.checkpoint;
     await set(side, true); await set('space', true); await wait(0.25); await set('space', false);
     while (w.t < t + secs && w.respawns === lives) {
       await look();
-      if (w.grounded && w.g > top - 0.3) { await free(); log.push(`${kicks} kicks, ${(w.t - t).toFixed(1)} s`); return true; }
+      if (w.grounded && w.g > top - 0.3 || w.checkpoint > passed) { await free(); log.push(`${kicks} kicks, ${(w.t - t).toFixed(1)} s`); return true; }
       if (w.y > top + 0.3) { await set(over === one ? two : one, false); await set(over, true); continue; }
       if (!w.grounded && before && w.t > before.t && Math.abs(pos() - before.u0) < 0.005) {
         await set('space', false); await wait(0.02); await set('space', true); await wait(0.03); kicks++;

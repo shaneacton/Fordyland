@@ -22,14 +22,15 @@ public static class SightAlongTheWay
         {
             var solids = new List<Mesh4>(); var tall = new List<Mesh4>();
             foreach (Levels.Piece p in level.pieces)
-                if (p.solid && !p.decoration) (p.kind != "ghost-wall" && p.kind != "squeeze-wall" ? solids : tall).Add(p.shape());
+                if (p.solid && !p.decoration) (p.kind != "ghost-wall" && p.kind != "squeeze-wall" && p.kind != "spire" ? solids : tall).Add(p.shape());
 
             var ways = new List<float[]>(); // every x, z of the way, once
             CameraRoutes.Point[] r = CameraRoutes.Route(level);
             if (level.climb != null)
             {
-                // a climb passes over the same x and z at many heights, so it lists its places with theirs (Levels.Climb.way)
-                foreach (Vector4 w in level.climb.way) places.Add(new[] { w.x, w.z, w.q, w.y });
+                // a climb goes round and up: the places of its way (Levels.Climb.way)
+                foreach (Vector4 w in level.climb.way)
+                    if (!ways.Exists(o => Math.Abs(o[0] - w.x) + Math.Abs(o[1] - w.z) < 0.3f)) ways.Add(new[] { w.x, w.z });
                 r = new CameraRoutes.Point[0];
             }
             for (int i = 0; i + 1 < r.Length; i++)
