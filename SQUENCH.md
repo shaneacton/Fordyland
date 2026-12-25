@@ -194,20 +194,14 @@ of the six stretches is (round steps, side climb, carrying stone, cleft, bounce 
 
 - **Steering**: A and D go round the axis, W towards it (`PlayerController.steer`), so holding D follows the ledges. The camera looks at the axis from outside,
   a few degrees ahead (`CameraRoutes.Round`; pitch, distance and lead by height in `Climb.views`). Within 3.6 of the axis both stay as they were.
-- **Falling**: `catchBelow` (5) under the last checkpoint's ground you are put back on it, and its tip is shown again. Before the first one, standing on the meadow
-  (`fellTo`) after you have stood higher up (`fellFrom`) is a fall too: the foot has stretches of q where no way up begins.
+- **Falling**: `catchBelow` (5) under the last checkpoint's ground you are put back on it, and its tip is shown again.
 - **The height line** at the right of the 3D view (`LevelManager.HeightLine`): you, the lanterns, the balloon.
 - **The sky and the rock**: `_Climbed` (0 to 1) brings the night and round stars in `Sky.shader`; the look `isle@<height of the top>` has grass at any height,
-  the look `spire` has none at all (`_Bare`: the summit's ground stands right on that rock), and rock turns from sandstone to slate on the way up (`_High`).
+  and rock (also look `spire`) turns from sandstone to slate on the way up (`_High`).
 
 New kinds of piece, for any level: `Piece.spring` (a bounce cap: standing on it throws you that high; teal, the only teal thing;
 shape round the origin, at `position`), `Piece.loose` (a loose stone: pale and sandy; shakes 1 s under you, drops, is back 2.6 s later or when you respawn).
-`Checkpoint.ledge` is a lantern reached by standing on its ledge, `Tip.y/tall` a tip at one height only, `Tip.stays` one that is shown for as long as you are there (the wall kicks),
-`WayArrow.yMin/yMax/qMin/qMax/left/up` an arrow at some heights and q, or pointing left or up.
-From every spot on every ledge there is something to jump in the side view, which shows 3.6 of q to each side. So a ledge is about 4 long in q, with a stone
-over a gap of about 1 past both ends (`Beside`), or a raised end where such a stone would look like the way on (`RaisedEnd`). The carrying
-stone turns away along q, so it has a low wall every 4. `SightAlongTheWay` (in `FlatStretches.Check`) looks from the middle and the edges of each. No tree
-stands on the meadow between angle 0 and 180: it would hide the first steps.
+`Checkpoint.ledge` is a lantern reached by standing on its ledge, `Tip.y` a tip at one height only, `WayArrow.yMin/yMax/left` an arrow at some heights, or pointing left.
 A carrying stone (kind `carrying-stone`) both rises and goes round with q: `LevelManager.DriftAlong` keeps you with it in a jump.
 A bot that climbs all of it, stretch by stretch with the real keys: `Tools/climb-bot.mjs` (run it with Squench's `film.mjs`, `BOT="2 5"` for some
 stretches, `TRACE=1` to see where it was, `TAP=1` for short taps on Space). It plays on the game's own clock (the link's question `clock`, `fps`), so a busy
