@@ -25,6 +25,12 @@ public static class SightAlongTheWay
 
             var places = new List<float[]> { new[] { level.start.x, level.start.z, level.start.q, level.start.y } };
             CameraRoutes.Point[] r = CameraRoutes.Route(level);
+            if (level.climb != null)
+            {
+                // a climb passes over the same x and z at many heights, so it lists its places with theirs (Levels.Climb.way)
+                foreach (Vector4 w in level.climb.way) places.Add(new[] { w.x, w.z, w.q, w.y });
+                r = new CameraRoutes.Point[0];
+            }
             for (int i = 0; i + 1 < r.Length; i++)
             {
                 float dx = r[i + 1].x - r[i].x, dz = r[i + 1].z - r[i].z, d = r[i + 1].q - r[i].q;

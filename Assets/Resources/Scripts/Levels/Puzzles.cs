@@ -5,7 +5,7 @@ using Color = UnityEngine.Color;
 /// Puzzle levels, each teaching one more way to use the 4th dimension (q), in this order:
 /// Ghost doors (walls solid over part of q only), Rising pillars (platforms whose
 /// height changes with q: ride them like lifts), Squeeze chimney (walls that close in along q, for wall jumps),
-/// Blind leap (landings only the side view shows), The tower (steps on alternating sides and bands of q).
+/// Blind leap (landings only the side view shows). The climb that ends the row has a file of its own: Spire.cs.
 ///
 /// Looks keep one meaning each: "isle"/"farisle" ground stays put, "rune" (violet moss with glowing runes) is anything
 /// that is different at another q, and hot fire is only ever a hazard (no level has one since the sweeper was removed). Coordinates are world coordinates.
@@ -194,64 +194,5 @@ public static class Puzzles
             Box("Valley floor", "island", "farisle", grass, -4, 4, -14, -10.1, 21, 31, 3, 7),
         },
         finish = Pad(0, -11, 27, -3.2, 3, 2.5, 24) // higher: you come down onto the valley
-    };
-
-    // ------------------------------------------------------------------ 6. The tower
-
-    // A climb of 24 steps, 1.3 apart: one jump up, but two steps (2.6) are higher than a double jump reaches, so you
-    // can't stay on one side. The steps take turns left and right of the middle, and each is there only over a band
-    // of q, a different band from the step before: standing on one, the next one up is missing until you jump and
-    // shift into its band in mid-air. The two sides overlap a little in the middle, so standing at a step's inner edge
-    // the side view shows the next step's band. Every 8 steps a wide landing, solid at every q, catches a fall.
-    // Landings (and the foot) have a trench along q to jump over, so they don't lie flat. It lies lower, never higher: a
-    // wall there would be a step up that skips a step. It is where neither the step below nor the first one above is,
-    // and its underside is no lower than the landing's: you come up onto the last step right under it.
-    const double towerRise = 1.3, towerBase = 4, trench0 = -0.6, trench1 = 2.4, trenchDeep = 0.55, trenchThick = 0.25;
-
-    static Levels.Piece[] TowerPieces()
-    {
-        var list = new List<Levels.Piece>
-        {
-            Ground("Foot of the tower", -4, 4, -3, 3, -6, trench0), Ground("Foot of the tower", -4, 4, -3, 3, trench1, 6),
-            Box("Foot of the tower (trench)", "island", "farisle", grass, -4, 4, 0, towerBase - trenchDeep, -3, 3, trench0, trench1),
-        };
-        // each section's bands, in q: wide and simple, then three places, then narrow ones far apart
-        double[][] bands =
-        {
-            new[] { -6, -0.8 }, new[] { 0.8, 6 },
-            new[] { -6, -3.0 }, new[] { -1.2, 1.2 }, new[] { 3.0, 6 }, new[] { -1.2, 1.2 },
-            new[] { -5.7, -4.3 }, new[] { -2.7, -1.3 }, new[] { 0.3, 1.7 }, new[] { 3.3, 4.7 }, new[] { 0.3, 1.7 }, new[] { -2.7, -1.3 },
-        };
-        int[][] sections = { new[] { 0, 1 }, new[] { 2, 3, 4, 5 }, new[] { 6, 7, 8, 9, 10, 11 } };
-        int step = 0;
-        for (int s = 0; s < 3; s++)
-        {
-            for (int i = 0; i < 7; i++)
-            {
-                step++;
-                double top = towerBase + towerRise * step;
-                double[] band = bands[sections[s][i % sections[s].Length]];
-                bool left = step % 2 == 1;
-                list.Add(Box("Step " + step + (left ? " (left)" : " (right)"), "step", "rune", moss,
-                    left ? -3.2 : -0.4, left ? 0.4 : 3.2, top - 0.4, top, -1.2, 1.2, band[0], band[1]));
-            }
-            step++;
-            double landing = towerBase + towerRise * step;
-            string name = s < 2 ? "Landing " + (s + 1) : "Top of the tower";
-            list.Add(Box(name, "island", "farisle", grass, -3.4, 3.4, landing - 0.8, landing, -1.4, 1.4, -6, trench0));
-            list.Add(Box(name, "island", "farisle", grass, -3.4, 3.4, landing - 0.8, landing, -1.4, 1.4, trench1, 6));
-            list.Add(Box(name + " (trench)", "island", "farisle", grass, -3.4, 3.4, landing - trenchDeep - trenchThick, landing - trenchDeep, -1.4, 1.4, trench0, trench1));
-        }
-        return list.ToArray();
-    }
-
-    public static readonly Levels.Level tower = new Levels.Level
-    {
-        name = "The tower",
-        hint = "Climb! Each step up is on the other side of the 4th dimension: jump, then tap Z or X",
-        start = new Vector4(0, 5, -2, -2),
-        sky = "dusk",
-        pieces = TowerPieces(),
-        finish = Pad(0, towerBase + towerRise * 24, 0, -6, -0.6, 1.3)
     };
 }

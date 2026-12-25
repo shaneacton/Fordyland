@@ -11,6 +11,9 @@ public class WayArrow
     public float q, y;     // its middle
     public float zMin = float.NegativeInfinity, zMax = float.PositiveInfinity; // shown while your z is in here
 
+    public float yMin = float.NegativeInfinity, yMax = float.PositiveInfinity; // and your height in here (Spire.cs)
+    public bool left;      // points left (-q) instead of right
+
     const float hang = 2.3f; // how far above the ground its middle hangs: over your head and the walkers'
 
     /// <summary>An arrow at q, over ground at height 'ground'.</summary>
@@ -44,11 +47,12 @@ public class WayArrow
     public void Place(Entity e, bool isEdge, Vector4 me, float time)
     {
         if (e == null || e.shape4 == null) return;
-        bool shown = me.z >= zMin && me.z <= zMax;
+        bool shown = me.z >= zMin && me.z <= zMax && me.y >= yMin && me.y <= yMax;
         e.shape3.meshRenderer.enabled = false;
         e.shape2.meshRenderer.enabled = shown;
         if (!shown) return;
         e.teleport(new Vector4(me.x, y, me.z, q + 0.14f * Mathf.Sin(time * 3.2f)));
+        e.shape2.transform.localRotation = left ? Quaternion.Euler(0, 0, 180) : Quaternion.identity;
         // the side view's slices all lie equally deep: the arrow goes behind you and the walkers, its edge last
         e.shape2.transform.position += new Vector3(0, 0, isEdge ? 0.04f : 0.02f);
     }

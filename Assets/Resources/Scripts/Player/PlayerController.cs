@@ -51,6 +51,9 @@ public class PlayerController : MonoBehaviour
     const float wallJumpLock = 0.2f;     // this long after a wall jump, steering is weak, so the kick isn't undone
     const float wallReach = 0.12f;       // how close a wall must be to count as pressed against
     const float wallPressDot = 0.3f;     // how directly the input must point into the wall
+    // the same wall again, without standing on anything or kicking off another wall in between: a weak kick, and the double
+    // jump does not come back. So two walls take you up for as long as they last, and one wall never does
+    const float wallAgainHeight = 0.35f;
 
     // squashing a waddler (Meadow.cs): a bounce off its head, higher while Space is held
     const float bounceHeight = 1.2f, bounceHeightHeld = 2.8f;
@@ -63,6 +66,7 @@ public class PlayerController : MonoBehaviour
     // --- camera (where it looks comes from the level's route: CameraRoutes)
     const float cameraTurnTime = 0.55f;  // how softly it turns to the direction the route gives
     const float cameraShapeTime = 0.8f;  // and changes pitch and distance
+    const float cameraClimbTurnTime = 0.22f; // on a climb (Levels.Climb) it turns round the spire with you: closer behind
     const float targetHeight = 0.35f;       // the camera looks this far above the cube
     const float followTimeFlat = 0.04f, followTimeUp = 0.12f;
     const float maxCameraLag = 0.5f;
@@ -79,6 +83,9 @@ public class PlayerController : MonoBehaviour
     float lastGroundedAt = -1f;
     bool jumping;              // rising from a jump (for the short hop)
     int airJumpsLeft = airJumps;
+    float steer;               // the direction W goes: the camera's, or on a climb straight at the spire (CameraRoutes.Round)
+    string kickedWall;         // the piece you last kicked off since you stood on something
+    bool launched;             // thrown up by a spring (Spire.cs): as high whether Space is held or not
     float yaw, pitch = CameraRoutes.defaultPitch, cameraDistance = CameraRoutes.defaultDistance;
     float yawVelocity, pitchVelocity, distanceVelocity;
     Vector3 cameraTarget;
@@ -102,6 +109,10 @@ public class PlayerController : MonoBehaviour
     public float VerticalSpeed { get { return ready ? player.shape3.body.velocity.y : 0; } }
 
     public bool Grounded { get { return ready && grounded; } }
+
+    /// <summary>What you stand on, in the 3D view and in the side view; null when nothing there holds you up.</summary>
+    public Collider Under3 { get; private set; }
+    public Collider Under2 { get; private set; }
 
     /// <summary>Bounce off something squashed under you: higher while Space is held. The double jump comes back.</summary>
     public void Bounce() { bouncePending = true; }
@@ -149,6 +160,7 @@ public class PlayerController : MonoBehaviour
         jumping = grounded = bouncePending = false;
         fallSpeedLastStep = lastLift = 0; lastCarry = Vector3.zero;
         airJumpsLeft = airJumps;
+        launched = false; kickedWall = null;
     }
 
     static PhysicMaterial slippery;
@@ -255,23 +267,43 @@ public class PlayerController : MonoBehaviour
         bool on3 = OnGround(player.shape3, out under3), on2 = OnGround(player.shape2, out under2);
         // riding a rising pillar up counts as standing on it
         grounded = vy <= 0.01f + Mathf.Max(0, lastLift) && (on3 || on2);
+        // and so does running up onto one: physics pushes you up its slope before anything here has lifted you
+        if (!grounded && !jumping && (on3 || on2))
+        {
+            float slope = Mathf.Max(LevelManager.DriftOf(under3).y * b2.velocity.x, LevelManager.DriftOf(under2).y * b2.velocity.x);
+            grounded = slope > 0.01f && vy <= slope + 1f;
+        }
+        Under3 = grounded && on3 ? under3 : null; Under2 = grounded && on2 ? under2 : null;
         lastLift = 0;
         if (grounded)
         {
             lastGroundedAt = Time.time;
-            jumping = false;
+            jumping = launched = false;
             airJumpsLeft = airJumps;
+            kickedWall = null;
             if (!wasGrounded && fallSpeedLastStep > 6f) landingDip = Mathf.Min(0.25f, (fallSpeedLastStep - 6f) * 0.02f);
             if (!wasGrounded && fallSpeedLastStep > 1.5f) feel.Landed(fallSpeedLastStep);
         }
 
         // where W/A/S/D asks to go, relative to where the camera looks
-        Quaternion facing = Quaternion.Euler(0, yaw, 0);
+        Quaternion facing = Quaternion.Euler(0, Climbing ? steer : yaw, 0);
         Vector3 wish = facing * new Vector3(moveInput.x, 0, moveInput.y) * moveSpeed;
         Vector3 wall3 = Vector3.zero, wall2 = Vector3.zero; // the walls kicked off this step, if any
+        string kicking = null;                              // and the name of the piece kicked
+        float spring = grounded ? LevelManager.TakeSpring(Under3, Under2) : 0;
 
+        // a spring under you (Spire.cs) throws you up, higher than any jump of your own
+        if (spring > 0)
+        {
+            vy = Mathf.Sqrt(2f * Gravity * spring);
+            jumping = launched = true;
+            grounded = false;
+            jumpPressedAt = lastGroundedAt = -1f;
+            lastJumpAt = Time.time;
+            feel.Jumped(PlayerFeel.Jump.Ground);
+        }
         // jump: pressed a moment ago (buffer), and on the ground or only just off it (coyote time)
-        if (jumpPressedAt >= 0 && Time.time - jumpPressedAt <= jumpBuffer && Time.time - lastGroundedAt <= coyoteTime)
+        else if (jumpPressedAt >= 0 && Time.time - jumpPressedAt <= jumpBuffer && Time.time - lastGroundedAt <= coyoteTime)
         {
             vy = JumpSpeed;
             jumping = true;
@@ -283,11 +315,13 @@ public class PlayerController : MonoBehaviour
         }
         // wall jump: in the air, pushing into a wall in the 3D view (W/A/S/D) or the side view (Z/X)
         else if (!grounded && jumpPressedAt >= 0 && Time.time - jumpPressedAt <= jumpBuffer
-                 && (WallContact(player.shape3, wish, out wall3) | WallContact(player.shape2, new Vector3(qInput, 0, 0), out wall2)))
+                 && (WallContact(player.shape3, wish, out wall3, ref kicking) | WallContact(player.shape2, new Vector3(qInput, 0, 0), out wall2, ref kicking)))
         {
-            vy = WallJumpSpeed;
-            jumping = true;
-            airJumpsLeft = airJumps; // a fresh double jump after every wall kick
+            bool again = kicking != null && kicking == kickedWall;
+            vy = again ? Mathf.Sqrt(2f * Gravity * wallAgainHeight) : WallJumpSpeed;
+            jumping = true; launched = false;
+            if (!again) airJumpsLeft = airJumps; // a fresh double jump after every kick off another wall
+            kickedWall = kicking;
             jumpPressedAt = -1f;
             wallJumpLockUntil = Time.time + wallJumpLock;
             lastJumpAt = Time.time;
@@ -296,7 +330,7 @@ public class PlayerController : MonoBehaviour
         // double jump: Space pressed just now in the air, once until the cube stands on something again
         else if (!grounded && airJumpsLeft > 0 && jumpPressedAt >= 0 && Time.time - jumpPressedAt <= airJumpWindow)
         {
-            vy = AirJumpSpeed;
+            vy = Mathf.Max(vy, AirJumpSpeed); // early in a spring's throw it costs nothing of that
             jumping = true;
             airJumpsLeft--;
             jumpPressedAt = -1f;
@@ -310,8 +344,9 @@ public class PlayerController : MonoBehaviour
             bouncePending = false;
             vy = jumpHeld ? Mathf.Sqrt(2f * Gravity * bounceHeightHeld) : Mathf.Sqrt(2f * Gravity * shortHopGravityScale * bounceHeight);
             jumping = true;
-            grounded = false;
+            grounded = launched = false;
             airJumpsLeft = airJumps;
+            kickedWall = null;
             lastGroundedAt = -1f;
             lastJumpAt = Time.time;
             feel.Jumped(PlayerFeel.Jump.Ground);
@@ -320,8 +355,8 @@ public class PlayerController : MonoBehaviour
         // gravity: lighter going up while Space is held, heavier coming down, and a short hang at the top
         float g = Gravity;
         bool nearApex = !grounded && jumpHeld && Mathf.Abs(vy) < apexSpeed && Time.time - lastJumpAt < 1.5f;
-        if (vy < 0) { g *= fallGravityScale; jumping = false; }
-        else if (vy > 0 && !(jumping && jumpHeld)) g *= shortHopGravityScale;
+        if (vy < 0) { g *= fallGravityScale; jumping = launched = false; }
+        else if (vy > 0 && !launched && !(jumping && (jumpHeld || Time.time < wallJumpLockUntil))) g *= shortHopGravityScale; // a tap is enough for a kick off a wall
         if (nearApex) g = Gravity * apexGravityScale;
         if (!grounded) vy = Mathf.Max(vy - g * dt, -maxFallSpeed);
         else if (vy < 0) vy = 0;
@@ -344,8 +379,9 @@ public class PlayerController : MonoBehaviour
         // standing on a piece that drifts with q (the shuttle): moving in q moves it in 3D, and it takes you along. In a
         // jump off it too, so you come down on it again past a low wall or a gap (Beds.cs). Held up by a low wall in the
         // side view you don't get anywhere in q, so nothing carries you
-        if (grounded && on3) { Vector3 d = LevelManager.DriftOf(under3); ridingDrift = new Vector3(d.x, 0, d.z); }
-        else if (grounded) ridingDrift = Vector3.zero;
+        // (on a piece that also rises with q it is the side view's slope that holds you up, a little off the 3D one)
+        if (grounded) { Vector3 d = LevelManager.DriftOf(on3 ? under3 : under2); ridingDrift = new Vector3(d.x, 0, d.z); }
+        else ridingDrift = LevelManager.DriftAlong(ridingDrift, p2.x);
         bool heldUp = Mathf.Abs(p2.x - lastQ) < 0.004f;
         lastQ = p2.x;
         Vector3 carry = heldUp ? Vector3.zero : ridingDrift * vq;
@@ -449,7 +485,8 @@ public class PlayerController : MonoBehaviour
     }
 
     // a wall right beside this body, in its own view, in the direction the input pushes; wall is its flat normal
-    bool WallContact(Shape3DRenderer part, Vector3 push, out Vector3 wall)
+    // and 'piece' the name of what it belongs to
+    bool WallContact(Shape3DRenderer part, Vector3 push, out Vector3 wall, ref string piece)
     {
         wall = Vector3.zero;
         push.y = 0;
@@ -462,17 +499,21 @@ public class PlayerController : MonoBehaviour
         float radius = Mathf.Max(0.01f, Mathf.Min(e.x, Mathf.Min(e.y, e.z)) * 0.8f);
         float reach = Mathf.Abs(dir.x) * e.x + Mathf.Abs(dir.z) * e.z - radius + wallReach;
         int mask = 1 << part.gameObject.layer;
+        float best = wallPressDot; // in a corner it is the wall you push into most that you kick off
         foreach (RaycastHit hit in Physics.SphereCastAll(bounds.center, radius, dir, reach, mask, QueryTriggerInteraction.Ignore))
         {
             if (hit.collider == own) continue;
             if (hit.distance == 0 && hit.point == Vector3.zero) continue; // started inside it
             if (Mathf.Abs(hit.normal.y) > 0.5f) continue;                 // a floor or a ceiling, not a wall
             Vector3 n = new Vector3(hit.normal.x, 0, hit.normal.z).normalized;
-            if (Vector3.Dot(dir, -n) < wallPressDot) continue;            // not pushing into it
+            float press = Vector3.Dot(dir, -n);
+            if (press < best) continue;                                   // not pushing into it
+            best = press;
             wall = n;
-            return true;
+            var shape = hit.collider.GetComponentInParent<Shape4DRenderer>();
+            piece = shape != null && shape.ownerEntity != null ? shape.ownerEntity.gameObject.name : null;
         }
-        return false;
+        return wall != Vector3.zero;
     }
 
     // something to stand on just under this body, in its own view
@@ -496,6 +537,15 @@ public class PlayerController : MonoBehaviour
 
     // ------------------------------------------------------------------ camera (every frame, after moving)
 
+    static bool Climbing
+    {
+        get
+        {
+            LevelManager m = LevelManager.singleton;
+            return Levels.all[Mathf.Clamp(m != null ? m.current : 0, 0, Levels.all.Length - 1)].climb != null;
+        }
+    }
+
     // what the level's camera route asks for where the player is now
     void RouteCamera(out float wantYaw, out float wantPitch, out float wantDistance)
     {
@@ -503,7 +553,8 @@ public class PlayerController : MonoBehaviour
         int i = LevelManager.singleton != null ? LevelManager.singleton.current : 0;
         Levels.Level level = Levels.all[Mathf.Clamp(i, 0, Levels.all.Length - 1)];
         Vector3 p3 = player.shape3.transform.position;
-        CameraRoutes.At(level, p3.x, p3.z, player.shape2.transform.position.x, ref wantYaw, out wantPitch, out wantDistance);
+        if (level.climb != null) CameraRoutes.Round(level, p3.x, p3.y, p3.z, player.shape2.transform.position.x, ref steer, out wantYaw, out wantPitch, out wantDistance);
+        else CameraRoutes.At(level, p3.x, p3.z, player.shape2.transform.position.x, ref wantYaw, out wantPitch, out wantDistance);
         if (riding != null)
         {
             wantPitch = Mathf.Min(wantPitch, riding.viewPitch) - 5;
@@ -537,6 +588,7 @@ public class PlayerController : MonoBehaviour
             cameraTarget = goal; cameraTargetVelocity = Vector3.zero; landingDip = 0;
             yaw = wantYaw; pitch = wantPitch; cameraDistance = wantDistance;
             yawVelocity = pitchVelocity = distanceVelocity = 0; ridingDrift = Vector3.zero;
+            launched = false; kickedWall = null;
         }
         else
         {
@@ -546,7 +598,7 @@ public class PlayerController : MonoBehaviour
             // never so far behind that a fast fall or jump leaves the cube out of view
             yy = Mathf.Clamp(yy, goal.y - maxCameraLag, goal.y + maxCameraLag);
             cameraTarget = new Vector3(x, yy, z);
-            yaw = Mathf.SmoothDampAngle(yaw, wantYaw, ref yawVelocity, cameraTurnTime, Mathf.Infinity, dt);
+            yaw = Mathf.SmoothDampAngle(yaw, wantYaw, ref yawVelocity, Climbing ? cameraClimbTurnTime : cameraTurnTime, Mathf.Infinity, dt);
             pitch = Mathf.SmoothDamp(pitch, wantPitch, ref pitchVelocity, cameraShapeTime, Mathf.Infinity, dt);
             cameraDistance = Mathf.SmoothDamp(cameraDistance, wantDistance, ref distanceVelocity, cameraShapeTime, Mathf.Infinity, dt);
         }

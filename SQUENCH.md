@@ -40,6 +40,8 @@ a gold frame (`PadPick`, `PickFrame` in LevelManager), A plays the framed level,
   against a 3D wall in the 3D view, Z/X against a wall in the side view) kicks you up and away from it, keeps your
   speed along it, gives back the double jump, and weakens steering for `wallJumpLock` so the kick sticks. It is
   checked before the double jump, so pressing into a wall never spends it.
+- One wall never takes you up for ever: a kick off the same piece again, without standing on anything or kicking off another piece
+  in between, is weak (`wallAgainHeight`) and does not give the double jump back (`kickedWall`, by the piece's name: name two facing walls differently).
 - Hang: near the top of any jump (`apexSpeed`) gravity drops to `apexGravityScale` while Space is held.
 - Corner nudges (`LedgeLift`, `CeilingShift`, both with `Blocked`, an `OverlapBox` at the body's physics position in
   its own view): in the air, a cube whose bottom would run into a ledge it misses by up to `ledgeNudge` of its height
@@ -67,7 +69,7 @@ a gold frame (`PadPick`, `PickFrame` in LevelManager), A plays the framed level,
 `Assets/Resources/Scripts/Levels/`: `Levels.cs` lists every level (name, hint, start, `fallLimit`, pieces built from
 `Shapes4` in world coordinates). The order: 1 Bounce meadow (`Meadow.cs`, below), 2 Ridge run (`Ridge.cs`, below), 3 Switchback isles (`Switchback.cs`),
 then The shuttle (two fixed islands, a shuttle between them that moves in z
-as you move in q), Drifting islands, the puzzle levels of `Puzzles.cs` (below), and last The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
+as you move in q), Drifting islands, the puzzle levels of `Puzzles.cs` (below), The spire (`Spire.cs`, below), and last The 4D garden (`Garden.cs`, below). (The old test levels, the sliding path and stepping stones, were deleted at
 the owner's word.) `LevelManager` creates itself after the scene loads and loads the first level at once: the `Path` placed
 in `SampleScene` is only where material and physics settings come from (and the offset of any level piece of kind
 `path`, none now). Loading a level destroys the current pieces
@@ -171,15 +173,37 @@ Each teaches one more use of q (Phantom bridge, the first, was deleted at the ow
 Ghost doors (walls too tall and wide to pass, each open over a slice of q; low walls and gaps between them), Rising pillars (`SweptPlatform` whose y
 changes with q, `drift.y` lifts you, each with a gap and two low walls on the way up), Squeeze chimney (two walls sheared in x along q: wide apart at q -6, close
 enough to wall-jump between at q 6), Blind leap (ledges below, at q the cliff does not reach: only the side view shows
-them; beside each ledge a higher one over a gap, starting too far on to be seen from the cliff), The tower (24 steps 1.3 apart, alternating left and right,
-each solid only over a band of q that differs from the step below, so every step is a jump plus a shift in mid-air;
-two steps up is out of double-jump reach; a landing solid at every q every 8 steps catches falls; its trench is lower, never higher, so it skips no step). Looks keep one meaning: `isle`/`farisle` ground stays put,
+them; beside each ledge a higher one over a gap, starting too far on to be seen from the cliff). (The tower, 24 look-alike
+steps, was deleted at the owner's word: "This level is terrible"; The spire took its place.) Looks keep one meaning: `isle`/`farisle` ground stays put,
 `rune` (violet moss and violet rock, `LevelManager.LookMaterial`) is what is different at another q, hot fire (looks `flame`, `ember`)
 is only ever a hazard. A piece's `sweep` (q amplitude, seconds per swing, phase) makes `LevelManager` move it along q in
 game time (`levelTime`, so it stands still while paused). A `hazard`
 piece (not solid) puts you back at the start when your 4D box overlaps its own (`TouchingHazard`, plain 4D bounds,
 "Burnt!"). No level uses `sweep`, `hazard` or the fire looks now: The sweeper (sliding fire) was removed at the
 owner's word, because its flames read as flicker. Every level has its own camera route in `CameraRoutes.cs`.
+
+### The spire (`Spire.cs`, level 10): the climb
+
+A vertical climb round and up a giant pillar of rock at x 0, z 0, from y 4 to 62.4. Places are given as an angle `a` (degrees, growing the way D
+takes you, past 360 after once round), a distance from the middle, a height and a q. The file's own summary says what each
+of the six stretches is (round steps, side climb, carrying stone, cleft, bounce caps, loose stones) and which heights a jump makes.
+`Levels.Climb` (`Level.climb`) makes a level a climb, and does this:
+
+- **Steering**: A and D go round the axis, W towards it (`PlayerController.steer`), so holding D follows the ledges. The camera looks at the axis from outside,
+  a few degrees ahead (`CameraRoutes.Round`; pitch, distance and lead by height in `Climb.views`). Within 3.6 of the axis both stay as they were.
+- **Falling**: `catchBelow` (5) under the last checkpoint's ground you are put back on it, and its tip is shown again.
+- **The height line** at the right of the 3D view (`LevelManager.HeightLine`): you, the lanterns, the balloon.
+- **The sky and the rock**: `_Climbed` (0 to 1) brings the night and round stars in `Sky.shader`; the look `isle@<height of the top>` has grass at any height,
+  and rock (also look `spire`) turns from sandstone to slate on the way up (`_High`).
+
+New kinds of piece, for any level: `Piece.spring` (a bounce cap: standing on it throws you that high; teal, the only teal thing;
+shape round the origin, at `position`), `Piece.loose` (a loose stone: pale and sandy; shakes 1 s under you, drops, is back 2.6 s later or when you respawn).
+`Checkpoint.ledge` is a lantern reached by standing on its ledge, `Tip.y` a tip at one height only, `WayArrow.yMin/yMax/left` an arrow at some heights, or pointing left.
+A carrying stone (kind `carrying-stone`) both rises and goes round with q: `LevelManager.DriftAlong` keeps you with it in a jump.
+A bot that climbs all of it, stretch by stretch with the real keys: `Tools/climb-bot.mjs` (run it with Squench's `film.mjs`, `BOT="2 5"` for some
+stretches, `TRACE=1` to see where it was, `TAP=1` for short taps on Space). It plays on the game's own clock (the link's question `clock`, `fps`), so a busy
+computer changes nothing. Run it after moving anything here, or changing how the player moves. Ledges need upright sides: a jump that
+brushes a side leaning out is pushed down again.
 
 ### Decorations (level 3, the 4D garden)
 
@@ -244,6 +268,9 @@ the 3D view and `shape2Rend` for the side view. In the scene, only `Player Varia
 - `Mesh4`: a solid shape as its closed boundary, tetrahedra that share vertices **by index**. `Mesh4.Builder` makes one
   from convex cells, and refuses a shape that is not closed.
 - `Shapes4`: the solids (`Box`, `SweptPlatform`). The `Shape4DGenerator` components only pass their settings to it.
+- Between two neighbouring q's where a shape has vertices (a band, `Mesh4.BandAt`) a slice always has the same triangles, only its corners move. So each band's
+  slice is put together once and afterwards only its points are worked out (`Mesh4.BandCut`), and where nothing leans in q (`BandIsStill`: most ground) the mesh and its
+  collider are left alone (`Shape4DRenderer.update3DMesh`). That is what keeps moving in q smooth: a shape changed in place needs a new `Mesh4`.
 - `Slicer`: `SliceQ` cuts the 3D view's slice and `SliceXZ` the side view's. Which side of the cut each 4D vertex is
   on, and the indices of the 4D edge or triangle a slice point lies on, decide how the slice joins up. Computed
   points are never compared, rounded or looked up, so rounding can shift a point but not open a hole.
@@ -280,7 +307,7 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
   - **play** / **places**: `play` loads a level by its name or number (`PlayAt`), `places` lists the names in their order.
     "Play it" on finished work opens the game at the level its agent named, the check looks at one with
     `check.mjs . --at "The 4D garden"`, and film scripts use `f.play("The 4D garden")`. New levels in `Levels.all` are found by
-    themselves. With `x`, `y`, `z` and `q` as well (`m.play('The tower', { x: 0, y: 14.7, z: 0, q: -4 })`) you start right at that spot.
+    themselves. With `x`, `y`, `z` and `q` as well (`m.play('The spire', { x: 5.7, y: 7.6, z: 2.3, q: 1 })`) you start right at that spot.
   - **where**: for scripts that play (moments, films): `m.ask('where')` gives x, y, z, q, grounded, level, checkpoint, finished, respawns.
 - `Assets/Squench/Editor/SquenchBuild.cs`: `SquenchBuild.Build`, a release Windows 64-bit player in
   `SquenchBuild/`. Not a development build, so no "Development Build" mark or error console is drawn over the

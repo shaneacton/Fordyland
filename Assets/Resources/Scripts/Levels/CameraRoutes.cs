@@ -107,11 +107,12 @@ public static class CameraRoutes
             new Point(0, 21, 0, 40, 6f),
             new Point(0, 27, 0, 30, 5.5f),
         } },
-        // The tower: always looking at its face, nearly level and well back, so the steps above are in view.
-        { "The tower", new[]
+        // The spire (Spire.cs) has its own way of looking: Levels.Climb.views by height, always at its axis (Round, below).
+        // This is only the way up to its balloon, across the summit.
+        { "The spire", new[]
         {
-            new Point(0, -2, 0, 6, 9f),
-            new Point(0, 2, 0, 6, 9f),
+            new Point(0, -4, 26),
+            new Point(0, 0, 26),
         } },
         // Switchback isles (Switchback.cs): along z, along q (the side view), along z, along q, along z to the
         // finish. The way in x and z is always +z, so the camera keeps looking ahead the whole way.
@@ -229,6 +230,27 @@ public static class CameraRoutes
             }
         }
         if (found) yaw = Mathf.Atan2(aim.x, aim.y) * Mathf.Rad2Deg;
+    }
+
+    /// <summary>
+    /// The camera for a level that climbs round an axis (Levels.Climb), at (x, y, z, q): it looks at the axis from outside,
+    /// 'ahead' of that by a few degrees round it. 'steer' is the direction W goes: straight at the axis, so A and D follow
+    /// the ledges round. Close to the axis (on the summit) there is no telling which way round is: both keep what they were.
+    /// </summary>
+    public static void Round(Levels.Level level, float x, float y, float z, float q, ref float steer, out float yaw, out float pitch, out float distance)
+    {
+        float r = Mathf.Sqrt(x * x + z * z);
+        if (r > 3.6f) steer = Mathf.Atan2(-x, -z) * Mathf.Rad2Deg;
+        Levels.Climb.View v = level.climb.At(y);
+        yaw = steer + v.ahead; pitch = v.pitch; distance = v.distance;
+        Levels.Finish f = level.finish;
+        if (f == null) return;
+        Vector4 m = f.Mooring(new Vector4(x, y, z, q));
+        float dy = m.y - y, dq = m.q - q;
+        float w = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(8f, 4f, Mathf.Sqrt(r * r + 4 * dy * dy + dq * dq)));
+        yaw = steer + v.ahead * (1 - w);
+        pitch = Mathf.Lerp(pitch, f.viewPitch, w);
+        distance = Mathf.Lerp(distance, f.viewDistance, w);
     }
 
     static Point Lerp(Point a, Point b, float t)

@@ -22,6 +22,10 @@ public static class Levels
         // decoration (Dusk.cs, Garden.cs): when solid, each separate part gets its own collider (LevelManager.Load),
         // and the 3D camera is never pulled in by it (PlayerController), so passing a tree doesn't jolt the view
         public bool decoration;
+        // spring: standing on it throws you this high (Spire.cs: the bounce caps). Its shape is round the origin, at 'position'
+        public float spring;
+        // loose: it shakes when you stand on it, drops, and comes back a little later (Spire.cs: the loose stones)
+        public bool loose;
     }
 
     public class Level
@@ -37,6 +41,36 @@ public static class Levels
         public Walker[] walkers;       // waddling enemies (Meadow.cs): land on one's head to squash it
         public Tip[] tips;             // a message shown the first time you come near a spot
         public WayArrow[] arrows;      // arrows pointing the way in the side view (WayArrows.cs)
+        public Climb climb;            // a climb round an upright axis (Spire.cs); null: any other level
+    }
+
+    /// <summary>
+    /// A level that climbs round the upright axis at x 0, z 0 (Spire.cs). A and D go round it, W and S towards it and
+    /// away, and the camera looks at it from outside, turning with you (PlayerController, CameraRoutes). Falling 'catchBelow'
+    /// under the ground of the last checkpoint puts you back there, and a line shows how high you are (LevelManager).
+    /// </summary>
+    public class Climb
+    {
+        public float bottom, top;      // the heights the line runs between
+        public float catchBelow = 5;
+        public View[] views;           // the camera on the way up, lowest first
+        public Vector4[] way;          // places on the way, for the check on what is in sight (SightAlongTheWay.cs)
+
+        /// <summary>The camera at a height: degrees down, how far off, and how many degrees it looks ahead round the axis.</summary>
+        public struct View
+        {
+            public float y, pitch, distance, ahead;
+            public View(float y, float pitch, float distance, float ahead) { this.y = y; this.pitch = pitch; this.distance = distance; this.ahead = ahead; }
+        }
+
+        public View At(float y)
+        {
+            int i = 0;
+            while (i + 1 < views.Length && views[i + 1].y < y) i++;
+            View a = views[i], b = views[Math.Min(i + 1, views.Length - 1)];
+            float t = b.y > a.y ? UnityEngine.Mathf.SmoothStep(0, 1, UnityEngine.Mathf.Clamp01((y - a.y) / (b.y - a.y))) : 0;
+            return new View(y, a.pitch + (b.pitch - a.pitch) * t, a.distance + (b.distance - a.distance) * t, a.ahead + (b.ahead - a.ahead) * t);
+        }
     }
 
     /// <summary>A checkpoint: a band across the way at 'at' (x within 'halfWidth', z from at.z to at.z + depth,
@@ -55,9 +89,19 @@ public static class Levels
         // reached by standing in it: within ringRadius in x, z and q. It marks where control hands over between views
         public bool ring;
         public const float ringRadius = 2.1f;
+        // ledge (Spire.cs): reached by standing on the ledge at 'at': within ledgeRadius in x and z, at its q0..q1, and no
+        // lower than its ground (at.y - 2). Its lantern stands at 'lamp' (x and z)
+        public bool ledge;
+        public UnityEngine.Vector2 lamp;
+        public const float ledgeRadius = 2.6f;
 
         public bool Reached(Vector4 p)
         {
+            if (ledge)
+            {
+                float dx = p.x - at.x, dz = p.z - at.z;
+                return dx * dx + dz * dz <= ledgeRadius * ledgeRadius && p.q >= q0 - 0.2f && p.q <= q1 + 0.2f && p.y > at.y - 2 && p.y < at.y + 1;
+            }
             if (ring)
                 return System.Math.Abs(p.x - at.x) <= ringRadius && System.Math.Abs(p.z - at.z) <= ringRadius
                     && System.Math.Abs(p.q - at.q) <= ringRadius && p.y > at.y - 3;
@@ -89,6 +133,7 @@ public static class Levels
     {
         public float x, z, radius = 4;
         public string title, text;
+        public float y = float.NaN;    // a climb (Spire.cs): only when you are within 3 of this height too
     }
 
     /// <summary>
@@ -266,7 +311,7 @@ public static class Levels
         Puzzles.risingPillars,
         Puzzles.squeezeChimney,
         Puzzles.blindLeap,
-        Puzzles.tower,
+        Spire.level,  // Spire.cs: a climb round and up a giant rock spire
         Garden.level, // Garden.cs: a garden of 4D decorations
     };
 }

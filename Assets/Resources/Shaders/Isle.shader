@@ -14,6 +14,8 @@ Shader "Fordyland/Isle"
 		_TopY ("Height of the top (-1000: by slope only)", Float) = 4
 		_Runes ("Glowing runes", Float) = 0
 		_RuneColor ("Rune colour", Color) = (0.45, 1, 0.95, 1)
+		_High ("Colder the higher it is (Spire.cs)", Float) = 0
+		_Strata ("How strong the dark strata are", Range(0, 1)) = 0.6
 		_Fade ("See-through, 0 to 1 (SeeThrough.cs)", Range(0, 1)) = 0
 		[HideInInspector] _ZWrite ("", Float) = 1
 	}
@@ -31,7 +33,7 @@ Shader "Fordyland/Isle"
 			#include "Dusk.cginc"
 
 			fixed4 _Color, _GrassDark, _Rock, _RockDark, _Rim, _RuneColor;
-			float _TopY, _Runes, _Fade;
+			float _TopY, _Runes, _Fade, _High, _Strata;
 
 			struct v2f
 			{
@@ -109,16 +111,18 @@ Shader "Fordyland/Isle"
 				// rock: strata bands, wobbling, darker the deeper they go
 				float wob = noise2(float2(along * 0.6, p.y * 0.4)) * 0.8;
 				float band = frac(p.y * 0.9 + wob);
-				half3 rock = lerp(_Rock.rgb, _RockDark.rgb, smoothstep(0.55, 0.62, band) * 0.6);
+				float cold = _High * smoothstep(12, 60, p.y); // from warm sandstone to slate under the stars
+				half3 rockHere = lerp(_Rock.rgb, half3(0.42, 0.42, 0.7), cold), darkHere = lerp(_RockDark.rgb, half3(0.22, 0.2, 0.45), cold);
+				half3 rock = lerp(rockHere, darkHere, smoothstep(0.55, 0.62, band) * _Strata);
 				rock *= 0.95 + 0.1 * noise2(float2(along * 3, p.y * 3));
 				float deep = _TopY > -999 ? saturate(below / 8) : saturate(-n.y * 0.6);
-				rock = lerp(rock, _RockDark.rgb * 0.75, deep);
+				rock = lerp(rock, darkHere * 0.75, deep);
 				rock = lerp(rock, rock * half3(0.75, 0.7, 1), saturate(-n.y)); // undersides, cooler
 
 				// cracks and warm sunlit streaks in the stone
 				float crack = abs(noise2(float2(along * 1.7 + p.y * 0.5, p.y * 1.3)) - 0.5);
 				rock *= 0.84 + 0.16 * smoothstep(0.0, 0.09, crack);
-				rock += half3(0.55, 0.22, 0.05) * smoothstep(0.62, 0.9, noise2(float2(along * 2.4, p.y * 0.9 + 5))) * 0.4 * (1 - deep);
+				rock += half3(0.55, 0.22, 0.05) * smoothstep(0.62, 0.9, noise2(float2(along * 2.4, p.y * 0.9 + 5))) * 0.4 * (1 - deep) * (1 - 0.8 * cold);
 
 				half3 col = lerp(rock, grass, grassy) * bandedLight(n);
 

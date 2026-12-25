@@ -93,6 +93,8 @@ public class SquenchLink : MonoBehaviour
         {
             yield return endOfFrame;
             if (closed) { Application.Quit(); yield break; }
+            if (Time.captureFramerate > 0) // on a script's clock ("clock") the game waits for the script too, a frame for each question
+                for (int i = 0; i < 50; i++) { lock (inbox) { if (inbox.Count > 0) break; } Thread.Sleep(1); }
             while (true)
             {
                 Dictionary<string, object> msg;
@@ -253,11 +255,18 @@ public class SquenchLink : MonoBehaviour
                     Vector4 at = pc != null ? pc.player.getPosition() : Vector4.zero;
                     var inv = CultureInfo.InvariantCulture;
                     Send("{\"id\":" + id + ",\"ok\":true,\"x\":" + at.x.ToString(inv) + ",\"y\":" + at.y.ToString(inv) + ",\"z\":" + at.z.ToString(inv) +
-                         ",\"q\":" + at.q.ToString(inv) + ",\"grounded\":" + (pc != null && pc.Grounded ? "true" : "false") +
+                         ",\"q\":" + at.q.ToString(inv) + ",\"t\":" + Time.time.ToString("0.####", inv) + ",\"grounded\":" + (pc != null && pc.Grounded ? "true" : "false") +
                          ",\"level\":" + (lm != null ? lm.current + 1 : 0) + ",\"checkpoint\":" + (lm != null ? lm.CheckpointsPassed : 0) +
                          ",\"finished\":" + (lm != null && lm.ReachedFinish ? "true" : "false") + ",\"respawns\":" + (lm != null ? lm.Respawns : 0) + "}");
                     break;
                 }
+                case "clock":
+                    // for scripts that climb and jump (Tools/climb-bot.mjs): every frame takes 1/fps of a second of the game's time
+                    // however long it takes really, and comes when the script asks something, so that a busy computer changes
+                    // nothing; 0 is real time again
+                    Time.captureFramerate = msg.ContainsKey("fps") ? Convert.ToInt32(msg["fps"]) : 0;
+                    Send("{\"id\":" + id + ",\"ok\":true}");
+                    break;
                 case "mode":
                     if ((msg.ContainsKey("mode") ? msg["mode"] as string : null) == "pc")
                         Send("{\"id\":" + id + ",\"ok\":true}");

@@ -95,6 +95,26 @@ public class LevelManager : MonoBehaviour
         return Vector3.zero;
     }
 
+    // the pieces of a carrying stone (Spire.cs): one stone all along q, in pieces that each drift their own way
+    struct Link { public Vector3 drift; public float q0, q1; }
+    readonly List<Link> carrying = new List<Link>();
+
+    /// <summary>In a jump off a carrying stone: how it drifts at q, where you are by now, so that it takes you round with it.
+    /// 'riding' is how it drifted (in x and z) where you were; anything else you jumped off keeps that.</summary>
+    public static Vector3 DriftAlong(Vector3 riding, float q)
+    {
+        if (singleton == null || riding == Vector3.zero) return riding;
+        bool on = false;
+        Vector3 here = riding;
+        foreach (Link l in singleton.carrying)
+        {
+            var flat = new Vector3(l.drift.x, 0, l.drift.z);
+            on |= flat == riding;
+            if (q > l.q0 && q <= l.q1) here = flat;
+        }
+        return on ? here : riding;
+    }
+
     // ------------------------------------------------------------------ pieces that move by themselves, and hazards
 
     struct Mover { public Entity entity; public Levels.Piece piece; }
@@ -117,6 +137,108 @@ public class LevelManager : MonoBehaviour
             Vector4 at = m.piece.position;
             at.q = SweepQ(m.piece);
             m.entity.teleport(at);
+        }
+    }
+
+    // ------------------------------------------------------------------ springs and loose stones (Spire.cs)
+
+    class Springy { public Entity entity; public Levels.Piece piece; public float at = -10; public bool still; }
+    readonly List<Springy> springs = new List<Springy>();
+
+    class LooseStone { public Entity entity; public float since = -1; } // since you stood on it; -1: nobody did
+    readonly List<LooseStone> looseStones = new List<LooseStone>();
+    const float looseHold = 1f, looseFall = 0.7f, looseGone = 2.6f, looseRise = 0.3f; // seconds: shaking, dropping, away, coming back
+
+    static bool Holds(Entity e, Collider a, Collider b)
+    {
+        return e != null && ((a != null && e.shape3 != null && e.shape3.meshCollider == a) || (b != null && e.shape2 != null && e.shape2.meshCollider == b));
+    }
+
+    /// <summary>If one of these is a spring, sets it off and says how high it throws you; 0: neither is.</summary>
+    public static float TakeSpring(Collider under3, Collider under2)
+    {
+        if (singleton == null) return 0;
+        foreach (Springy s in singleton.springs)
+            if (Holds(s.entity, under3, under2)) { s.at = singleton.levelTime; return s.piece.spring; }
+        return 0;
+    }
+
+    // a spring that was set off gives, shoots up and settles
+    void MoveSprings()
+    {
+        foreach (Springy s in springs)
+        {
+            if (s.entity == null || s.entity.shape4 == null) continue;
+            float t = levelTime - s.at, tall = t < 0.9f ? 1 - 0.75f * Mathf.Exp(-6 * t) * Mathf.Cos(19 * t) : 1;
+            if (t >= 0.9f && s.still) continue; // scaling a collider costs time, so only while it moves
+            s.still = t >= 0.9f;
+            float wide = 1 + (1 - tall) * 0.35f;
+            s.entity.shape3.transform.localScale = new Vector3(wide, tall, wide);
+            s.entity.shape2.transform.localScale = new Vector3(wide, tall, 1);
+        }
+    }
+
+    // a loose stone shakes under you, drops, stays away and comes back up into its place
+    void MoveLoose(Vector4 me)
+    {
+        PlayerController pc = PlayerController.current;
+        foreach (LooseStone s in looseStones)
+        {
+            if (s.entity == null || s.entity.shape4 == null) continue;
+            if (s.since < 0)
+            {
+                if (pc == null || !Holds(s.entity, pc.Under3, pc.Under2)) continue;
+                s.since = 0;
+            }
+            float before = s.since;
+            s.since += Time.deltaTime;
+            float t = s.since, back = looseHold + looseFall + looseGone;
+            var at = Vector4.zero;
+            if (t < looseHold)
+            {
+                float k = 0.02f + 0.05f * t / looseHold;
+                at = new Vector4(k * Mathf.Sin(t * 61), -0.05f * t, k * Mathf.Sin(t * 47 + 1), 0);
+            }
+            else if (t < looseHold + looseFall)
+            {
+                if (before < looseHold) SetSolid(s.entity, false);
+                float f = t - looseHold;
+                at = new Vector4(0, -0.05f - 16 * f * f, 0, 0);
+            }
+            else if (t < back)
+            {
+                if (before < looseHold + looseFall) SetShown(s.entity, false);
+                continue;
+            }
+            else if (t < back + looseRise)
+            {
+                if (before < back) SetShown(s.entity, true);
+                float u = 1 - (t - back) / looseRise;
+                at = new Vector4(0, -0.9f * u * u, 0, 0);
+            }
+            else { ResetLoose(s); continue; }
+            s.entity.teleport(at);
+        }
+    }
+
+    static void ResetLoose(LooseStone s)
+    {
+        s.since = -1;
+        if (s.entity == null || s.entity.shape4 == null) return;
+        s.entity.teleport(Vector4.zero);
+        SetShown(s.entity, true);
+        SetSolid(s.entity, true);
+    }
+
+    static void SetShown(Entity e, bool on) { e.shape3.meshRenderer.enabled = on; e.shape2.meshRenderer.enabled = on; }
+
+    static void SetSolid(Entity e, bool on)
+    {
+        foreach (Shape3DRenderer part in new[] { e.shape3, e.shape2 })
+        {
+            if (part.meshCollider.enabled == on) continue;
+            part.meshCollider.enabled = on;
+            if (on) part.refreshCollider();
         }
     }
 
@@ -373,7 +495,7 @@ public class LevelManager : MonoBehaviour
                 followingLanterns.Add(new KeyValuePair<Levels.Checkpoint, Entity[]>(c, new[] { pe, le }));
                 continue;
             }
-            float x = c.at.x - c.halfWidth + 1.2f, z = c.at.z + 0.5f, y = 4;
+            float x = c.ledge ? c.lamp.x : c.at.x - c.halfWidth + 1.2f, z = c.ledge ? c.lamp.y : c.at.z + 0.5f, y = c.ledge ? c.at.y - 2 : 4;
             float q0 = c.q0, q1 = c.q1; // only over its bed: nothing hangs over a gap
             var post = new Levels.Piece { name = c.name + " (post)", kind = "checkpoint", color = Dusk.bark, decoration = true, solid = false,
                 shape = () => Decor4.Loft(new Vec4(x, y, z, 0), new[] { 0.0, 2.1 }, new[] { 0.1, 0.07 }, Decor4.Along(q0, q1, 2), 6) };
@@ -434,7 +556,7 @@ public class LevelManager : MonoBehaviour
             }
             bannerTitle = "Checkpoint!";
             banner = level.checkpoints[i].tip ?? "You'll come back here if you fall";
-            bannerLeft = 3.5f;
+            bannerLeft = level.climb != null ? 6f : 3.5f; // on a climb it says what is new in the next stretch
         }
     }
 
@@ -446,6 +568,7 @@ public class LevelManager : MonoBehaviour
         {
             Levels.Tip t = level.tips[i];
             float dx = at.x - t.x, dz = at.z - t.z;
+            if (Mathf.Abs(at.y - t.y) > 3) continue; // never so when it has no height of its own (NaN)
             if (tipsShown.Contains(i) || dx * dx + dz * dz > t.radius * t.radius) continue;
             tipsShown.Add(i);
             bannerTitle = t.title; banner = t.text; bannerLeft = 4.5f;
@@ -521,9 +644,17 @@ public class LevelManager : MonoBehaviour
         p.teleport(RespawnPoint());
         Respawns++;
         ReviveWaddlers();
+        foreach (LooseStone s in looseStones) if (s.since >= 0) ResetLoose(s);
+        Levels.Level level = Levels.all[current];
         bannerTitle = title;
         banner = checkpoint >= 0 ? text + ". Back to the checkpoint" : text + ". Back to the start";
         bannerLeft = 2.5f;
+        if (level.climb != null)
+        {
+            // on a climb every stretch asks something else of you: say again what this one does
+            banner = checkpoint >= 0 ? level.checkpoints[checkpoint].tip : level.hint;
+            bannerLeft = 4f;
+        }
         safeUntil = Time.time + 1f;
     }
 
@@ -538,7 +669,15 @@ public class LevelManager : MonoBehaviour
     {
         if (!ready) return;
         Player who = Player();
-        if (who != null) Shader.SetGlobalFloat("_PlayerQ", who.getPosition().q); // the dusk sky and looks shift with q
+        if (who != null)
+        {
+            Shader.SetGlobalFloat("_PlayerQ", who.getPosition().q); // the dusk sky and looks shift with q
+            // and on a climb with your height: dusk at its foot, night and stars at its top
+            Levels.Climb climb = Levels.all[current].climb;
+            float up = climb != null ? Mathf.Clamp01((who.getPosition().y - climb.bottom) / (climb.top - climb.bottom)) : 0;
+            Shader.SetGlobalFloat("_Climbed", up);
+            Shader.SetGlobalColor("_HazeColor", Color.Lerp(new Color(0.86f, 0.6f, 0.72f), new Color(0.4f, 0.34f, 0.66f), up));
+        }
         if (SquenchLink.IsPaused) return;
 
         if (Input.GetKeyDown(KeyCode.Tab)) SetMenu(!menuOpen);
@@ -550,7 +689,9 @@ public class LevelManager : MonoBehaviour
         if (bannerLeft > 0) bannerLeft -= Time.deltaTime;
         levelTime += Time.deltaTime;
         MoveSweepers();
+        MoveSprings();
         Player me = Player();
+        if (me != null) MoveLoose(me.getPosition());
         if (me != null) { MoveWaddlers(me.getPosition()); MoveLanterns(me.getPosition()); MoveArrows(me.getPosition()); }
         if (balloon != null && me != null && !finished) balloon.Wait(me.getPosition(), levelTime);
 
@@ -589,7 +730,10 @@ public class LevelManager : MonoBehaviour
             Respawn("Burnt!", "Ouch");
             return;
         }
-        if (p != null && p.getPosition().y < Levels.all[current].fallLimit)
+        // on a climb you never fall far: a little under the last checkpoint you are put back on it
+        Levels.Climb up4 = Levels.all[current].climb;
+        float lowest = up4 != null && checkpoint >= 0 ? RespawnPoint().y - 2 - up4.catchBelow : Levels.all[current].fallLimit;
+        if (p != null && p.getPosition().y < lowest)
         {
             Respawn("Fell off!", "Mind the gaps");
             return;
@@ -658,8 +802,11 @@ public class LevelManager : MonoBehaviour
         }
         pieces.Clear();
         drifting.Clear();
+        carrying.Clear();
         sweeping.Clear();
         hazards.Clear();
+        springs.Clear();
+        looseStones.Clear();
         waddlers.Clear();
         tipsShown.Clear();
         checkpoint = -1;
@@ -680,7 +827,15 @@ public class LevelManager : MonoBehaviour
             {
                 Entity e = Spawn(piece, mat, piece.solid, part);
                 if (piece.drift != Vector3.zero) drifting[e] = piece.drift;
+                if (piece.kind == "carrying-stone")
+                {
+                    var l = new Link { drift = piece.drift, q0 = float.MaxValue, q1 = float.MinValue };
+                    foreach (Vec4 v in part.verts) { l.q0 = Mathf.Min(l.q0, (float)v.q); l.q1 = Mathf.Max(l.q1, (float)v.q); }
+                    if (piece.drift != Vector3.zero) carrying.Add(l);
+                }
                 if (piece.sweep != Vector3.zero) sweeping.Add(new Mover { entity = e, piece = piece });
+                if (piece.spring > 0) springs.Add(new Springy { entity = e, piece = piece });
+                if (piece.loose) looseStones.Add(new LooseStone { entity = e });
                 if (piece.hazard) hazards.Add(new Mover { entity = e, piece = piece });
             }
         }
@@ -766,9 +921,13 @@ public class LevelManager : MonoBehaviour
     public Material LookMaterial(string look, Color color)
     {
         string key = look + "/" + color;
+        // "isle@22.9": the isle look for ground whose top is at that height (a climb has ledges at every height)
+        float top = float.NaN;
+        int mark = look.IndexOf('@');
+        if (mark > 0) { top = float.Parse(look.Substring(mark + 1), System.Globalization.CultureInfo.InvariantCulture); look = look.Substring(0, mark); }
         Material m;
         if (lookMaterials.TryGetValue(key, out m)) return m;
-        string shader = look == "isle" || look == "moss" || look == "farisle" || look == "rune" ? "Fordyland/Isle"
+        string shader = look == "isle" || look == "moss" || look == "farisle" || look == "rune" || look == "spire" ? "Fordyland/Isle"
                       : look == "foliage" || look == "bark" ? "Fordyland/Foliage" : "Fordyland/Glow";
         m = new Material(Shader.Find(shader) ?? Shader.Find("Unlit/Color")) { color = color };
         if (look == "glow") m.SetFloat("_Glass", 1); // crystals are see-through, each a little different
@@ -776,6 +935,7 @@ public class LevelManager : MonoBehaviour
         {
             case "moss": m.SetFloat("_Runes", 1); m.SetColor("_GrassDark", new Color(0.32f, 0.22f, 0.6f)); break;
             case "farisle": m.SetFloat("_TopY", -1000); break;
+            case "spire": m.SetFloat("_TopY", -1000); m.SetFloat("_High", 1); m.SetFloat("_Strata", 0.32f); break;
             // anything that is different at another q (Puzzles.cs): violet moss and violet rock, its top found by slope
             case "rune": m.SetFloat("_Runes", 1); m.SetColor("_GrassDark", new Color(0.32f, 0.22f, 0.6f)); m.SetFloat("_TopY", -1000);
                 m.SetColor("_Rock", new Color(0.62f, 0.46f, 0.86f)); m.SetColor("_RockDark", new Color(0.4f, 0.28f, 0.64f)); break;
@@ -785,6 +945,11 @@ public class LevelManager : MonoBehaviour
             case "ember": m.SetFloat("_Haze", 0.1f); break;
             case "gold": m.SetFloat("_Haze", 0.1f); break; // the gold rings of Switchback.cs: steady, not fire
             case "moon": m.SetFloat("_Haze", 0.25f); m.SetFloat("_Bands", 0); break;
+        }
+        if (!float.IsNaN(top))
+        {
+            m.SetFloat("_TopY", top); m.SetFloat("_High", 1);
+            m.SetColor("_GrassDark", Color.Lerp(color, new Color(0.12f, 0.3f, 0.4f), 0.55f)); // its patches keep its own colour
         }
         lookMaterials[key] = m;
         return m;
@@ -963,10 +1128,68 @@ public class LevelManager : MonoBehaviour
         PickFrame(buttons, back);
     }
 
+    // ------------------------------------------------------------------ the height line of a climb (Levels.Climb)
+    // A thin line at the right of the 3D view from the foot to the summit: you, the lanterns (gold once lit) and the balloon.
+    static Texture2D dot;
+
+    static Texture2D Dot()
+    {
+        if (dot != null) return dot;
+        const int n = 32;
+        dot = new Texture2D(n, n, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+                dot.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(n / 2f - new Vector2(x + 0.5f - n / 2f, y + 0.5f - n / 2f).magnitude)));
+        dot.Apply();
+        return dot;
+    }
+
+    struct Mark { public string id, name; public Rect rect; public Color color; public bool round; }
+
+    List<Mark> HeightLine()
+    {
+        var marks = new List<Mark>();
+        Levels.Level level = Levels.all[current];
+        Player p = Player();
+        if (level.climb == null || p == null || SceneRenderer.singleton == null) return marks;
+        float s = Scale();
+        Rect view = SceneRenderer.singleton.camera3D.pixelRect;
+        float x = view.xMax - 26 * s, y0 = Screen.height - view.yMin - 44 * s, y1 = Screen.height - view.yMax + 170 * s;
+        System.Func<float, float> at = h => Mathf.Lerp(y0, y1, Mathf.Clamp01((h - level.climb.bottom) / (level.climb.top - level.climb.bottom)));
+        System.Func<float, float, Rect> box = (h, size) => new Rect(x - size * s / 2, at(h) - size * s / 2, size * s, size * s);
+        var plum = new Color(0.2f, 0.1f, 0.22f, 0.86f); var cream = new Color(1f, 0.94f, 0.8f);
+        float now = p.getPosition().y;
+        marks.Add(new Mark { id = "height-line", name = "Height line", rect = new Rect(x - 4 * s, y1, 8 * s, y0 - y1), color = plum });
+        marks.Add(new Mark { id = "height-line-climbed", name = "Height line (how far you are)", rect = new Rect(x - 2 * s, at(now), 4 * s, y0 - at(now)), color = new Color(0.93f, 0.74f, 0.42f) });
+        for (int i = 0; level.checkpoints != null && i < level.checkpoints.Length; i++)
+        {
+            float h = level.checkpoints[i].at.y - 2;
+            marks.Add(new Mark { id = "", name = "", rect = box(h, 17), color = plum, round = true });
+            marks.Add(new Mark { id = "height-line-lantern-" + (i + 1), name = "Lantern " + (i + 1) + " on the height line", rect = box(h, 11), color = i <= checkpoint ? lampOn : lampOff, round = true });
+        }
+        marks.Add(new Mark { id = "", name = "", rect = box(level.climb.top, 27), color = plum, round = true });
+        marks.Add(new Mark { id = "height-line-balloon", name = "Balloon on the height line", rect = box(level.climb.top, 20), color = new Color(1f, 0.42f, 0.66f), round = true });
+        marks.Add(new Mark { id = "", name = "", rect = box(now, 17), color = cream });
+        marks.Add(new Mark { id = "height-line-you", name = "You on the height line", rect = box(now, 11), color = Color.black });
+        return marks;
+    }
+
+    void DrawHeightLine()
+    {
+        Color was = GUI.color;
+        foreach (Mark m in HeightLine())
+        {
+            GUI.color = m.color;
+            GUI.DrawTexture(m.rect, m.round ? Dot() : Texture2D.whiteTexture);
+        }
+        GUI.color = was;
+    }
+
     void DuskGUI(bool input)
     {
         if (!menuOpen)
         {
+            DrawHeightLine();
             if (GUI.Button(HudButton(), "Levels  [Tab]", Dusky(GUI.skin.button, 20, TextAnchor.MiddleCenter, true)) && input) SetMenu(true);
             if (bannerLeft > 0)
             {
@@ -1005,6 +1228,11 @@ public class LevelManager : MonoBehaviour
         {
             parts.Add(new Part { id = "levels-button", name = "Levels button", kind = "button", rect = HudButton(),
                 about = "{\"does\":\"opens the level picker (also Tab)\",\"code\":\"" + code + "\"}" });
+            List<Mark> marks = HeightLine();
+            for (int i = marks.Count - 1; i >= 0; i--) // what is drawn last lies on top
+                if (marks[i].id != "")
+                    parts.Add(new Part { id = marks[i].id, name = marks[i].name, kind = "height-line", rect = marks[i].rect,
+                        about = "{\"what\":\"how high you are on the climb\",\"code\":\"" + code + " (HeightLine)\"}" });
             if (bannerLeft > 0)
                 parts.Add(new Part { id = "level-banner", name = "Message: " + bannerTitle, kind = "text", rect = BannerRect(),
                     about = "{\"title\":" + SquenchLink.Str(bannerTitle) + ",\"text\":" + SquenchLink.Str(banner) +

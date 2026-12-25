@@ -7,6 +7,7 @@
 float4 _HazeRange;
 fixed4 _HazeColor;
 float _PlayerQ;
+float _Climbed; // on a climb (Levels.Climb), how far up you are: 0 at its foot and in every other level, 1 at the top
 
 // the key light: from above, behind and to the left of the camera, so what faces you is lit; the sunset ahead
 // only adds a warm rim (the looks do that themselves)
