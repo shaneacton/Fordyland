@@ -75,7 +75,8 @@ public static class Switchback
         Tree(list, 3.4, 20.5, QA - H, QA + H, 0.8);
 
         // ---- B: side view, along q at z 30: gaps and steps up and down. A step up stands right behind a walker, with no gap
-        // between, so the bounce off its head never drops you into one
+        // between, and the next gap is more than 7 past the middle of its walk: so the bounce off its head never drops you
+        // into one, not with X held (about 3) and not with Space held too (about 5.7)
         Island(list, "Little step", 30, 4.5, 3.6, 7.9, Top + 0.8);
         Island(list, "Ridge stone 1", 30, 4.5, 9.6, 15.1);
         Island(list, "Ridge step", 30, 4.5, 15.1, 20.6, Top + 0.9);
@@ -104,11 +105,11 @@ public static class Switchback
         Island(list, "Low stone", 70, 4.5, 46.6, 52.2);
         Island(list, "Middle step", 70, 4.5, 52.2, 58, Top + 0.9);
         Island(list, "High step", 70, 4.5, 58, 63.8, Top + 1.8);
-        Island(list, "Top step", 70, 4.5, 63.8, 67.2, Top + 2.7);
-        Island(list, "Long stone", 70, 4.5, 69, 74.4);
-        Island(list, "Last step", 70, 4.5, 74.4, 79.8, Top + 0.9);
-        Island(list, "Fourth ring island", 70, 4.5, 81.6, 88.2);
-        Low(list, 70, 4.5, 82.3, 83);
+        Island(list, "Top step", 70, 4.5, 63.8, 68.4, Top + 2.7);
+        Island(list, "Long stone", 70, 4.5, 69.8, 75);
+        Island(list, "Last step", 70, 4.5, 75, 80.9, Top + 0.9);
+        Island(list, "Fourth ring island", 70, 4.5, 82.2, 88.2);
+        Low(list, 70, 4.5, 82.9, 83.6);
         Island(list, "Fourth ring island (raised)", 70, 4.5, 88.2, 91.8, Top + 0.8);
 
         // ---- E: 3D, along z at q 86, to the finish
@@ -176,11 +177,11 @@ public static class Switchback
             Waddle(79.6, 2.4, -2.4, QE, 0.3f, 1.8, 2.2),
             Waddle(89.6, -2.4, 2.4, QE, 0.7f, 2.2, 1.8),
             // side stretches: walkers along q, never near the spot where a jump from the platform before comes down
-            Pace(30, 13.1, 14.6, 0.3f),
+            Pace(30, 12.8, 13.8, 0.3f),
             Pace(30, 25.4, 27.0, 0.7f),
             Pace(70, 49.9, 51.4, 0.5f),
-            Pace(70, 61.6, 62.8, 0.2f, Top + 1.8),
-            Pace(70, 72.9, 73.8, 0.6f),
+            Pace(70, 60.9, 61.7, 0.2f, Top + 1.8),
+            Pace(70, 73.4, 74.1, 0.6f),
         },
         checkpoints = new[]
         {
@@ -195,8 +196,8 @@ public static class Switchback
             new WayArrow(QA + 1.5, Top, 25.5, 34.5), new WayArrow(5.8, Top + 0.8, 25.5, 34.5), new WayArrow(12.4, Top, 25.5, 34.5),
             new WayArrow(19, Top + 0.9, 25.5, 34.5), new WayArrow(25.6, Top, 25.5, 34.5),
             new WayArrow(QC + 1.5, Top, 65.5, 74.5), new WayArrow(43, Top + 0.8, 65.5, 74.5), new WayArrow(50, Top, 65.5, 74.5),
-            new WayArrow(55.5, Top + 0.9, 65.5, 74.5), new WayArrow(60.5, Top + 1.8, 65.5, 74.5), new WayArrow(65.6, Top + 2.7, 65.5, 74.5), new WayArrow(73.3, Top, 65.5, 74.5),
-            new WayArrow(77.5, Top + 0.9, 65.5, 74.5),
+            new WayArrow(55.5, Top + 0.9, 65.5, 74.5), new WayArrow(60.5, Top + 1.8, 65.5, 74.5), new WayArrow(66.2, Top + 2.7, 65.5, 74.5), new WayArrow(73.3, Top, 65.5, 74.5),
+            new WayArrow(78.2, Top + 0.9, 65.5, 74.5),
         },
         finish = new Levels.Finish { from = new Vec4(0, Top, 101.5, 83.7), to = new Vec4(0, Top, 101.5, QE + H), radius = 2 },
     };

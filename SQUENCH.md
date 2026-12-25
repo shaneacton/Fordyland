@@ -102,7 +102,7 @@ a wall or step stands within 3.6 of every q there is ground at, or a gap with it
 through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap: not a crown, a post or a beam (`Assets/Squench/Editor/HangingOverGaps.cs` lists what does, in any level). `Assets/Squench/Editor/FlatStretches.cs` measures every level
 (`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight along each camera route, from every q there is ground at (all but a few spots inside doorways and at the very rim of what moves): run it when you add or change ground.
 **A squashed walker never bounces you into a gap.** With the direction held, the bounce carries you about 3 (up to 3.5) from where you hit it, which is up to 1 past its middle: along q
-a step up stands right behind the walker, and in 3D it keeps at least 4 from its island's far end.
+(with Space held too it is about 5.7, and there it lands on ground as well) a step up stands right behind the walker, and in 3D it keeps at least 4 from its island's far end.
 Where a ride ends (the shuttle, the drifting islands) a low wall stands at the last bit of q.
 On ground that drifts (the shuttle), a jump keeps you riding: `PlayerController.ridingDrift` goes on carrying you until you
 stand on something else, and a wall that holds you up in q stops the carrying (`heldUp`).
