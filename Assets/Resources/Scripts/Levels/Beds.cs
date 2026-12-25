@@ -5,7 +5,7 @@ using Color = UnityEngine.Color;
 /// <summary>
 /// The ground of a level along q. The owner's word: no long flat stretches in the side view, there is always a gap or
 /// something to jump over. So ground is laid as beds: stretches along q, each with its own top, with gaps, steps and
-/// low walls between them. The side view shows about 7.4 of q, so nothing flat may be longer than 'longest'
+/// low walls between them. The side view shows 4.2 of q to each side of you, in any window (SceneRenderer.camera2Sees), so nothing flat may be longer than 'longest'
 /// (Assets/Squench/Editor/FlatStretches.cs measures every level).
 /// </summary>
 public static class Beds

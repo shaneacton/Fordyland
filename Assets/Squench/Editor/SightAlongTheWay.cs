@@ -13,7 +13,7 @@ using UnityEngine;
 /// </summary>
 public static class SightAlongTheWay
 {
-    const double dq = 0.1, view = 3.6; // the side view shows about 3.7 of q to each side of you
+    const double dq = 0.1, view = 4.1; // the side view shows 4.2 of q to each side of you, in any window (SceneRenderer)
     const int half = 60;               // looked at to each side, in steps of dq
 
     public static string Report()

@@ -264,10 +264,11 @@ public static class Levels
         list.Add(StoneWall(0, 0, -6.9, -6.2, 0.9));
         list.Add(StoneWall(0, 0, 7.6, 8.3, 0.9));
         foreach (Beds.Bed b in Dusk.shuttleBeds) list.Add(Part("Shuttle", shuttleFrom, shuttleTo, b.q0, b.q1, "shuttle"));
-        // two on the way out, one on the way in, and one at the very end, where the ride stops
+        // two on either side of the gap, so that one is in sight from its rims too, and one at the very end, where the ride stops
         list.Add(PartWall(shuttleFrom, shuttleTo, -8.8, -8.1, 0.8));
-        list.Add(PartWall(shuttleFrom, shuttleTo, -4.7, -4, 0.8));
-        list.Add(PartWall(shuttleFrom, shuttleTo, 4.8, 5.6, 0.8));
+        list.Add(PartWall(shuttleFrom, shuttleTo, -4.1, -3.4, 0.8));
+        list.Add(PartWall(shuttleFrom, shuttleTo, 3.4, 4.1, 0.8));
+        list.Add(PartWall(shuttleFrom, shuttleTo, 6.6, 7.3, 0.8));
         list.Add(PartWall(shuttleFrom, shuttleTo, 9.5, 10, 0.8));
         foreach (Beds.Bed b in Dusk.farBeds) list.Add(Stone("Far island", 0, 34, b.q0, b.q1));
         list.Add(StoneWall(0, 34, 7.8, 8.5, 0.9));
@@ -289,7 +290,7 @@ public static class Levels
             // Dusk.cs gives these the floating-island look and adds the 4D dressing round them.
             // Laid out straight ahead (z), where the camera looks at the start. The islands lie in beds along q with gaps
             // between them (Beds.cs); at q -10 the shuttle touches the starting island, at q 10 the far one. The shuttle
-            // has a low wall on either half and a gap in the middle. The finish is on the far island's middle bed: straight
+            // has two low walls on either half and a gap in the middle. The finish is on the far island's middle bed: straight
             // ahead of you at the start, and one hop back along q when you arrive
             pieces = ShuttlePieces(),
             finish = StoneFinish(0, 34, -3, 1.8)
@@ -303,12 +304,12 @@ public static class Levels
             pieces = new[]
             {
                 Island("First island", firstFrom, firstTo),
-                PartWall(firstFrom, firstTo, -3.1, -2.4, 0.8),
+                PartWall(firstFrom, firstTo, -2.6, -1.9, 0.8),
                 PartWall(firstFrom, firstTo, 2.2, 2.9, 0.8),
                 PartWall(firstFrom, firstTo, 5.6, 6, 0.8), // where the ride stops
-                Part("Second island", secondFrom, secondTo, -6, -2),
-                Part("Second island", secondFrom, secondTo, -0.2, 6),
-                PartWall(secondFrom, secondTo, 3.4, 4.1, 0.8),
+                Part("Second island", secondFrom, secondTo, -6, -2.3),
+                Part("Second island", secondFrom, secondTo, -0.5, 6),
+                PartWall(secondFrom, secondTo, 2.1, 2.8, 0.8),
                 PartWall(secondFrom, secondTo, 5.6, 6, 0.8),
                 PartWall(secondFrom, secondTo, -6, -5.3, 0.8), // in sight from where you step over to the far shore
                 Stone("Far shore", 30, 0, -5.2, 0.4),

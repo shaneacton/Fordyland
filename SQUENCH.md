@@ -11,6 +11,8 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
 
 - left, about 60%: the **3D view**, the 3D slice of the 4D world at your Q, seen from behind you (`camera3D`, layer `3D`);
 - right, about 40%: the **side view**, the slice at your X and Z, with Q across and height Y up (`camera2D`, layer `2D`).
+  It shows 4.2 of Q to each side of you **whatever the shape of the window** (`SceneRenderer.camera2Sees`): the narrower its part of the
+  window, the further back its camera stands. The levels are laid out for that width, so never fix its distance.
   Its camera keeps you centred along Q (`SceneRenderer.updateCameras`), plus a small lead in the direction you move
   along Q (smoothed Q speed / 6, clamped to ±1, times 0.22 of the half-width, eased with SmoothDamp over 0.3 s). On the left,
   Z/X never moves you in 3D: what slides there are the platforms, which are a different 3D shape at every Q. On a respawn or level change
@@ -93,14 +95,14 @@ The picker's rows get shorter when there are many levels, so it always fits the 
 
 ### No long flat stretches along q (`Beds.cs`), in every level
 
-**The owner's word: the side view always has a gap or something to jump over.** It shows about 7.4 of q, so no ground may lie
+**The owner's word: the side view always has a gap or something to jump over.** It shows 8.4 of q, so no ground may lie
 flat along q for more than `Beds.longest` (6.6), in any level, also where the way runs through 3D. Ground is laid in beds (from q,
 to q, top) with gaps of 1.2 to 2, steps of 0.8-1 or low walls of about 1 between them (rock, `Beds.Wall` on round islands,
 `Puzzles.Low` on square ground), each a single jump, and what is over a gap is a little different in 3D.
-**And something to jump is in sight from every spot you can stand on**, at any q, not only along the way, without moving first: about 3.7 of q shows to each side of you, so
-a wall or step stands within 3.6 of every q there is ground at, or a gap with its far side within that. A bed between two gaps is therefore at most about 4.5 long, or has a wall of its own. A slab with both edges showing and nothing beyond is the very picture the owner disliked. Decorations go
+**And something to jump is in sight from every spot you can stand on**, at any q, not only along the way, without moving first: 4.2 of q shows to each side of you in any window, so
+a wall or step stands within 4.1 of every q there is ground at (the levels were laid out for 3.6; the rest is margin), or a gap with its far side within that. A bed between two gaps is therefore at most about 4.5 long, or has a wall of its own. A slab with both edges showing and nothing beyond is the very picture the owner disliked. Decorations go
 through `Beds.Cut` (with `Decor4.Within`), so nothing hangs over a gap: not a crown, a post or a beam (`Assets/Squench/Editor/HangingOverGaps.cs` lists what does, in any level). `Assets/Squench/Editor/FlatStretches.cs` measures every level
-(`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight along each camera route, from every q there is ground at (all but a few spots inside doorways and at the very rim of what moves): run it when you add or change ground.
+(`-executeMethod FlatStretches.Check`), and `SightAlongTheWay.cs` (logged by the same) what is in sight along each camera route, from every q there is ground at (all but inside doorways, between their posts, and one spot at the very back lip of the shuttle): run it when you add or change ground.
 **A squashed walker never bounces you into a gap.** With the direction held, the bounce carries you about 3 (up to 3.5) from where you hit it, which is up to 1 past its middle: along q
 (with Space held too it is about 5.7, and there it lands on ground as well) a step up stands right behind the walker, and in 3D it keeps at least 4 from its island's far end.
 Where a ride ends (the shuttle, the drifting islands) a low wall stands at the last bit of q.
@@ -204,7 +206,7 @@ New kinds of piece, for any level: `Piece.spring` (a bounce cap: standing on it 
 shape round the origin, at `position`), `Piece.loose` (a loose stone: pale and sandy; shakes 1 s under you, drops, is back 2.6 s later or when you respawn).
 `Checkpoint.ledge` is a lantern reached by standing on its ledge, `Tip.y/tall` a tip at one height only, `Tip.stays` one that is shown for as long as you are there (the wall kicks; it must end below the next lantern, or it talks over it),
 `WayArrow.yMin/yMax/qMin/qMax/left/up` an arrow at some heights and q, or pointing left or up.
-From every spot on every ledge there is something to jump in the side view, which shows 3.6 of q to each side. So a ledge is about 4 long in q, with a stone
+From every spot on every ledge there is something to jump in the side view, which shows 4.2 of q to each side. So a ledge is about 4 long in q, with a stone
 over a gap of about 1 past both ends (`Beside`), or a raised end where such a stone would look like the way on (`RaisedEnd`). The carrying
 stone turns away along q, so it has a low wall every 4. `SightAlongTheWay` (in `FlatStretches.Check`) looks from the middle and the edges of each. No tree
 stands on the meadow between angle 0 and 180: it would hide the first steps.
