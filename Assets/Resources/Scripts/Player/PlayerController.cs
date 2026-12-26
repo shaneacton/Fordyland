@@ -48,6 +48,7 @@ public class PlayerController : MonoBehaviour
     // wall jump: in the air, pressing into a wall (in either view) and pressing Space kicks you up and off it
     const float wallJumpHeight = 1.3f;
     const float wallPushSpeed = 5.5f;    // away from the wall; what you had along it is kept
+    const float whipBuffer = 0.2f, whipPause = 0.08f; // the tail whip: how early a press counts, and the rest between two
     const float wallJumpLock = 0.2f;     // this long after a wall jump, steering is weak, so the kick isn't undone
     const float wallReach = 0.12f;       // how close a wall must be to count as pressed against
     const float wallPressDot = 0.3f;     // how directly the input must point into the wall
@@ -99,6 +100,7 @@ public class PlayerController : MonoBehaviour
     float lastLift;            // how fast a rising piece under you was lifting you last step (Puzzles: rising pillars)
     float wallJumpLockUntil = -1f;
     float lastJumpAt = -10f;
+    float whipPressedAt = -10f, whipStartedAt = -10f;
     PlayerFeel feel;           // squash and stretch, shadows and dust
     bool bouncePending;        // LevelManager squashed a waddler under you: bounce on the next step
 
@@ -107,6 +109,9 @@ public class PlayerController : MonoBehaviour
 
     /// <summary>How fast the cube is moving up (negative: falling), in the 3D view.</summary>
     public float VerticalSpeed { get { return ready ? player.shape3.body.velocity.y : 0; } }
+
+    /// <summary>The tail is whipping round (E, or X on a controller): it fells the waddlers it reaches (LevelManager.TailWhip).</summary>
+    public bool Whipping { get { return ready && riding == null && Time.time - whipStartedAt < LemurTail.whirlTime; } }
 
     public bool Grounded { get { return ready && grounded; } }
 
@@ -234,6 +239,16 @@ public class PlayerController : MonoBehaviour
 
         jumpHeld = Input.GetKey(KeyCode.Space) || Pad.JumpHeld;
         if (Input.GetKeyDown(KeyCode.Space) || Pad.JumpPressed) jumpPressedAt = Time.time;
+
+        // the tail whip, on the ground or in the air; it changes nothing about how you move. Pressed a little early, it comes
+        // as soon as the last one is through
+        if (Input.GetKeyDown(KeyCode.E) || Pad.WhipPressed) whipPressedAt = Time.time;
+        if (riding == null && Time.time - whipPressedAt < whipBuffer && Time.time - whipStartedAt >= LemurTail.whirlTime + whipPause)
+        {
+            whipPressedAt = -10f;
+            whipStartedAt = Time.time;
+            feel.Whirl();
+        }
 
         // where the bodies are now (interpolated between physics steps), as the 4D position everything is cut at
         Vector3 p3 = player.shape3.transform.position;

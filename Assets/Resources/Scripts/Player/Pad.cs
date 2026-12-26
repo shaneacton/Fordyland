@@ -6,12 +6,12 @@ using UnityEngine;
 ///
 /// Left stick: move in the 3D view (as W/A/S/D). D-pad left/right, right stick left/right, or LB/RB: along the side
 /// view, through the 4th dimension (as Z/X). D-pad up/down does nothing in play, at the owner's word.
-/// A: jump (as Space). Start or View: the level picker (as Tab). In the picker: up/down picks, A plays, B goes back.
+/// A: jump (as Space). X: the tail whip (as E). Start or View: the level picker (as Tab). In the picker: up/down picks, A plays, B goes back.
 /// The keyboard keeps working alongside it; the two add up.
 /// </summary>
 public static class Pad
 {
-    const KeyCode A = KeyCode.JoystickButton0, B = KeyCode.JoystickButton1;
+    const KeyCode A = KeyCode.JoystickButton0, B = KeyCode.JoystickButton1, X = KeyCode.JoystickButton2;
     const KeyCode LB = KeyCode.JoystickButton4, RB = KeyCode.JoystickButton5;
     const KeyCode View = KeyCode.JoystickButton6, Start = KeyCode.JoystickButton7;
 
@@ -41,6 +41,7 @@ public static class Pad
 
     public static bool JumpHeld { get { return Input.GetKey(A); } }
     public static bool JumpPressed { get { return Input.GetKeyDown(A); } }
+    public static bool WhipPressed { get { return Input.GetKeyDown(X); } }
     public static bool MenuPressed { get { return Input.GetKeyDown(Start) || Input.GetKeyDown(View); } }
     public static bool BackPressed { get { return Input.GetKeyDown(B); } }
     public static bool ChoosePressed { get { return Input.GetKeyDown(A); } }

@@ -100,6 +100,15 @@ public class PlayerFeel : MonoBehaviour
         if (wall2 != Vector3.zero) Burst(v2, Middle(v2) - wall2 * Half(v2), wall2, 2, 1.2f, 0.6f);
     }
 
+    /// <summary>The tail whip: once round, with a ring of dust off the ground.</summary>
+    public void Whirl()
+    {
+        tail.Whirl();
+        if (!Ready()) return;
+        if (v3.hasGround && v3.height < 0.3f) Burst(v3, v3.groundPoint, v3.groundNormal, 8, 2.2f, 0.7f);
+        if (v2.hasGround && v2.height < 0.3f) Burst(v2, v2.groundPoint, v2.groundNormal, 2, 2.2f, 0.7f);
+    }
+
     public void Landed(float speed)
     {
         float a = Mathf.Clamp01(speed / landingSpeedForFullSquash);

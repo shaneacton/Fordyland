@@ -285,7 +285,8 @@ public class LevelManager : MonoBehaviour
     {
         public Levels.Walker walk;
         public Entity[] parts;
-        public float squashedAt = -1;
+        public float squashedAt = -1; // squashed or whipped away, -1: still up (Fell)
+        public Vector4 knocked;       // whipped away by the tail: which way it flies (x, z, q); null when squashed
         public Vector3 at;
         public float q;      // walkers along q (Ridge.cs): where it is in q now
         public float face = 1; // and which way along q it faces: the side view's cube is mirrored for -1
@@ -377,7 +378,19 @@ public class LevelManager : MonoBehaviour
             Vector3 dir = (leg < 1 ? b - a : a - b).normalized;
             float step = levelTime * 9f + w.walk.phase * 20;
             float squash = 1, wide = 1, roll = 6f * Mathf.Sin(step), bob = 0.06f * Mathf.Abs(Mathf.Sin(step));
-            if (w.squashedAt >= 0)
+            Vector4 fly = new Vector4(0, 0, 0, 0);
+            float spin = 0;
+            if (w.squashedAt >= 0 && w.knocked != null)
+            {
+                // whipped away: it tumbles off in an arc and is gone, small at the end
+                float since = levelTime - w.squashedAt;
+                if (since > knockTime) { SetActive(w, false); continue; }
+                fly = w.knocked * knockSpeed * since;
+                bob = 6.5f * since - 9f * since * since;
+                spin = 1100f * since; roll = 500f * since;
+                squash = wide = Mathf.SmoothStep(0, 1, (knockTime - since) / 0.25f);
+            }
+            else if (w.squashedAt >= 0)
             {
                 float since = levelTime - w.squashedAt;
                 if (since > 0.45f) { SetActive(w, false); continue; }
@@ -398,12 +411,12 @@ public class LevelManager : MonoBehaviour
                 }
             }
             if (w.walk.alongQ && w.squashedAt >= 0) w.at = new Vector3(me.x, w.at.y, me.z);
-            Quaternion turn = Quaternion.Euler(0, w.yaw, 0) * Quaternion.Euler(0, 0, roll);
+            Quaternion turn = Quaternion.Euler(0, w.yaw + spin, 0) * Quaternion.Euler(0, 0, roll);
             float wq = w.walk.alongQ ? w.q : q;
             for (int i = 0; i < w.parts.Length; i++)
             {
                 Entity e = w.parts[i];
-                e.teleport(new Vector4(w.at.x, w.at.y + bob, w.at.z, wq));
+                e.teleport(new Vector4(w.at.x + fly.x, w.at.y + bob, w.at.z + fly.z, wq + fly.q));
                 if (e.shape3 != null) { e.shape3.transform.rotation = turn; e.shape3.transform.localScale = new Vector3(wide, squash, wide); }
                 if (e.shape2 != null)
                 {
@@ -431,6 +444,31 @@ public class LevelManager : MonoBehaviour
             if (e != null && e.shape4 != null) e.shape4.gameObject.SetActive(on);
     }
 
+    const float whipReach = 1.75f;       // from you to a waddler's middle, about as far as the stretched tail's tip
+    const float knockTime = 0.6f, knockSpeed = 7f;
+
+    // a waddler is beaten, squashed or whipped: the one place where that happens
+    void Fell(Waddler w)
+    {
+        w.squashedAt = levelTime;
+    }
+
+    // your tail whips round (PlayerController.Whipping): every waddler it reaches flies off, in x and z all round you, or along
+    // q for the ones that walk there. No bounce: that is what landing on a head is for
+    void TailWhip(Player p)
+    {
+        Vector4 at = p.getPosition();
+        float feet = at.y - p.shape3.meshCollider.bounds.extents.y;
+        foreach (Waddler w in waddlers)
+        {
+            if (w.squashedAt >= 0 || !w.shown || feet > w.at.y + waddlerHeight || feet < w.at.y - 0.9f) continue;
+            Vector4 away = w.walk.alongQ ? new Vector4(0, 0, 0, w.q - at.q) : new Vector4(w.at.x - at.x, 0, w.at.z - at.z, 0);
+            if (away.magnitude > whipReach) continue;
+            w.knocked = away.magnitude > 0.01f ? away.normalised : new Vector4(0, 0, w.walk.alongQ ? 0 : 1, w.walk.alongQ ? 1 : 0);
+            Fell(w);
+        }
+    }
+
     // landing on a waddler from above squashes it and bounces you; touching one any other way sends you back
     void TouchWaddlers(Player p)
     {
@@ -439,6 +477,7 @@ public class LevelManager : MonoBehaviour
         Vector3 e = p.shape3.meshCollider.bounds.extents;
         float bottom = at.y - e.y, top = at.y + e.y;
         float vy = PlayerController.current != null ? PlayerController.current.VerticalSpeed : 0;
+        if (PlayerController.current != null && PlayerController.current.Whipping) TailWhip(p); // before any bump counts
         foreach (Waddler w in waddlers)
         {
             if (w.squashedAt >= 0 || !w.shown) continue;
@@ -458,13 +497,13 @@ public class LevelManager : MonoBehaviour
             if (bottom > head + 0.05f || top < w.at.y + 0.1f) continue; // above or below it
             if (vy <= 0.5f && bottom > head - 0.55f)
             {
-                w.squashedAt = levelTime;
+                Fell(w);
                 safeUntil = Time.time + 0.4f;
                 if (PlayerController.current != null) PlayerController.current.Bounce();
                 continue;
             }
             if (bottom > head - 0.3f || Time.time < safeUntil) continue; // a graze over its head while rising
-            Respawn("Bumped!", "Land on their heads, not their sides");
+            Respawn("Bumped!", "Land on their heads, or whip them with your tail");
             return;
         }
     }
@@ -649,6 +688,7 @@ public class LevelManager : MonoBehaviour
         {
             if (w.squashedAt < 0) continue;
             w.squashedAt = -1;
+            w.knocked = null;
             SetActive(w, w.shown);
         }
     }

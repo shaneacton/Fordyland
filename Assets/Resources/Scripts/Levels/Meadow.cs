@@ -266,7 +266,7 @@ public static class Meadow
         },
         tips = new[]
         {
-            new Levels.Tip { x = 0, z = 9.2f, radius = 2.5f, title = "Squash the waddler!", text = "Land on its head. The flowers bloom as you move with Z and X" },
+            new Levels.Tip { x = 0, z = 9.2f, radius = 2.5f, title = "Squash the waddler!", text = "Land on its head, or whip it with your tail: E (X on a controller)" },
             new Levels.Tip { x = 0, z = 28.4f, radius = 2.6f, title = "No way ahead?", text = "Follow the arrow: hold X and jump the gap on the right" },
             new Levels.Tip { x = 0, z = 49.2f, radius = 2.4f, title = "Look right again", text = "Hold X and jump the low wall: the next stone is past it" },
         },

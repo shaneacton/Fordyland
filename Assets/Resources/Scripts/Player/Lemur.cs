@@ -141,7 +141,11 @@ public class LemurRig
         float lean = LemurTail.Lean(runAmount, grounded, velocity.y);
         float bob = grounded ? Mathf.Abs(Mathf.Sin(phase)) * 0.035f * runAmount * fit : 0;
         root.localPosition = new Vector3(b.center.x, b.min.y + bob, b.center.z);
-        root.rotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(lean, 0, 0);
+        // in a tail whip all of him spins in the 3D view; in the side view he keeps facing his way and only the tail goes round,
+        // which seen from there lashes out in front of him and then back. The tail points the same way in both
+        float whirl = swing.whirl, flat = swing.flat;
+        Quaternion round = Quaternion.Euler(0, side ? whirl : 0, 0);
+        root.rotation = Quaternion.Euler(0, side ? yaw : yaw + whirl, 0) * Quaternion.Euler(lean, 0, 0);
         root.localScale = new Vector3(squash.x, squash.y, side ? squash.x : squash.z) * fit;
 
         // legs and arms
@@ -159,6 +163,7 @@ public class LemurRig
             float raise = Mathf.Lerp(-105f, -150f, up) + 45f * down;
             armA = raise; armB = raise + 18f;
         }
+        armA = Mathf.Lerp(armA, -95f, flat); armB = Mathf.Lerp(armB, -95f, flat);
         legL.localRotation = Quaternion.Euler(legA, 0, 0);
         legR.localRotation = Quaternion.Euler(legB, 0, 0);
         armL.localRotation = Quaternion.Euler(armA, 0, 0);
@@ -167,16 +172,19 @@ public class LemurRig
         // the tail, segment by segment, in the lemur's own space. The body leans into a run in the view it runs in; the
         // tail takes that lean out and the shared one in, so that it is at the same angle in both views
         float level = swing.lean - lean;
-        Vector3 pos = tailRoot;
+        Vector3 pos = round * tailRoot;
+        float length = tailLength * (1 + 0.3f * flat);
         float yawSum = 0;
         for (int i = 0; i < tailSegments; i++)
         {
-            float p = (tailStart + i * tailCurl + level + swing.pitch[i] * (0.35f + 0.65f * i / (tailSegments - 1f))) * Mathf.Deg2Rad;
-            yawSum = swing.yaw[i] * (0.35f + 0.65f * i / (tailSegments - 1f));
-            Vector3 d = Quaternion.Euler(0, yawSum, 0) * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p));
+            float p = (tailStart + i * tailCurl + level + swing.pitch[i] * (0.35f + 0.65f * i / (tailSegments - 1f)));
+            p = Mathf.Lerp(p, 5f + level + i * 1.5f, flat) * Mathf.Deg2Rad;
+            yawSum = swing.yaw[i] * (0.35f + 0.65f * i / (tailSegments - 1f)) * (1 - flat) - 70f * flat * i / (tailSegments - 1f); // the tip trails
+            Vector3 d = round * Quaternion.Euler(0, yawSum, 0) * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p));
             tail[i].localPosition = pos;
             tail[i].localRotation = Quaternion.LookRotation(d, Mathf.Abs(d.x) > 0.95f ? Vector3.up : Vector3.right);
-            pos += d * tailLength;
+            tail[i].localScale = new Vector3(1, 1, length / tailLength);
+            pos += d * length;
         }
     }
 
@@ -346,6 +354,13 @@ public class LemurTail
     readonly float[] pitchV = new float[n], yawV = new float[n];
     float clock, runAmount, whipSide = 1;
 
+    // the tail whip (PlayerController.Whipping): once round him, stretched out flat
+    public const float whirlTime = 0.42f;
+    public float whirl;                // degrees round him so far, 0 when he isn't at it
+    public float flat;                 // 0..1: how far the tail is out of its curl and stretched for it
+    float whirling = -1;               // seconds into it, -1: not at it
+    public void Whirl() { whirling = 0; }
+
     public enum Kick { Jump, Air, Wall, Land }
 
     public static float Lean(float run, bool grounded, float vy)
@@ -374,6 +389,11 @@ public class LemurTail
         if (dt <= 0) return;
         float speed = new Vector3(v3.x, v3.z, v2.x).magnitude, vy = v3.y; // both views share their height
         clock += dt;
+        if (whirling >= 0) whirling += dt;
+        if (whirling >= whirlTime) { whirling = -1; Whip(Kick.Land, 0.3f); } // it swings out
+        float u = whirling < 0 ? 0 : whirling / whirlTime;
+        whirl = 360f * (u - 0.35f * Mathf.Sin(2 * Mathf.PI * u) / (2 * Mathf.PI));
+        flat = whirling < 0 ? 0 : Mathf.SmoothStep(0, 1, u / 0.18f) * Mathf.SmoothStep(0, 1, (1 - u) / 0.22f);
         runAmount = Mathf.MoveTowards(runAmount, Mathf.Clamp01(speed / 4f), 8 * dt);
         if (!grounded) phase += dt * 4f;
         else if (runAmount > 0.02f) phase += dt * (5f + 11f * runAmount);

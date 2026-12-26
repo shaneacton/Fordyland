@@ -20,13 +20,13 @@ You are a 4D cube. The window is split in two by the cameras of `Assets/Resource
 - a thin gap between them.
 
 Controls (`Assets/Resources/Scripts/Player/PlayerController.cs`, all tuning numbers are constants at its top):
-W/S/A/D move relative to the camera, Z/X move along the 4th dimension Q (P does the same as X, L as Z), Space jumps. The mouse does nothing in play:
+W/S/A/D move relative to the camera, Z/X move along the 4th dimension Q (P does the same as X, L as Z), Space jumps, E whips the tail. The mouse does nothing in play:
 the player cannot aim the camera.
 Tab (or the Levels button) opens the level picker. PC only, no mobile version.
 
 Xbox controller (`Assets/Resources/Scripts/Player/Pad.cs`, the eight `Pad ...` axes at the end of
 `ProjectSettings/InputManager.asset`, Windows XInput layout): left stick = W/A/S/D (analog: a light push
-walks), D-pad left/right, right stick across or LB/RB = Z/X (D-pad up/down does nothing in play, at the owner's word), A = Space, Start or View = Tab. In the picker, stick/D-pad up and down move
+walks), D-pad left/right, right stick across or LB/RB = Z/X (D-pad up/down does nothing in play, at the owner's word), A = Space, X = E (the tail whip), Start or View = Tab. In the picker, stick/D-pad up and down move
 a gold frame (`PadPick`, `PickFrame` in LevelManager), A plays the framed level, B closes it. Keyboard and pad add up.
 **New input goes through both: read `Pad` wherever a key is read.**
 
@@ -352,3 +352,8 @@ empty folders `Assets/Resources/Scripts/Levels` and `Maps`. Opening the project 
 Dusk look everywhere: every level has `sky = "dusk"`; the lettering (`DuskGUI`) is on for all of them. `LevelManager.AutoLook` gives levels written before the looks (Drifting islands, the garden) the isle look for plain ground and stones, foliage/bark for trees and glow for crystals; everything else with a colour uses `Shaders/Decor`, now painted in the same hand (rumpled normals, flecks, banded light, rim, haze). Only the shuttle (`Dusk.Dress`) and Bounce meadow (`Meadow.cs`) have hand-placed dressing.
 
 The player is drawn as a lemur (`Player/Lemur.cs`, shader `Fordyland/Lemur`), built in code and owned by `PlayerFeel` (one `LemurRig` per view, children of each view's part). The cube's collider, size and rules are unchanged; the cube's mesh is hidden. It is drawn 5.1x the cube's height, feet on the cube's bottom. Tail whips are triggered from `PlayerFeel.Jumped/WallKick/Landed`. **Both views always show the same tail** (the owner's word): one `LemurTail` holds its swing, driven by the whole 4D speed, and both rigs draw it; only the way he faces differs per view.
+
+**The tail whip** (E, controller X; `PlayerController.Whipping`, 0.42 s, on the ground or in the air, changes nothing about how you move): one turn, `LemurTail.whirl`. In the 3D view
+all of him spins round once; in the side view he keeps facing his way and only the tail goes round, which seen from there lashes forward and then back (the owner's words). While it lasts
+`LevelManager.TailWhip` fells every waddler within `whipReach` (all round in x and z, or along q for walkers there) before a bump counts; it flies off tumbling. No bounce from it: landing on a head
+gives that. Squashed or whipped, a waddler is beaten in one place, `LevelManager.Fell`. Taught by the first waddler's tip in Bounce meadow and by the "Bumped!" message.
