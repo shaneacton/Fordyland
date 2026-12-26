@@ -109,6 +109,13 @@ public class PlayerFeel : MonoBehaviour
         if (v2.hasGround && v2.height < 0.3f) Burst(v2, v2.groundPoint, v2.groundNormal, 2, 2.2f, 0.7f);
     }
 
+    /// <summary>In a tail whip: the tail has come round to what is this way of you, in x and z or, when 'along q', in q.</summary>
+    public bool TailPast(Vector4 away, bool alongQ)
+    {
+        if (!Ready()) return true;
+        return alongQ ? v2.rig.TailPast(away.q >= 0 ? 90 : -90) : v3.rig.TailPast(Mathf.Atan2(away.x, away.z) * Mathf.Rad2Deg);
+    }
+
     public void Landed(float speed)
     {
         float a = Mathf.Clamp01(speed / landingSpeedForFullSquash);

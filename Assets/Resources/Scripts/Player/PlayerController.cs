@@ -113,6 +113,8 @@ public class PlayerController : MonoBehaviour
     /// <summary>The tail is whipping round (E, or X on a controller): it fells the waddlers it reaches (LevelManager.TailWhip).</summary>
     public bool Whipping { get { return ready && riding == null && Time.time - whipStartedAt < LemurTail.whirlTime; } }
 
+    public bool TailPast(Vector4 away, bool alongQ) { return feel == null || feel.TailPast(away, alongQ); }
+
     public bool Grounded { get { return ready && grounded; } }
 
     /// <summary>What you stand on, in the 3D view and in the side view; null when nothing there holds you up.</summary>

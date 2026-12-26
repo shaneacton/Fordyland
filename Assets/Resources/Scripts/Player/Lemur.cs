@@ -127,6 +127,13 @@ public class LemurRig
         Pose(height, squash, fit);
     }
 
+    /// <summary>In a tail whip: the tail has come round to this side (degrees, 0 is +z, 90 is +x) of him, or is about to.</summary>
+    public bool TailPast(float side)
+    {
+        const float ahead = 40; // it is as wide as a waddler, so it touches one a little before it points at its middle
+        return Mathf.Repeat(side - yaw - 180 + ahead, 360) - ahead <= swing.whirl;
+    }
+
     /// <summary>On the ground, for how it holds itself: `height` above it, of a cube this tall.</summary>
     public static bool Grounded(float height, float cube) { return height < 0.06f * Mathf.Max(0.2f, cube * 5); }
 

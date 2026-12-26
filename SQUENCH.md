@@ -355,5 +355,5 @@ The player is drawn as a lemur (`Player/Lemur.cs`, shader `Fordyland/Lemur`), bu
 
 **The tail whip** (E, controller X; `PlayerController.Whipping`, 0.42 s, on the ground or in the air, changes nothing about how you move): one turn, `LemurTail.whirl`. In the 3D view
 all of him spins round once; in the side view he keeps facing his way and only the tail goes round, which seen from there lashes forward and then back (the owner's words). While it lasts
-`LevelManager.TailWhip` fells every waddler within `whipReach` (all round in x and z, or along q for walkers there) before a bump counts; it flies off tumbling. No bounce from it: landing on a head
+`LevelManager.TailWhip` fells every waddler within `whipReach` (all round in x and z, or along q for walkers there) as the tail comes round to it (`TailPast`), and no bump counts; it flies off tumbling. No bounce from it: landing on a head
 gives that. Squashed or whipped, a waddler is beaten in one place, `LevelManager.Fell`. Taught by the first waddler's tip in Bounce meadow and by the "Bumped!" message.
