@@ -2,49 +2,42 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The player's look: a silver-grey lemur with amber eyes, purple gloves and shoes and a very long ringed tail.
+/// The player's look: a lean, cocky lemur with amber eyes, magenta mitts and boots and a very long ringed tail.
 /// Looks only (PlayerFeel owns one per view): the collider, the size of the cube and every rule stay as they were.
 ///
-/// It is built in code from flat facets in vertex colours (shader Fordyland/Lemur): body, two arms, two legs and ten
-/// tail segments. The model stands on y 0, faces +z and is about 1.1 tall; `fit` scales it to the cube's height.
-/// What moves: it turns to face the way it goes (any way in the 3D view, left or right in the side view), leans into
-/// a run, swings its legs and arms, holds its arms up in the air, and the tail follows through behind every
-/// movement and cracks like a whip on jumps, wall kicks and double jumps. **Both views always show the same tail**
-/// (the owner's word): its swing is one LemurTail that both rigs draw, never one per view.
+/// LemurModel makes the shapes. The model stands on y 0, faces +z and is about 1.1 tall; `fit` scales it to the cube's height.
+/// What moves: he turns to face the way he goes (any way in the 3D view, left or right in the side view). Hands and feet go
+/// to places (Pose: at rest in a low lunge, one hand open in front and a fist held back; running; in the air; whipping), and
+/// elbows and knees follow from those (Bend). The tail follows through behind every movement and cracks like a whip on jumps,
+/// wall kicks and double jumps. **Both views always show the same tail** (the owner's word): its swing is one LemurTail that
+/// both rigs draw, never one per view.
 /// </summary>
 public class LemurRig
 {
-    // ------------------------------------------------------------------ colours
-    static readonly Color fur = new Color(0.66f, 0.64f, 0.72f);
-    static readonly Color furLight = new Color(0.84f, 0.8f, 0.8f);
-    static readonly Color cream = new Color(0.96f, 0.9f, 0.82f);
-    static readonly Color plum = new Color(0.22f, 0.13f, 0.25f);
-    static readonly Color amber = new Color(1f, 0.62f, 0.08f);
-    static readonly Color purple = new Color(0.56f, 0.14f, 0.66f);
-    static readonly Color pink = new Color(0.84f, 0.42f, 0.7f);
-    static readonly Color ringDark = new Color(0.17f, 0.11f, 0.2f);
-
-    // ------------------------------------------------------------------ shape of the tail
-    public const int tailSegments = 10;
-    const float tailLength = 0.15f;
-    const float tailCurl = 19f;        // degrees each segment turns up and over
-    const float tailStart = 8f;        // the first segment points back and a little up
-    static readonly Vector3 tailRoot = new Vector3(0, 0.37f, -0.1f);
-    const float modelHeight = 1.1f;
-
-    static Mesh bodyMesh, armMeshL, armMeshR, legMeshL, legMeshR;
-    static Mesh[] tailMeshes;
-    static Material material;
+    // ------------------------------------------------------------------ the tail: one mesh, thin at the hip, heavy at the far end
+    public const int tailSegments = 10;      // joints of the swing (LemurTail); what is drawn is smooth
+    const int bands = 15, stepsPerBand = 2, tailSides = 7, rings = bands * stepsPerBand + 1;
+    const float tailLength = 1.95f;
+    const float tailStart = -4f, tailCurl = 222f; // degrees: it starts out back and curls up and over his head
+    const float tailTurn = -34f;             // the curl leans out to his right, so that it is seen from behind too
+    static readonly Vector3 tailRoot = new Vector3(0, 0, -0.035f); // from between his hips
+    static readonly float[] ringAt = new float[rings];     // 0..1 along the tail
+    static readonly float[] ringRadius = new float[rings];
 
     // ------------------------------------------------------------------ one lemur in one view
+    class Limb { public Transform upper, lower, end; }
+
     readonly Transform part;
     readonly bool side;
-    readonly Transform root, armL, armR, legL, legR;
-    readonly Transform[] tail = new Transform[tailSegments];
+    readonly Transform root, torso, head;
+    readonly Limb armR = new Limb(), armL = new Limb(), legR = new Limb(), legL = new Limb(); // his right is +x
     readonly LemurTail swing;          // the one swing both views' tails show
-    readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
 
-    float yaw, runAmount;
+    readonly Mesh tailMesh;
+    readonly Vector3[] ring = new Vector3[rings * tailSides];
+    readonly List<Vector3> tailV = new List<Vector3>(), tailN = new List<Vector3>();
+
+    float yaw, runAmount, airAmount;
     Vector3 last, velocity;
     bool haveLast;
 
@@ -53,40 +46,39 @@ public class LemurRig
         this.part = part;
         this.swing = swing;
         this.side = side;
-        Build();
-        int layer = part.gameObject.layer;
+        LemurModel.Build();
         root = new GameObject("Lemur").transform;
-        root.gameObject.layer = layer;
+        root.gameObject.layer = part.gameObject.layer;
         root.SetParent(part, false);
-        MeshRenderer r;
-        Piece("Body", bodyMesh, root, out r);
-        armL = Piece("Arm (left)", armMeshL, root, out r).transform;
-        armR = Piece("Arm (right)", armMeshR, root, out r).transform;
-        legL = Piece("Leg (left)", legMeshL, root, out r).transform;
-        legR = Piece("Leg (right)", legMeshR, root, out r).transform;
-        armL.localPosition = new Vector3(-0.19f, 0.6f, 0.02f);
-        armR.localPosition = new Vector3(0.19f, 0.6f, 0.02f);
-        legL.localPosition = new Vector3(-0.1f, 0.38f, 0);
-        legR.localPosition = new Vector3(0.1f, 0.38f, 0);
-        for (int i = 0; i < tailSegments; i++) tail[i] = Piece("Tail " + i, tailMeshes[i], root, out r).transform;
+        torso = Piece("Body", LemurModel.Torso);
+        head = Piece("Head", LemurModel.Head);
+        armR.upper = Piece("Arm (right)", LemurModel.UpperArm); armR.lower = Piece("Forearm (right)", LemurModel.ForeArm); armR.end = Piece("Hand (right)", LemurModel.OpenHand);
+        armL.upper = Piece("Arm (left)", LemurModel.UpperArm); armL.lower = Piece("Forearm (left)", LemurModel.ForeArm); armL.end = Piece("Hand (left)", LemurModel.Fist);
+        legR.upper = Piece("Thigh (right)", LemurModel.Thigh); legR.lower = Piece("Shin (right)", LemurModel.Shin); legR.end = Piece("Boot (right)", LemurModel.Boot);
+        legL.upper = Piece("Thigh (left)", LemurModel.Thigh); legL.lower = Piece("Shin (left)", LemurModel.Shin); legL.end = Piece("Boot (left)", LemurModel.Boot);
+        tailMesh = NewTail();
+        Piece("Tail", tailMesh);
         yaw = side ? 90f : 0f;
         Pose(0, Vector3.one, 1f);
     }
 
-    GameObject Piece(string name, Mesh mesh, Transform parent, out MeshRenderer renderer)
+    Transform Piece(string name, Mesh mesh)
     {
         var go = new GameObject(name) { layer = part.gameObject.layer };
-        go.transform.SetParent(parent, false);
+        go.transform.SetParent(root, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        renderer = go.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = material;
+        var renderer = go.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = LemurModel.Material;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
-        renderers.Add(renderer);
-        return go;
+        return go.transform;
     }
 
-    public void Destroy() { if (root != null) Object.Destroy(root.gameObject); }
+    public void Destroy()
+    {
+        if (root != null) Object.Destroy(root.gameObject);
+        if (tailMesh != null) Object.Destroy(tailMesh);
+    }
 
     // ------------------------------------------------------------------ every frame
     /// <summary>How fast it goes in this view: x and z in the 3D view, q (as x) in the side view; y in both.</summary>
@@ -111,11 +103,12 @@ public class LemurRig
     {
         Mesh m = part.GetComponent<MeshFilter>() != null ? part.GetComponent<MeshFilter>().sharedMesh : null;
         if (m == null) return;
-        float fit = m.bounds.size.y * 5.1f / modelHeight; // 50% larger again at the owner's word; feet on the cube's bottom
+        float fit = m.bounds.size.y * 5.1f / LemurModel.height; // the size is the owner's word; feet on the cube's bottom
         if (dt > 0)
         {
             float horizontal = side ? Mathf.Abs(velocity.x) : new Vector2(velocity.x, velocity.z).magnitude;
             runAmount = Mathf.MoveTowards(runAmount, Mathf.Clamp01(horizontal / 4f), 8 * dt);
+            airAmount = Mathf.MoveTowards(airAmount, Grounded(height, m.bounds.size.y) ? 0 : 1, 9 * dt);
 
             // facing
             if (horizontal > 0.4f)
@@ -137,214 +130,161 @@ public class LemurRig
     /// <summary>On the ground, for how it holds itself: `height` above it, of a cube this tall.</summary>
     public static bool Grounded(float height, float cube) { return height < 0.06f * Mathf.Max(0.2f, cube * 5); }
 
+    static Vector3 Mix(Vector3 rest, Vector3 run, Vector3 air, Vector3 whip, float r, float a, float w)
+    {
+        return Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(rest, run, r), air, a), whip, w);
+    }
+
     void Pose(float height, Vector3 squash, float fit)
     {
         Mesh m = part.GetComponent<MeshFilter>() != null ? part.GetComponent<MeshFilter>().sharedMesh : null;
         if (m == null) return;
         Bounds b = m.bounds;
-        bool grounded = Grounded(height, b.size.y);
-        float phase = swing.phase; // both views step in time
+        float whirl = swing.whirl, flat = swing.flat, phase = swing.phase; // both views step in time
+        float run = runAmount, air = Mathf.SmoothStep(0, 1, airAmount);
 
-        float lean = LemurTail.Lean(runAmount, grounded, velocity.y);
-        float bob = grounded ? Mathf.Abs(Mathf.Sin(phase)) * 0.035f * runAmount * fit : 0;
-        root.localPosition = new Vector3(b.center.x, b.min.y + bob, b.center.z);
         // in a tail whip all of him spins in the 3D view; in the side view he keeps facing his way and only the tail goes round,
         // which seen from there lashes out in front of him and then back. The tail points the same way in both
-        float whirl = swing.whirl, flat = swing.flat;
-        Quaternion round = Quaternion.Euler(0, side ? whirl : 0, 0);
-        root.rotation = Quaternion.Euler(0, side ? yaw : yaw + whirl, 0) * Quaternion.Euler(lean, 0, 0);
+        root.localPosition = new Vector3(b.center.x, b.min.y, b.center.z);
+        root.rotation = Quaternion.Euler(0, side ? yaw : yaw + whirl, 0);
         root.localScale = new Vector3(squash.x, squash.y, side ? squash.x : squash.z) * fit;
+        Quaternion round = Quaternion.Euler(0, side ? whirl : 0, 0);
 
-        // legs and arms
-        float stride = Mathf.Sin(phase) * 52f * runAmount;
-        float legA, legB, armA, armB;
-        if (grounded)
-        {
-            legA = stride; legB = -stride;
-            armA = -stride * 0.9f - 10f; armB = stride * 0.9f - 10f;
-        }
-        else
-        {
-            float up = Mathf.Clamp01(velocity.y / 6f), down = Mathf.Clamp01(-velocity.y / 8f);
-            legA = -34f + 12f * down; legB = 24f - 10f * up;
-            float raise = Mathf.Lerp(-105f, -150f, up) + 45f * down;
-            armA = raise; armB = raise + 18f;
-        }
-        armA = Mathf.Lerp(armA, -95f, flat); armB = Mathf.Lerp(armB, -95f, flat);
-        legL.localRotation = Quaternion.Euler(legA, 0, 0);
-        legR.localRotation = Quaternion.Euler(legB, 0, 0);
-        armL.localRotation = Quaternion.Euler(armA, 0, 0);
-        armR.localRotation = Quaternion.Euler(armB, 0, 0);
+        float s = Mathf.Sin(phase), c = Mathf.Cos(phase), breath = Mathf.Sin(swing.clock * 2.1f);
+        float rise = Mathf.Clamp01(velocity.y / 6f), fall = Mathf.Clamp01(-velocity.y / 8f);
 
-        // the tail, segment by segment, in the lemur's own space. The body leans into a run in the view it runs in; the
-        // tail takes that lean out and the shared one in, so that it is at the same angle in both views
-        float level = swing.lean - lean;
-        Vector3 pos = round * tailRoot;
-        float length = tailLength * (1 + 0.3f * flat);
-        float yawSum = 0;
-        for (int i = 0; i < tailSegments; i++)
-        {
-            float p = (tailStart + i * tailCurl + level + swing.pitch[i] * (0.35f + 0.65f * i / (tailSegments - 1f)));
-            p = Mathf.Lerp(p, 5f + level + i * 1.5f, flat) * Mathf.Deg2Rad;
-            yawSum = swing.yaw[i] * (0.35f + 0.65f * i / (tailSegments - 1f)) * (1 - flat) - 70f * flat * i / (tailSegments - 1f); // the tip trails
-            Vector3 d = round * Quaternion.Euler(0, yawSum, 0) * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p));
-            tail[i].localPosition = pos;
-            tail[i].localRotation = Quaternion.LookRotation(d, Mathf.Abs(d.x) > 0.95f ? Vector3.up : Vector3.right);
-            tail[i].localScale = new Vector3(1, 1, length / tailLength);
-            pos += d * length;
-        }
+        // hips and body: low and leaning at rest, up for a run, lowest in the whip
+        Vector3 hips = Mix(new Vector3(-0.02f, 0.325f + 0.006f * breath, -0.03f), new Vector3(0, 0.36f + 0.03f * Mathf.Abs(c), -0.02f),
+            new Vector3(0, 0.38f, 0), new Vector3(0, 0.29f, 0), run, air, flat);
+        Vector3 lean = Mix(new Vector3(22, 0, 14), new Vector3(27, 0, 4 * s), new Vector3(14 - 14 * rise + 6 * fall, 0, 0), new Vector3(24, 0, -8), run, air, flat);
+        Quaternion body = Quaternion.Euler(lean);
+        torso.localPosition = hips;
+        torso.localRotation = body;
+        head.localPosition = hips + body * LemurModel.neck;
+        head.localRotation = Quaternion.Euler(Mix(new Vector3(2 + 1.5f * breath, 0, 7), new Vector3(4, 0, 3 * s), new Vector3(-8 * rise + 10 * fall, 0, 0), new Vector3(4, 0, 0), run, air, flat));
+
+        // feet: where the ankles go
+        const float up = LemurModel.ankle;
+        Vector3 footR = Mix(new Vector3(0.31f, up, 0.12f), new Vector3(0.08f, up + 0.12f * Mathf.Max(0, c), 0.27f * s), new Vector3(0.12f, 0.24f - 0.06f * fall, 0.17f), new Vector3(0.27f, up, 0.12f), run, air, flat);
+        Vector3 footL = Mix(new Vector3(-0.23f, up, -0.13f), new Vector3(-0.08f, up + 0.12f * Mathf.Max(0, -c), -0.27f * s), new Vector3(-0.12f, 0.15f + 0.03f * rise, -0.17f), new Vector3(-0.27f, up, -0.12f), run, air, flat);
+        Vector3 toeR = Mix(new Vector3(0, 38, 0), new Vector3(-22 * s, 4, 0), new Vector3(-12, 10, 0), new Vector3(0, 50, 0), run, air, flat);
+        Vector3 toeL = Mix(new Vector3(0, -38, 0), new Vector3(22 * s, -4, 0), new Vector3(42, -8, 0), new Vector3(0, -55, 0), run, air, flat);
+        Bend(legR, hips + body * new Vector3(0.045f, -0.02f, 0), footR, LemurModel.thigh, LemurModel.shin, new Vector3(0.45f, 0.35f, 1));
+        Bend(legL, hips + body * new Vector3(-0.045f, -0.02f, 0), footL, LemurModel.thigh, LemurModel.shin, Vector3.Lerp(new Vector3(-0.9f, 0.45f, 0.6f), new Vector3(-0.3f, 0.3f, 1), Mathf.Max(run, air)));
+        legR.end.localRotation = Quaternion.Euler(toeR);
+        legL.end.localRotation = Quaternion.Euler(toeL);
+
+        // hands: the right one open and reaching out, the left one a fist held back
+        Vector3 handR = Mix(new Vector3(0.29f, 0.46f + 0.01f * breath, 0.18f), new Vector3(0.2f, 0.45f + 0.05f * Mathf.Max(0, -s), 0.05f - 0.22f * s),
+            new Vector3(0.27f, 0.62f + 0.2f * rise, 0.1f), new Vector3(0.33f, 0.5f, 0.1f), run, air, flat);
+        Vector3 handL = Mix(new Vector3(-0.34f, 0.42f + 0.01f * breath, 0.0f), new Vector3(-0.2f, 0.45f + 0.05f * Mathf.Max(0, s), 0.05f + 0.22f * s),
+            new Vector3(-0.28f, 0.6f + 0.22f * rise, 0.02f), new Vector3(-0.33f, 0.5f, 0.02f), run, air, flat);
+        Vector3 at = LemurModel.shoulder;
+        Vector3 reachR = Bend(armR, hips + body * at, handR, LemurModel.upperArm, LemurModel.foreArm, new Vector3(0.5f, -0.8f, -0.6f));
+        Vector3 reachL = Bend(armL, hips + body * new Vector3(-at.x, at.y, at.z), handL, LemurModel.upperArm, LemurModel.foreArm, new Vector3(-0.5f, -0.6f, -0.9f));
+        armR.end.localRotation = Quaternion.LookRotation(reachR, Vector3.up);
+        armL.end.localRotation = Quaternion.LookRotation(Vector3.Lerp(reachL, Vector3.forward, 0.45f * (1 - air)), Vector3.up);
+
+        Tail(hips, round, flat);
     }
 
-    // ------------------------------------------------------------------ building the meshes (once)
-    static void Build()
+    /// <summary>Puts a limb's end at `to`, or as near as it reaches, with its joint bent out towards `way`. Gives the way its second half points.</summary>
+    static Vector3 Bend(Limb l, Vector3 from, Vector3 to, float a, float b, Vector3 way)
     {
-        if (bodyMesh != null) return;
-        material = new Material(Shader.Find("Fordyland/Lemur") ?? Shader.Find("Unlit/Color")) { name = "Lemur" };
-
-        var b = new MeshBuilder();
-        // torso, hips, belly
-        b.Ellipsoid(new Vector3(0, 0.52f, 0), new Vector3(0.17f, 0.19f, 0.13f), fur);
-        b.Ellipsoid(new Vector3(0, 0.4f, -0.01f), new Vector3(0.16f, 0.1f, 0.12f), fur);
-        b.Ellipsoid(new Vector3(0, 0.51f, 0.06f), new Vector3(0.11f, 0.15f, 0.08f), cream);
-        // head: pale face, grey crown, spikes
-        b.Ellipsoid(new Vector3(0, 0.84f, 0.04f), new Vector3(0.25f, 0.2f, 0.21f), furLight, Quaternion.identity, 5, 9);
-        b.Ellipsoid(new Vector3(0, 0.93f, -0.02f), new Vector3(0.2f, 0.12f, 0.18f), fur, Quaternion.identity, 4, 8);
-        b.Cone(new Vector3(0, 1.0f, -0.03f), new Vector3(0, 1.12f, -0.07f), 0.045f, fur);
-        b.Cone(new Vector3(0.07f, 0.99f, -0.03f), new Vector3(0.1f, 1.09f, -0.06f), 0.035f, fur);
-        b.Cone(new Vector3(-0.07f, 0.99f, -0.03f), new Vector3(-0.1f, 1.09f, -0.06f), 0.035f, fur);
-        // eye masks, amber eyes, pupils, thick angry brows
-        foreach (float s in new[] { -1f, 1f })
-        {
-            b.Ellipsoid(new Vector3(0.1f * s, 0.86f, 0.17f), new Vector3(0.095f, 0.085f, 0.07f), plum, Quaternion.Euler(0, 0, -18 * s));
-            b.Ellipsoid(new Vector3(0.1f * s, 0.86f, 0.215f), new Vector3(0.065f, 0.07f, 0.04f), amber);
-            b.Ellipsoid(new Vector3(0.105f * s, 0.862f, 0.248f), new Vector3(0.034f, 0.046f, 0.02f), plum);
-            b.Box(new Vector3(0.1f * s, 0.955f, 0.2f), new Vector3(0.08f, 0.02f, 0.03f), plum, Quaternion.Euler(0, 0, 24 * s));
-            // ears: big, pale, pink inside
-            b.Ellipsoid(new Vector3(0.24f * s, 1.0f, -0.03f), new Vector3(0.05f, 0.15f, 0.1f), furLight, Quaternion.Euler(0, 0, -14 * s));
-            b.Ellipsoid(new Vector3(0.245f * s, 1.0f, 0.005f), new Vector3(0.045f, 0.11f, 0.07f), pink, Quaternion.Euler(0, 0, -14 * s));
-        }
-        // muzzle, nose, grin
-        b.Ellipsoid(new Vector3(0, 0.77f, 0.22f), new Vector3(0.09f, 0.07f, 0.1f), cream);
-        b.Ellipsoid(new Vector3(0, 0.785f, 0.315f), new Vector3(0.042f, 0.03f, 0.03f), plum);
-        b.Box(new Vector3(0, 0.725f, 0.285f), new Vector3(0.05f, 0.012f, 0.012f), plum);
-        bodyMesh = b.ToMesh("Lemur body");
-
-        armMeshL = Arm(-1);
-        armMeshR = Arm(1);
-        legMeshL = Leg(-1);
-        legMeshR = Leg(1);
-
-        tailMeshes = new Mesh[tailSegments];
-        for (int i = 0; i < tailSegments; i++)
-        {
-            var t = new MeshBuilder();
-            float r0 = Mathf.Lerp(0.075f, 0.05f, i / (float)tailSegments), r1 = Mathf.Lerp(0.075f, 0.05f, (i + 1) / (float)tailSegments);
-            bool dark = i % 2 == 1 || i == tailSegments - 1;
-            bool last = i == tailSegments - 1;
-            t.Prism(Vector3.zero, new Vector3(0, 0, tailLength * 1.04f), r0, last ? r1 * 0.55f : r1, 6, dark ? ringDark : cream);
-            if (last) t.Ellipsoid(new Vector3(0, 0, tailLength * 1.04f), new Vector3(r1 * 0.6f, r1 * 0.6f, r1 * 0.8f), ringDark, Quaternion.identity, 3, 6);
-            tailMeshes[i] = t.ToMesh("Lemur tail " + i);
-        }
+        Vector3 d = to - from;
+        float dist = Mathf.Clamp(d.magnitude, Mathf.Abs(a - b) + 0.02f, (a + b) * 0.995f);
+        Vector3 dir = d.normalized;
+        to = from + dir * dist;
+        way = (way - dir * Vector3.Dot(way, dir)).normalized;
+        float along = (a * a - b * b + dist * dist) / (2 * dist);
+        Vector3 joint = from + dir * along + way * Mathf.Sqrt(Mathf.Max(0, a * a - along * along));
+        l.upper.localPosition = from;
+        l.upper.localRotation = Quaternion.LookRotation(joint - from, way);
+        l.lower.localPosition = joint;
+        l.lower.localRotation = Quaternion.LookRotation(to - joint, way);
+        l.end.localPosition = to;
+        return (to - joint).normalized;
     }
 
-    // a glove: bent forward from the shoulder (the pivot is the shoulder)
-    static Mesh Arm(float s)
+    // ------------------------------------------------------------------ the tail
+    static Mesh NewTail()
     {
-        var b = new MeshBuilder();
-        b.Prism(Vector3.zero, new Vector3(0.04f * s, -0.15f, 0.07f), 0.05f, 0.045f, 6, fur);
-        b.Ellipsoid(new Vector3(0.06f * s, -0.22f, 0.12f), new Vector3(0.09f, 0.085f, 0.09f), purple, Quaternion.identity, 4, 7);
-        b.Ellipsoid(new Vector3(0.0f * s, -0.2f, 0.16f), new Vector3(0.04f, 0.045f, 0.05f), purple, Quaternion.identity, 3, 6); // thumb
-        return b.ToMesh("Lemur arm");
-    }
-
-    // a leg and a big purple shoe with a cream sole (the pivot is the hip)
-    static Mesh Leg(float s)
-    {
-        var b = new MeshBuilder();
-        b.Prism(Vector3.zero, new Vector3(0, -0.22f, 0.02f), 0.062f, 0.05f, 6, fur);
-        b.Ellipsoid(new Vector3(0, -0.29f, 0.07f), new Vector3(0.1f, 0.065f, 0.15f), purple, Quaternion.identity, 4, 7);
-        b.Ellipsoid(new Vector3(0, -0.345f, 0.07f), new Vector3(0.1f, 0.022f, 0.15f), cream, Quaternion.identity, 3, 7);
-        return b.ToMesh("Lemur leg");
-    }
-
-    /// <summary>Flat-shaded convex solids in vertex colours.</summary>
-    class MeshBuilder
-    {
-        readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
-        readonly List<Color> c = new List<Color>();
-        readonly List<int> t = new List<int>();
-
-        // one triangle, wound so that it faces away from `inside`
-        void Tri(Vector3 a, Vector3 b, Vector3 d, Vector3 inside, Color col)
+        // light and dark by turns, each band as long as it is thick, more or less
+        if (ringAt[rings - 1] == 0)
         {
-            Vector3 nrm = Vector3.Cross(b - a, d - a);
-            if (nrm.sqrMagnitude < 1e-12f) return;
-            if (Vector3.Dot(nrm, (a + b + d) / 3 - inside) < 0) { var tmp = b; b = d; d = tmp; nrm = -nrm; }
-            nrm.Normalize();
-            int i = v.Count;
-            v.Add(a); v.Add(b); v.Add(d);
-            n.Add(nrm); n.Add(nrm); n.Add(nrm);
-            c.Add(col); c.Add(col); c.Add(col);
-            t.Add(i); t.Add(i + 1); t.Add(i + 2);
-        }
-
-        void Quad(Vector3 a, Vector3 b, Vector3 d, Vector3 e, Vector3 inside, Color col)
-        {
-            Tri(a, b, d, inside, col);
-            Tri(a, d, e, inside, col);
-        }
-
-        public void Ellipsoid(Vector3 center, Vector3 radii, Color col, Quaternion? rot = null, int lat = 4, int lon = 7)
-        {
-            Quaternion q = rot ?? Quaternion.identity;
-            System.Func<int, int, Vector3> P = (i, j) =>
+            float sum = 0;
+            for (int i = 0; i < rings; i++)
             {
-                float a = Mathf.PI * (-0.5f + (float)i / lat), g = 2 * Mathf.PI * j / lon;
-                return center + q * new Vector3(Mathf.Cos(a) * Mathf.Cos(g) * radii.x, Mathf.Sin(a) * radii.y, Mathf.Cos(a) * Mathf.Sin(g) * radii.z);
-            };
-            for (int i = 0; i < lat; i++)
-                for (int j = 0; j < lon; j++)
-                    Quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), center, col);
-        }
-
-        public void Box(Vector3 center, Vector3 half, Color col, Quaternion? rot = null)
-        {
-            Quaternion q = rot ?? Quaternion.identity;
-            Vector3[] p = new Vector3[8];
-            for (int i = 0; i < 8; i++)
-                p[i] = center + q * new Vector3((i & 1) == 0 ? -half.x : half.x, (i & 2) == 0 ? -half.y : half.y, (i & 4) == 0 ? -half.z : half.z);
-            int[,] faces = { { 0, 1, 3, 2 }, { 4, 5, 7, 6 }, { 0, 1, 5, 4 }, { 2, 3, 7, 6 }, { 0, 2, 6, 4 }, { 1, 3, 7, 5 } };
-            for (int f = 0; f < 6; f++) Quad(p[faces[f, 0]], p[faces[f, 1]], p[faces[f, 2]], p[faces[f, 3]], center, col);
-        }
-
-        public void Cone(Vector3 from, Vector3 tip, float radius, Color col) { Prism(from, tip, radius, 0, 5, col); }
-
-        public void Prism(Vector3 a, Vector3 b, float r0, float r1, int sides, Color col)
-        {
-            Vector3 axis = (b - a).normalized;
-            Vector3 u = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
-            Vector3 w = Vector3.Cross(axis, u);
-            Vector3 mid = (a + b) / 2;
-            for (int k = 0; k < sides; k++)
+                ringAt[i] = sum;
+                sum += 0.5f + Mathf.SmoothStep(0, 1, i / (rings * 0.6f));
+            }
+            for (int i = 0; i < rings; i++)
             {
-                float g0 = 2 * Mathf.PI * k / sides, g1 = 2 * Mathf.PI * (k + 1) / sides;
-                Vector3 d0 = u * Mathf.Cos(g0) + w * Mathf.Sin(g0), d1 = u * Mathf.Cos(g1) + w * Mathf.Sin(g1);
-                Quad(a + d0 * r0, a + d1 * r0, b + d1 * r1, b + d0 * r1, mid, col);
-                Tri(a, a + d0 * r0, a + d1 * r0, mid, col);
-                Tri(b, b + d0 * r1, b + d1 * r1, mid, col);
+                float t = ringAt[i] /= ringAt[rings - 1];
+                ringRadius[i] = Mathf.Lerp(0.026f, 0.105f, Mathf.SmoothStep(0, 1, t / 0.62f)) * (t > 0.95f ? Mathf.Lerp(1, 0.72f, (t - 0.95f) / 0.05f) : 1);
             }
         }
-
-        public Mesh ToMesh(string name)
+        var colours = new List<Color>();
+        var at = new List<Vector3>();
+        var t3 = new List<int>();
+        for (int i = 0; i < (rings - 1) * tailSides * 6 + tailSides * 3; i++)
         {
-            var m = new Mesh { name = name };
-            m.SetVertices(v);
-            m.SetNormals(n);
-            m.SetColors(c);
-            m.SetTriangles(t, 0);
-            m.RecalculateBounds();
-            return m;
+            int band = Mathf.Min(bands - 1, i / (stepsPerBand * tailSides * 6));
+            colours.Add(band % 2 == 0 ? LemurModel.ringDark : LemurModel.ringLight); // it ends dark
+            at.Add(Vector3.zero);
+            t3.Add(i);
         }
+        var mesh = new Mesh { name = "Lemur tail" };
+        mesh.MarkDynamic();
+        mesh.SetVertices(at);
+        mesh.SetNormals(at);
+        mesh.SetColors(colours);
+        mesh.SetTriangles(t3, 0);
+        return mesh;
+    }
+
+    void Tail(Vector3 hips, Quaternion round, float flat)
+    {
+        Vector3 at = hips + round * tailRoot, before = Vector3.zero;
+        for (int i = 0; i < rings; i++)
+        {
+            float t = ringAt[i], j = t * (tailSegments - 1), follow = 0.35f + 0.65f * t;
+            int j0 = Mathf.Min(tailSegments - 2, (int)j);
+            float swingPitch = Mathf.Lerp(swing.pitch[j0], swing.pitch[j0 + 1], j - j0), swingYaw = Mathf.Lerp(swing.yaw[j0], swing.yaw[j0 + 1], j - j0);
+            float p = tailStart + tailCurl * t + swing.lean + swingPitch * follow;
+            p = Mathf.Lerp(p, 5f + swing.lean + 15f * t, flat) * Mathf.Deg2Rad;
+            float y = (swingYaw * follow + tailTurn) * (1 - flat) - 70f * flat * t; // in the whip the tip trails
+            Quaternion turn = round * Quaternion.Euler(0, y, 0);
+            Vector3 dir = turn * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p)), right = turn * Vector3.right;
+            if (i > 0) at += (before + dir).normalized * (t - ringAt[i - 1]) * tailLength;
+            before = dir;
+            Vector3 over = Vector3.Cross(dir, right);
+            for (int k = 0; k < tailSides; k++)
+            {
+                float a = 2 * Mathf.PI * k / tailSides;
+                ring[i * tailSides + k] = at + (right * Mathf.Cos(a) + over * Mathf.Sin(a)) * ringRadius[i];
+            }
+        }
+        tailV.Clear();
+        tailN.Clear();
+        for (int i = 0; i + 1 < rings; i++)
+            for (int k = 0; k < tailSides; k++)
+            {
+                int o = (k + 1) % tailSides;
+                Vector3 a = ring[i * tailSides + k], b = ring[i * tailSides + o], c = ring[(i + 1) * tailSides + o], d = ring[(i + 1) * tailSides + k];
+                Vector3 n = Vector3.Cross(b - d, c - a).normalized;
+                tailV.Add(a); tailV.Add(c); tailV.Add(b); tailV.Add(a); tailV.Add(d); tailV.Add(c);
+                for (int q = 0; q < 6; q++) tailN.Add(n);
+            }
+        for (int k = 0; k < tailSides; k++) // the blunt end
+        {
+            int e = (rings - 1) * tailSides;
+            tailV.Add(at + before * 0.03f); tailV.Add(ring[e + (k + 1) % tailSides]); tailV.Add(ring[e + k]);
+            for (int q = 0; q < 3; q++) tailN.Add(before);
+        }
+        tailMesh.SetVertices(tailV);
+        tailMesh.SetNormals(tailN);
+        tailMesh.RecalculateBounds();
     }
 }
 
@@ -356,10 +296,11 @@ public class LemurTail
 {
     const int n = LemurRig.tailSegments;
     public readonly float[] pitch = new float[n], yaw = new float[n]; // degrees, each segment
+    public float clock;                // seconds
     public float phase;                // of the stride, for the legs too
     public float lean;                 // degrees: how the whole tail leans with the body
     readonly float[] pitchV = new float[n], yawV = new float[n];
-    float clock, runAmount, whipSide = 1;
+    float runAmount, whipSide = 1;
 
     // the tail whip (PlayerController.Whipping): once round him, stretched out flat
     public const float whirlTime = 0.42f;
