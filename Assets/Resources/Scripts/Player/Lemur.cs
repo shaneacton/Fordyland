@@ -16,9 +16,16 @@ public class LemurRig
 {
     // ------------------------------------------------------------------ the tail: one mesh, thin at the hip, heavy at the far end
     public const int tailSegments = 10;      // joints of the swing (LemurTail); what is drawn is smooth
-    const int bands = 15, stepsPerBand = 2, tailSides = 7, rings = bands * stepsPerBand + 1;
-    const float tailLength = 1.95f;
-    const float tailStart = -4f, tailCurl = 222f; // degrees: it starts out back and curls up and over his head
+    const int bands = 19, stepsPerBand = 2, tailSides = 7, rings = bands * stepsPerBand + 1;
+    const float tailLength = 2.9f, whipLength = 1.95f; // it draws in for the whip, which reaches as far as the rules say
+    // degrees it has turned at t (0..1) along it: a long low run out from the hip, then a wide loop up and over his head
+    static readonly Vector2[] curl = { new Vector2(0, -4), new Vector2(0.22f, 20), new Vector2(0.5f, 125), new Vector2(0.82f, 184), new Vector2(1, 222) };
+    static float Curl(float t)
+    {
+        int i = 1;
+        while (i < curl.Length - 1 && t > curl[i].x) i++;
+        return Mathf.Lerp(curl[i - 1].y, curl[i].y, (t - curl[i - 1].x) / (curl[i].x - curl[i - 1].x));
+    }
     static readonly Vector3 tailRoot = new Vector3(0, 0, -0.035f); // from between his hips
     static readonly float[] ringAt = new float[rings];     // 0..1 along the tail
     static readonly float[] ringRadius = new float[rings];
@@ -58,6 +65,8 @@ public class LemurRig
         armL.upper = Piece("Arm (left)", LemurModel.UpperArm); armL.lower = Piece("Forearm (left)", LemurModel.ForeArm); armL.end = Piece("Hand (left)", LemurModel.Fist);
         legR.upper = Piece("Thigh (right)", LemurModel.Thigh); legR.lower = Piece("Shin (right)", LemurModel.Shin); legR.end = Piece("Boot (right)", LemurModel.Boot);
         legL.upper = Piece("Thigh (left)", LemurModel.Thigh); legL.lower = Piece("Shin (left)", LemurModel.Shin); legL.end = Piece("Boot (left)", LemurModel.Boot);
+        armR.end.localScale = armL.end.localScale = LemurModel.handSize;
+        legR.end.localScale = legL.end.localScale = LemurModel.bootSize;
         tailMesh = NewTail();
         Piece("Tail", tailMesh);
         yaw = side ? 90f : 0f;
@@ -169,8 +178,8 @@ public class LemurRig
 
         // feet: where the ankles go
         const float up = LemurModel.ankle;
-        Vector3 footR = Mix(new Vector3(0.31f, up, 0.12f), new Vector3(0.08f, up + 0.12f * Mathf.Max(0, c), 0.27f * s), new Vector3(0.12f, 0.24f - 0.06f * fall, 0.17f), new Vector3(0.27f, up, 0.12f), run, air, flat);
-        Vector3 footL = Mix(new Vector3(-0.23f, up, -0.13f), new Vector3(-0.08f, up + 0.12f * Mathf.Max(0, -c), -0.27f * s), new Vector3(-0.12f, 0.15f + 0.03f * rise, -0.17f), new Vector3(-0.27f, up, -0.12f), run, air, flat);
+        Vector3 footR = Mix(new Vector3(0.31f, up, 0.12f), new Vector3(0.115f, up + 0.12f * Mathf.Max(0, c), 0.27f * s), new Vector3(0.14f, 0.24f - 0.06f * fall, 0.17f), new Vector3(0.27f, up, 0.12f), run, air, flat);
+        Vector3 footL = Mix(new Vector3(-0.23f, up, -0.13f), new Vector3(-0.115f, up + 0.12f * Mathf.Max(0, -c), -0.27f * s), new Vector3(-0.14f, 0.15f + 0.03f * rise, -0.17f), new Vector3(-0.27f, up, -0.12f), run, air, flat);
         Vector3 toeR = Mix(new Vector3(0, 38, 0), new Vector3(-22 * s, 4, 0), new Vector3(-12, 10, 0), new Vector3(0, 50, 0), run, air, flat);
         Vector3 toeL = Mix(new Vector3(0, -38, 0), new Vector3(22 * s, -4, 0), new Vector3(42, -8, 0), new Vector3(0, -55, 0), run, air, flat);
         Bend(legR, hips + body * new Vector3(0.045f, -0.02f, 0), footR, LemurModel.thigh, LemurModel.shin, new Vector3(0.45f, 0.35f, 1));
@@ -246,7 +255,7 @@ public class LemurRig
         const int n = 12;
         for (int i = 1; i <= n; i++)
         {
-            float p = (tailStart + tailCurl * (i - 0.5f) / n) * Mathf.Deg2Rad;
+            float p = Curl((i - 0.5f) / n) * Mathf.Deg2Rad;
             at += lean * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p)) * tailLength / n;
             if (i < 3) continue;
             // from his chest, as a wall is only felt from outside; a little further than the tail is thick
@@ -265,12 +274,12 @@ public class LemurRig
             for (int i = 0; i < rings; i++)
             {
                 ringAt[i] = sum;
-                sum += 0.5f + Mathf.SmoothStep(0, 1, i / (rings * 0.6f));
+                sum += 0.5f + Mathf.SmoothStep(0, 1, i / (rings * 0.45f));
             }
             for (int i = 0; i < rings; i++)
             {
                 float t = ringAt[i] /= ringAt[rings - 1];
-                ringRadius[i] = Mathf.Lerp(0.026f, 0.105f, Mathf.SmoothStep(0, 1, t / 0.62f)) * (t > 0.95f ? Mathf.Lerp(1, 0.72f, (t - 0.95f) / 0.05f) : 1);
+                ringRadius[i] = Mathf.Lerp(0.028f, 0.128f, Mathf.SmoothStep(0, 1, t / 0.4f)) * (t > 0.95f ? Mathf.Lerp(1, 0.72f, (t - 0.95f) / 0.05f) : 1);
             }
         }
         var colours = new List<Color>();
@@ -300,12 +309,12 @@ public class LemurRig
             float t = ringAt[i], j = t * (tailSegments - 1), follow = 0.35f + 0.65f * t;
             int j0 = Mathf.Min(tailSegments - 2, (int)j);
             float swingPitch = Mathf.Lerp(swing.pitch[j0], swing.pitch[j0 + 1], j - j0), swingYaw = Mathf.Lerp(swing.yaw[j0], swing.yaw[j0 + 1], j - j0);
-            float p = tailStart + tailCurl * t + swing.lean + swingPitch * follow;
+            float p = Curl(t) + swing.lean + swingPitch * follow;
             p = Mathf.Lerp(p, 5f + swing.lean + 15f * t, flat) * Mathf.Deg2Rad;
             float y = (swingYaw * follow + swing.turn) * (1 - flat) - 70f * flat * t; // in the whip the tip trails
             Quaternion turn = round * Quaternion.Euler(0, y, 0);
             Vector3 dir = turn * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p)), right = turn * Vector3.right;
-            if (i > 0) at += (before + dir).normalized * (t - ringAt[i - 1]) * tailLength;
+            if (i > 0) at += (before + dir).normalized * (t - ringAt[i - 1]) * Mathf.Lerp(tailLength, whipLength, flat);
             before = dir;
             Vector3 over = Vector3.Cross(dir, right);
             for (int k = 0; k < tailSides; k++)
@@ -359,8 +368,8 @@ public class LemurTail
     public void Whirl() { whirling = 0; }
 
     // which way the curl leans out behind him, in degrees: to his right, so that it is seen from behind too, unless a wall is there
-    const float ownTurn = -34f;
-    static readonly float[] turns = { ownTurn, 34, 0, -70, 70, -105, 105 };
+    const float ownTurn = -42f;
+    static readonly float[] turns = { ownTurn, 42, 0, -70, 70, -105, 105 };
     public float turn = ownTurn;
     float turnTo = ownTurn, turnSpeed, lookAgain;
 

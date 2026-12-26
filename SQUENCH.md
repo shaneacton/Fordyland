@@ -114,7 +114,7 @@ stand on something else, and a wall that holds you up in q stops the carrying (`
 
 ### The balloon (`Balloon.cs`, `Shaders/Balloon.shader`, every level's finish)
 
-A pink and cream striped hot-air balloon, about 4.2 tall (as tall as a tree; the cube is only 0.2), made of twelve non-solid
+A pink and cream striped hot-air balloon, about 5.2 tall (`headroom` lifts the envelope so that the lemur and his tail, 1.5 tall, fit under it; the cube is only 0.2), made of twelve non-solid
 pieces of kind `finish`, each to be pointed at: envelope, rigging, burner glow, basket, rim, cushion, mooring ropes, pegs. **Bright pink with
 cream is the goal's own colour, nothing else uses it.** Shapes: `Decor4.Revolve` (round in x, z and q alike, so both views show the same
 outline through the middle), `Decor4.Walls`, `Decor4.Ropes` (four ropes for the 3D view, two along q for the side view, each hidden where the finish's ground does not reach its peg).

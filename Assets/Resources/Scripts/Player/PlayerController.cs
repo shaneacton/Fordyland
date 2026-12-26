@@ -129,7 +129,7 @@ public class PlayerController : MonoBehaviour
     Levels.Finish riding;      // the finish whose balloon you are in: no control, no gravity, LevelManager moves you
     float rideGround;          // the height the ride began at
     const float rideCameraShare = 0.8f; // the camera rises this much of the way with the balloon
-    const float rideCameraUp = 1.1f;    // and looks this much higher than usual, at the balloon's middle
+    const float rideCameraUp = 1.4f;    // and looks this much higher than usual, at the balloon's middle
 
     /// <summary>The balloon has you: your bodies stand still and only Ride moves them, until EndRide.</summary>
     public void BeginRide(Levels.Finish finish, float ground)

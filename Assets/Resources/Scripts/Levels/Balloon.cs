@@ -22,14 +22,15 @@ public class Balloon
     /// <summary>The burner's glow: pink-white, never orange (fire means a hazard).</summary>
     static readonly Color flame = new Color(1f, 0.72f, 0.88f);
 
-    // sizes, from the ground under the basket (the cube is 0.2 tall, a waddler 1.05, a tree about 4)
+    // sizes, from the ground under the basket (the lemur is 1 tall and his tail 1.5, a waddler 1.05, a tree about 4)
     const float rim = 0.36f, half = 0.42f;    // the basket's height, and half its width
-    const float seat = 0.2f;                  // the cushion's top: high enough that you look out over the rim
+    const float seat = 0.12f;                 // the cushion's top
+    const double headroom = 0.95;             // the envelope hangs this much higher than it would for a small rider: the lemur's head and tail are under it
     const float cubeHalf = 0.1f;
     // the envelope's outline: height over the rim, and radius
-    static readonly double[] ys = { 0.62, 0.9, 1.35, 1.95, 2.55, 3.1, 3.53, 3.77, 3.86 };
+    static readonly double[] ys = { headroom + 0.62, headroom + 0.9, headroom + 1.35, headroom + 1.95, headroom + 2.55, headroom + 3.1, headroom + 3.53, headroom + 3.77, headroom + 3.86 };
     static readonly double[] rs = { 0.27, 0.56, 0.98, 1.31, 1.4, 1.2, 0.78, 0.38, 0.05 };
-    const double hitch = 0.86, hitchRadius = 0.53; // where the ropes meet the envelope
+    const double hitch = headroom + 0.86, hitchRadius = 0.53; // where the ropes meet the envelope
     const float pegs = 1.45f;                 // how far out the mooring pegs stand
 
     // the ride, in seconds since you reached it
@@ -62,12 +63,12 @@ public class Balloon
         // the parts that fly have their origin at the middle of the rim, where the balloon sways from
         Add(spawn("Striped balloon", Decor4.Revolve(ys, rs, 12, 9), stripes), 0.05f).side = Stripes(true);
         Add(spawn("Balloon's rigging", Decor4.Ropes(0, 0.5, hitch, hitchRadius, 0.016), decor(rope)), 0.03f);
-        Part burner = Add(spawn("Balloon's burner glow", Decor4.Ball(new Vec4(0, 0.57, 0, 0), 0.11, 8, 5), WayArrow.Flat(flame)), 0.055f);
+        Part burner = Add(spawn("Balloon's burner glow", Decor4.Ball(new Vec4(0, headroom + 0.57, 0, 0), 0.11, 8, 5), WayArrow.Flat(flame)), 0.055f);
         burner.glows = true;
         Add(spawn("Balloon's basket", Mesh4.Combine(Decor4.Walls(half, 0.06, 0.02 - rim, -0.03, 0.84),
-            Decor4.Block(-0.33, 0.33, 0.02 - rim, 0.15 - rim, -0.33, 0.33, -0.33, 0.33)), wickerwork), 0.012f).stands = true;
+            Decor4.Block(-0.33, 0.33, 0.02 - rim, 0.07 - rim, -0.33, 0.33, -0.33, 0.33)), wickerwork), 0.012f).stands = true;
         Add(spawn("Balloon basket's rim", Decor4.Walls(half + 0.025, 0.1, -0.05, 0.015), decor(pink)), 0.008f).stands = true;
-        Add(spawn("Balloon basket's cushion", Decor4.Block(-0.33, 0.33, 0.15 - rim, seat - rim, -0.33, 0.33, -0.33, 0.33), decor(cream)), 0.016f).stands = true;
+        Add(spawn("Balloon basket's cushion", Decor4.Block(-0.33, 0.33, 0.07 - rim, seat - rim, -0.33, 0.33, -0.33, 0.33), decor(cream)), 0.016f).stands = true;
         // the parts that stay have theirs on the ground
         foreach (int s in new[] { 0, -1, 1 })
         {
