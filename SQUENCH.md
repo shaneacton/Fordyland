@@ -350,3 +350,5 @@ empty folders `Assets/Resources/Scripts/Levels` and `Maps`. Opening the project 
 
 
 Dusk look everywhere: every level has `sky = "dusk"`; the lettering (`DuskGUI`) is on for all of them. `LevelManager.AutoLook` gives levels written before the looks (Drifting islands, the garden) the isle look for plain ground and stones, foliage/bark for trees and glow for crystals; everything else with a colour uses `Shaders/Decor`, now painted in the same hand (rumpled normals, flecks, banded light, rim, haze). Only the shuttle (`Dusk.Dress`) and Bounce meadow (`Meadow.cs`) have hand-placed dressing.
+
+The player is drawn as a lemur (`Player/Lemur.cs`, shader `Fordyland/Lemur`), built in code and owned by `PlayerFeel` (one `LemurRig` per view, children of each view's part). The cube's collider, size and rules are unchanged; the cube's mesh is hidden. It is drawn 5.1x the cube's height, feet on the cube's bottom. Tail whips are triggered from `PlayerFeel.Jumped/WallKick/Landed`.

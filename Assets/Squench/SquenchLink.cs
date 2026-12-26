@@ -554,7 +554,7 @@ public static class SquenchThings
 
             bool isPlayer = e is Player;
             string kind = KindOf(e);
-            string baseName = isPlayer ? "You (the 4D cube)" : NiceName(e);
+            string baseName = isPlayer ? "You (the tail-whip lemur)" : NiceName(e);
             var thing = new Thing
             {
                 id = (isPlayer ? "player" : kind + "-" + e.GetInstanceID().ToString(CultureInfo.InvariantCulture)) + suffix,

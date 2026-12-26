@@ -40,6 +40,8 @@ public class PlayerFeel : MonoBehaviour
         public MeshRenderer shadow;
         public Transform shadowT;
         public bool hasGround;
+        public float height = 99;        // of the cube above the ground below it
+        public LemurRig rig;
         public Vector3 groundPoint, groundNormal;
     }
 
@@ -75,6 +77,7 @@ public class PlayerFeel : MonoBehaviour
         squash = kind == Jump.Air ? airJumpStretch : jumpStretch;
         squashVelocity = Vector3.zero;
         if (!Ready()) return;
+        Whip(kind == Jump.Air ? LemurRig.Kick.Air : kind == Jump.Wall ? LemurRig.Kick.Wall : LemurRig.Kick.Jump, 1);
         if (kind == Jump.Air)
         {
             // a little ring of air where it kicked off nothing
@@ -104,10 +107,16 @@ public class PlayerFeel : MonoBehaviour
         squash = new Vector3(wide, 1f - flat, wide);
         squashVelocity = Vector3.zero;
         if (!Ready()) return;
+        Whip(LemurRig.Kick.Land, a);
         int n = 4 + Mathf.RoundToInt(6 * a);
         float strength = 0.6f + 1.2f * a;
         if (v3.hasGround) Burst(v3, v3.groundPoint, v3.groundNormal, n, strength, 0.5f + 0.5f * a);
         if (v2.hasGround) Burst(v2, v2.groundPoint, v2.groundNormal, 2 + Mathf.RoundToInt(2 * a), strength, 0.5f + 0.5f * a);
+    }
+
+    void Whip(LemurRig.Kick kind, float amount)
+    {
+        foreach (View v in new[] { v3, v2 }) if (v.rig != null) v.rig.Whip(kind, amount);
     }
 
     // ------------------------------------------------------------------ setting up
@@ -187,6 +196,8 @@ public class PlayerFeel : MonoBehaviour
         v.look = look.AddComponent<MeshRenderer>();
         v.look.sharedMaterials = part.meshRenderer.sharedMaterials;
         v.lookT = look.transform;
+        v.look.enabled = false;                 // the lemur (Lemur.cs) is drawn instead of the cube
+        v.rig = new LemurRig(part.transform, side);
         part.meshRenderer.enabled = false;
 
         // the shadow: not a child of the cube, so it is no part of what Squench outlines as "you"
@@ -205,6 +216,7 @@ public class PlayerFeel : MonoBehaviour
     {
         foreach (View v in new[] { v3, v2 })
             if (v != null && v.shadowT != null) Destroy(v.shadowT.gameObject);
+        foreach (View v in new[] { v3, v2 }) if (v != null && v.rig != null) v.rig.Destroy();
         foreach (Puff p in puffs) if (p.t != null) Destroy(p.t.gameObject);
     }
 
@@ -228,6 +240,7 @@ public class PlayerFeel : MonoBehaviour
         {
             Keep(v);
             Shadow(v);
+            v.rig.Update(Time.deltaTime, squash, v.height);
         }
         Puffs(dt);
     }
@@ -251,6 +264,7 @@ public class PlayerFeel : MonoBehaviour
     {
         Collider own = v.part.meshCollider;
         v.hasGround = false;
+        v.height = 99;
         if (own != null && own.enabled && v.part.gameObject.activeInHierarchy)
         {
             Bounds b = own.bounds;
@@ -266,6 +280,7 @@ public class PlayerFeel : MonoBehaviour
             if (v.hasGround)
             {
                 float height = Mathf.Max(0, best - b.extents.y);
+                v.height = height;
                 float near = 1 - Mathf.Clamp01(height / shadowReach);
                 float width = 2 * Mathf.Max(b.extents.x, v.side ? 0 : b.extents.z);
                 float size = width * (1.1f + 0.9f * near); // wider than the cube, so it shows round it
