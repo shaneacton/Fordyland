@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// The gems of the level being played (GemPlaces.cs says where they are; waddlers with Levels.Walker.gem wear one).
 ///
-/// Touch one, in either view, and it comes to you and floats over your head; it is yours once you stand on something. Fall before that
+/// Touch one in either view, wherever it is in the other one, and it comes to you and floats over your head; it is yours once you stand on something. Fall before that
 /// and it goes back to its place, so jumping to your death for one gives nothing. What is yours stays yours when you die. A
 /// waddler drops its gem when you squash it: it pops up and comes after you, so it costs you no speed. Loading a level puts all of
 /// them back.
@@ -34,9 +34,9 @@ public class Gems
         public float turn, nextGlint;
     }
 
-    const float seenAlong = 2.2f;        // from this far along q (or in x and z) a view no longer shows it
-    const float reach = 0.85f;           // how close, in x, z and q together, takes it
-    const float below = 0.35f, above = 1.35f; // and how far its middle may be under and over your feet: your whole height and a little
+    const float seenAlong = 1.6f;        // from this far along q (or in x and z) a view no longer shows it
+    const float halfYou = 0.45f, tallYou = 1f, halfGem = 0.4f; // you and a whole gem as they are drawn: one that a view shows and you touch there is yours
+    const float drawnFrom = 0.04f;       // smaller than this it is not drawn
     const float cubeHalf = 0.1f;
     const float overHead = 1.4f;         // where it floats when you have it, over your feet
     const float dropPop = 0.32f;
@@ -100,8 +100,8 @@ public class Gems
             if (g.state == State.Waiting)
             {
                 Place(g, me);
-                float dx = me.x - g.at.x, dz = me.z - g.at.z, dq = me.q - g.q, up = g.at.y - feet;
-                if (dx * dx + dz * dz + dq * dq <= reach * reach && up >= -below && up <= above)
+                float flat = new Vector2(me.x - g.at.x, me.z - g.at.z).magnitude, along = Mathf.Abs(me.q - g.q), up = g.at.y - feet;
+                if (Touches(flat, up, Seen(along, seenAlong)) || Touches(along, up, Seen(flat, seenAlong)))
                 {
                     g.state = State.Coming; g.since = 0; g.dropped = false;
                     Sparks.Burst(g.at, g.q, 6);
@@ -122,6 +122,13 @@ public class Gems
         }
         Draw(me, dt);
         Sparks.Update(dt);
+    }
+
+    // in one view: a gem drawn at this size, so far beside you and so high over your feet
+    static bool Touches(float beside, float up, float size)
+    {
+        float r = halfGem * size;
+        return size > drawnFrom && beside <= halfYou + r && up >= -r && up <= tallYou + r;
     }
 
     void Place(One g, Vector4 me)
@@ -277,7 +284,7 @@ public class Gems
 
     static void Show(Shape3DRenderer part, Vector3 at, Quaternion turn, float size)
     {
-        bool on = size > 0.04f;
+        bool on = size > drawnFrom;
         if (part.meshRenderer.enabled != on) part.meshRenderer.enabled = on;
         if (!on) return;
         part.transform.position = at; part.transform.rotation = turn;

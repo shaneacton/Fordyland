@@ -20,8 +20,9 @@ public class Gem
 /// Where the gems are, level by level (the ones that waddlers wear are in Levels.Walker.gem). They stand where it is worth
 /// going: over a gap or a wall, behind you, past the way, on top of something, in a fall.
 ///
-/// How high: a gem is taken from 1.35 under it (your feet) to 0.35 over it. Over ground it hangs at 0.65; a single jump (1.4) takes one
-/// up to 2.4 over the ground, a double jump (2.5) one up to 3.4. One you grab in the air is yours once you stand on something
+/// How high: a gem is taken from 1.4 under it (your feet) to 0.4 over it. Over ground it hangs at 0.65. A single jump rises 1.4 and a double
+/// jump 2.5, but only a perfect one does: hang none higher than 2.6 over ground for the first, 3.2 for the second (the owner took one at 3.5
+/// for out of reach). One you grab in the air is yours once you stand on something
 /// (Gems.cs), so there must be ground to come down on: Tools/gem-bot.mjs fetches every one with the real keys. Run it when you
 /// move ground or gems.
 /// </summary>
@@ -37,7 +38,7 @@ public static class GemPlaces
     static Gem Drifting(Gem g, double x, double y, double z) { g.drift = new V3((float)x, (float)y, (float)z); return g; }
 
     // on Ridge run and the side stretches of Switchback isles, played in the side view: it keeps to your x and z
-    static Gem Side(string name, double q, double y, double z = 0) { return G(name, 0, y, z, q, 3.8); }
+    static Gem Side(string name, double q, double y, double z = 0) { return G(name, 0, y, z, q, 6); }
 
     // on The spire: a place by angle, distance from the middle, height and q (Spire.At)
     static Gem Round(string name, double a, double y, double q, double slide = 0, double slideQ = 0, double r = 6.2)
@@ -53,7 +54,7 @@ public static class GemPlaces
             G("Gem straight ahead", 0, 4 + Stand, 2.4, 0, 0, 2.6),
             G("Gem over the gap behind you along the 4th dimension", 0, 4.9 + Stand, 0, -5.6, 1.5),
             G("Gem over the first gap", 0, 6.1, 5.6, 0, 0, 2.6),
-            G("Gem high over the low wall", 0, 8.1, 24, 0, 0.8, 1.6),
+            G("Gem high over the low wall", 0, 7.7, 24, 0, 0.8, 1.6),
             G("Gem over the gap to the stepping stone", 0, 6.1, 28, 2.6, 2),
             G("Gem over the wall on the stepping stone", 0, 7.0, 33, 6.85, 1.6),
             Drifting(G("Gem on the sky island to the right", 10.5, 4.13 + Stand, 42.1, 8, 0, 2.4), 0, 5 / 38.0, 0),
@@ -70,7 +71,7 @@ public static class GemPlaces
             Side("Gem over the drop", 25.3, 3.6),
             Side("Gem high over the tall wall", 31.5, 5.8),
             Side("Gem down in the gap", 43.5, -0.35),
-            Side("Gem for a big bounce", 51.6, 4.5),
+            Side("Gem past the low wall", 51.6, 3.6),
             Side("Gem over the long gap", 68.6, 5.7),
             Side("Gem high over the taller wall", 73.5, 6.95), // the very spot the owner drew a box round
             Side("Gem over the last gap", 77.5, 4.2),
@@ -81,7 +82,7 @@ public static class GemPlaces
             G("Gem on the stone beside Waddle isle", 0, 4 + Stand, 20, -5.4, 1.5),
             Side("Gem over the gap in the ridge", 8.8, 6.9, 30),
             Side("Gem down in the gap", 21.4, 3.9, 30),
-            Side("Gem for a big bounce", 29, 8.3, 30),
+            Side("Gem for a big bounce", 29, 7.8, 30),
             Side("Gem past the second ring", 42, 4.8 + Stand, 30),
             G("Gem on the stone beside Wide green", 0, 4 + Stand, 50, 41.2, 1.5),
             G("Gem on the raised end of Small isle", 0, 4.8 + Stand, 60, 31.6, 1.5),
@@ -98,7 +99,7 @@ public static class GemPlaces
             G("Gem over the shuttle's gap", 0, 6.2, 17, 0, 1.2),
             G("Gem high over the shuttle", 0, 7.5, 20.75, 3.75, 1.2),
             G("Gem at the shuttle's edge", -2.5, 4 + Stand, 25.4, 8.4),
-            G("Gem over the wall on the far island", 0, 7.3, 34, 8.15, 1.5),
+            G("Gem over the wall on the far island", 0, 7, 34, 8.15, 1.5),
             G("Gem over the gap before the balloon", 0, 6.1, 34, 2.4, 1.5),
         } },
         { "Drifting islands", new[]
@@ -108,7 +109,7 @@ public static class GemPlaces
             G("Gem between the two islands", 15.6, 6.2, 0, 5, 0, 0.6),
             G("Gem at the edge of the second island", 20.7, 4 + Stand, 2.6, 4.1),
             G("Gem over the gap in the second island", 22.47, 6.2, 0, -1.4, 1.2),
-            G("Gem high over the wall where the ride ends", 23.9, 7.4, 0, -5.65, 1.2),
+            G("Gem high over the wall where the ride ends", 23.9, 7.1, 0, -5.65, 1.2),
             G("Gem at the far end of the far shore", 30, 4 + Stand, 0, 3, 1.2),
         } },
         { "Ghost doors", new[]
@@ -137,7 +138,7 @@ public static class GemPlaces
             G("Gem over the gap on the way in", 0, 6.1, -4, -3, 2.5),
             G("Gem between the walls", 0, 7.4, 0.2, 5.2, 0, 0.7),
             G("Gem higher between the walls", 0, 9.8, 0.2, 5.2, 0, 0.7),
-            G("Gem over the top of the walls", 0, 14.7, 0.4, 5.2, 0, 0.7),
+            G("Gem over the top of the walls", 0, 14.1, 0.4, 5.2, 0, 0.7),
             G("Gem on the far half of the top ledge", 0, 11 + Stand, 6.5, -2.4, 1.5),
         } },
         { "Blind leap", new[]
@@ -161,7 +162,7 @@ public static class GemPlaces
             Round("Gem on the stone past the lantern", 238, 23.7 + Stand, -0.9, 0.9),
             Carried("Gem over the carrying stone's wall", 9.45, 2.3),
             Round("Gem past the end of the ride", 387, 31 + Stand, 20.9, 0.8),
-            Round("Gem in the cleft", 117.2, 34.3, 17.6, 0, 1.4, 5.7),
+            Round("Gem in the cleft", 117.2, 34.1, 17.6, 0, 1.4, 5.7),
             Round("Gem high over the bounce cap", 176, 42.6, 17.6, 0.6, 0.6),
             Round("Gem on the stone past the caps", 212, 46.4 + Stand, 28.8, 0.8),
             Round("Gem where the caps throw you", 338, 52.4 + Stand, 26.2, 0.9),
