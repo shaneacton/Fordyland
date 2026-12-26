@@ -71,7 +71,7 @@ public static class GemPlaces
             Side("Gem over the drop", 25.3, 3.6),
             Side("Gem high over the tall wall", 31.5, 5.8),
             Side("Gem down in the gap", 43.5, -0.35),
-            Side("Gem past the low wall", 51.6, 3.6),
+            Side("Gem past the low wall", 51.6, 3),
             Side("Gem over the long gap", 68.6, 5.7),
             Side("Gem high over the taller wall", 73.5, 6.95), // the very spot the owner drew a box round
             Side("Gem over the last gap", 77.5, 4.2),
