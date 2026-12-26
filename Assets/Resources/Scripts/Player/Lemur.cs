@@ -19,7 +19,6 @@ public class LemurRig
     const int bands = 15, stepsPerBand = 2, tailSides = 7, rings = bands * stepsPerBand + 1;
     const float tailLength = 1.95f;
     const float tailStart = -4f, tailCurl = 222f; // degrees: it starts out back and curls up and over his head
-    const float tailTurn = -34f;             // the curl leans out to his right, so that it is seen from behind too
     static readonly Vector3 tailRoot = new Vector3(0, 0, -0.035f); // from between his hips
     static readonly float[] ringAt = new float[rings];     // 0..1 along the tail
     static readonly float[] ringRadius = new float[rings];
@@ -40,6 +39,9 @@ public class LemurRig
     float yaw, runAmount, airAmount;
     Vector3 last, velocity;
     bool haveLast;
+    Vector3 clear, clearSpeed;
+    /// <summary>How far from the cube he is drawn, away from a wall.</summary>
+    public Vector3 Clear { get { return clear; } }
 
     public LemurRig(Transform part, bool side, LemurTail swing)
     {
@@ -117,6 +119,7 @@ public class LemurRig
                 yaw = Mathf.MoveTowardsAngle(yaw, target, (side ? 620f : 760f) * dt);
             }
         }
+        if (dt > 0) StandClear(dt, fit);
         Pose(height, squash, fit);
     }
 
@@ -146,6 +149,7 @@ public class LemurRig
         // in a tail whip all of him spins in the 3D view; in the side view he keeps facing his way and only the tail goes round,
         // which seen from there lashes out in front of him and then back. The tail points the same way in both
         root.localPosition = new Vector3(b.center.x, b.min.y, b.center.z);
+        root.position += clear;
         root.rotation = Quaternion.Euler(0, side ? yaw : yaw + whirl, 0);
         root.localScale = new Vector3(squash.x, squash.y, side ? squash.x : squash.z) * fit;
         Quaternion round = Quaternion.Euler(0, side ? whirl : 0, 0);
@@ -188,6 +192,31 @@ public class LemurRig
         Tail(hips, round, flat);
     }
 
+    /// <summary>He is wider than the cube that walls stop, so he is drawn a little away from them: his nose, a hand and a foot would be in the rock.</summary>
+    void StandClear(float dt, float fit)
+    {
+        const float room = 0.42f; // round the middle of him, in the model's own size
+        float reach = room * fit * part.lossyScale.x;
+        Mesh m = part.GetComponent<MeshFilter>().sharedMesh;
+        Vector3 bottom = part.TransformPoint(new Vector3(m.bounds.center.x, m.bounds.min.y, m.bounds.center.z)), to = Vector3.zero;
+        int layers = 1 << part.gameObject.layer;
+        for (int k = 0; k < 8; k += side ? 4 : 1)
+        {
+            float a = k * Mathf.PI / 4;
+            Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            float near = reach;
+            for (int h = 0; h < 2; h++)
+            {
+                RaycastHit hit;
+                Vector3 from = bottom + Vector3.up * (h == 0 ? 0.3f : 0.75f) * fit * part.lossyScale.y;
+                if (Physics.Raycast(from, d, out hit, reach, layers, QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.normal.y) < 0.5f) near = Mathf.Min(near, hit.distance);
+            }
+            float need = reach - near + Vector3.Dot(to, d);
+            if (near < reach && need > 0) to -= d * need;
+        }
+        clear = Vector3.SmoothDamp(clear, to, ref clearSpeed, 0.05f, 100, dt);
+    }
+
     /// <summary>Puts a limb's end at `to`, or as near as it reaches, with its joint bent out towards `way`. Gives the way its second half points.</summary>
     static Vector3 Bend(Limb l, Vector3 from, Vector3 to, float a, float b, Vector3 way)
     {
@@ -207,6 +236,26 @@ public class LemurRig
     }
 
     // ------------------------------------------------------------------ the tail
+    /// <summary>How much of the tail would be in a wall of this view if its curl leaned out this way (LemurTail.turn).</summary>
+    public int InWalls(float turn)
+    {
+        int hits = 0, layers = 1 << part.gameObject.layer;
+        float chest = 0.5f;
+        Quaternion lean = Quaternion.Euler(0, turn, 0);
+        Vector3 at = tailRoot + new Vector3(0, 0.33f, 0), from = root.TransformPoint(new Vector3(0, chest, 0));
+        const int n = 12;
+        for (int i = 1; i <= n; i++)
+        {
+            float p = (tailStart + tailCurl * (i - 0.5f) / n) * Mathf.Deg2Rad;
+            at += lean * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p)) * tailLength / n;
+            if (i < 3) continue;
+            // from his chest, as a wall is only felt from outside; a little further than the tail is thick
+            Vector3 outward = at - new Vector3(0, chest, 0);
+            if (Physics.Linecast(from, root.TransformPoint(at + outward.normalized * 0.13f), layers, QueryTriggerInteraction.Ignore)) hits++;
+        }
+        return hits;
+    }
+
     static Mesh NewTail()
     {
         // light and dark by turns, each band as long as it is thick, more or less
@@ -253,7 +302,7 @@ public class LemurRig
             float swingPitch = Mathf.Lerp(swing.pitch[j0], swing.pitch[j0 + 1], j - j0), swingYaw = Mathf.Lerp(swing.yaw[j0], swing.yaw[j0 + 1], j - j0);
             float p = tailStart + tailCurl * t + swing.lean + swingPitch * follow;
             p = Mathf.Lerp(p, 5f + swing.lean + 15f * t, flat) * Mathf.Deg2Rad;
-            float y = (swingYaw * follow + tailTurn) * (1 - flat) - 70f * flat * t; // in the whip the tip trails
+            float y = (swingYaw * follow + swing.turn) * (1 - flat) - 70f * flat * t; // in the whip the tip trails
             Quaternion turn = round * Quaternion.Euler(0, y, 0);
             Vector3 dir = turn * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p)), right = turn * Vector3.right;
             if (i > 0) at += (before + dir).normalized * (t - ringAt[i - 1]) * tailLength;
@@ -308,6 +357,32 @@ public class LemurTail
     public float flat;                 // 0..1: how far the tail is out of its curl and stretched for it
     float whirling = -1;               // seconds into it, -1: not at it
     public void Whirl() { whirling = 0; }
+
+    // which way the curl leans out behind him, in degrees: to his right, so that it is seen from behind too, unless a wall is there
+    const float ownTurn = -34f;
+    static readonly float[] turns = { ownTurn, 34, 0, -70, 70, -105, 105 };
+    public float turn = ownTurn;
+    float turnTo = ownTurn, turnSpeed, lookAgain;
+
+    /// <summary>Swings the tail clear of the walls of both views at once, as it is the same tail in both.</summary>
+    public void KeepClear(float dt, LemurRig a, LemurRig b)
+    {
+        if (dt <= 0) return;
+        lookAgain -= dt;
+        if (lookAgain <= 0 && whirling < 0) // in a whip he is turned round, and the tail out of its curl
+        {
+            lookAgain = 0.08f;
+            float best = float.MaxValue, now = turnTo;
+            foreach (float t in turns)
+            {
+                float cost = 100 * (a.InWalls(t) + b.InWalls(t)) + Mathf.Abs(t - ownTurn) + 0.4f * Mathf.Abs(t - now);
+                if (cost < best) { best = cost; turnTo = t; }
+                if (t == ownTurn && cost < 100 && now == ownTurn) break; // nothing in its way
+            }
+            if (turnTo == ownTurn && now != ownTurn) lookAgain = 0.3f;
+        }
+        turn = Mathf.SmoothDamp(turn, turnTo, ref turnSpeed, 0.09f, 2000, dt);
+    }
 
     public enum Kick { Jump, Air, Wall, Land }
 

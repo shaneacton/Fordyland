@@ -261,6 +261,7 @@ public class PlayerFeel : MonoBehaviour
         Vector3 speed3 = v3.rig.Measure(dt), speed2 = v2.rig.Measure(dt);
         bool grounded = LemurRig.Grounded(Mathf.Min(v3.height, v2.height), v3.part.meshCollider.bounds.size.y);
         tail.Update(dt, speed3, speed2, grounded);
+        tail.KeepClear(dt, v3.rig, v2.rig);
         v3.rig.Update(dt, squash, v3.height);
         v2.rig.Update(dt, squash, v2.height);
         Puffs(dt);
@@ -321,6 +322,7 @@ public class PlayerFeel : MonoBehaviour
                 }
             }
         }
+        if (v.hasGround) v.shadowT.position += v.rig.Clear; // under him, not under the cube
         if (v.shadow.enabled != v.hasGround) v.shadow.enabled = v.hasGround;
     }
 
