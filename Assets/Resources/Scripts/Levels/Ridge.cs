@@ -108,10 +108,10 @@ public static class Ridge
         walkers = new[]
         {
             Walk(0, 12.4f, 14.4f, 0.3f, 1.2f),
-            Walk(1, 33.2f, 34.4f, 0.6f, 1.0f),
+            Walk(1, 33.2f, 34.4f, 0.6f, 1.0f).Wearing(),
             Walk(0, 47.9f, 49.0f, 0.1f, 1.2f),
-            Walk(0, 54.0f, 56.2f, 0.55f, 1.4f),
-            Walk(2, 80.6f, 82.2f, 0.2f, 1.0f), // in front of the finish, clear of where the jump over the last gap lands (79.1-79.4)
+            Walk(0, 54.0f, 56.2f, 0.55f, 1.4f).Wearing(),
+            Walk(2, 80.6f, 82.2f, 0.2f, 1.0f).Wearing(), // in front of the finish, clear of where the jump over the last gap lands (79.1-79.4)
         },
         checkpoints = new[]
         {

@@ -214,8 +214,8 @@ public class SquenchLink : MonoBehaviour
                     break;
                 }
                 case "screens":
-                    // The level picker (LevelManager) is the only screen besides play.
-                    Send("{\"id\":" + id + ",\"ok\":true,\"screens\":[\"Level select\"]}");
+                    // The level picker and the card at the end of a level (both LevelManager) are the screens besides play.
+                    Send("{\"id\":" + id + ",\"ok\":true,\"screens\":[\"Level select\",\"Level complete\"]}");
                     break;
                 case "screen":
                 {
@@ -225,8 +225,13 @@ public class SquenchLink : MonoBehaviour
                         LevelManager.singleton.SetMenu(true);
                         StartCoroutine(AnswerAfterDrawn(id));
                     }
+                    else if (name == "Level complete" && LevelManager.singleton != null)
+                    {
+                        LevelManager.singleton.ShowComplete();
+                        StartCoroutine(AnswerAfterDrawn(id));
+                    }
                     else
-                        Send("{\"id\":" + id + ",\"error\":" + Str("Fordyland has no screen called '" + name + "': it has only play and 'Level select'") + "}");
+                        Send("{\"id\":" + id + ",\"error\":" + Str("Fordyland has no screen called '" + name + "': it has only play, 'Level select' and 'Level complete'") + "}");
                     break;
                 }
                 case "places":
@@ -257,7 +262,8 @@ public class SquenchLink : MonoBehaviour
                     Send("{\"id\":" + id + ",\"ok\":true,\"x\":" + at.x.ToString(inv) + ",\"y\":" + at.y.ToString(inv) + ",\"z\":" + at.z.ToString(inv) +
                          ",\"q\":" + at.q.ToString(inv) + ",\"t\":" + Time.time.ToString("0.####", inv) + ",\"grounded\":" + (pc != null && pc.Grounded ? "true" : "false") +
                          ",\"level\":" + (lm != null ? lm.current + 1 : 0) + ",\"checkpoint\":" + (lm != null ? lm.CheckpointsPassed : 0) +
-                         ",\"finished\":" + (lm != null && lm.ReachedFinish ? "true" : "false") + ",\"respawns\":" + (lm != null ? lm.Respawns : 0) + ",\"waddlers\":[" + (lm != null ? lm.WaddlersNow() : "") + "]}");
+                         ",\"finished\":" + (lm != null && lm.ReachedFinish ? "true" : "false") + ",\"respawns\":" + (lm != null ? lm.Respawns : 0) + ",\"waddlers\":[" + (lm != null ? lm.WaddlersNow() : "") + "],\"gems\":" + (lm != null && lm.Gems != null ? lm.Gems.Found : 0) +
+                         ",\"gemsTotal\":" + (lm != null && lm.Gems != null ? lm.Gems.Total : 0) + ",\"gemsLeft\":[" + (lm != null && lm.Gems != null ? lm.Gems.Left() : "") + "]}");
                     break;
                 }
                 case "clock":
@@ -697,6 +703,7 @@ public static class SquenchThings
         var g = e.shapeGenerator;
         string gen = g == null ? "" : "Assets/Resources/Scripts/Primatives/Generators/" + g.GetType().Name + ".cs, ";
         if (e is Player) return gen + "Assets/Resources/Scripts/Player/Player.cs, Assets/Resources/Scripts/Player/PlayerController.cs (movement, mouse look), Assets/Resources/Prefabs/Player Variant.prefab";
+        if (g is LevelPiece && ((LevelPiece)g).kind == "gem") return "Assets/Resources/Scripts/Levels/GemPlaces.cs (where), Gems.cs (how it looks and is taken), Shaders/Gem.shader";
         if (g is LevelPiece) return "Assets/Resources/Scripts/Levels/Levels.cs (level " + (LevelManager.singleton != null ? LevelManager.singleton.current + 1 : 0) + ", '" + e.gameObject.name + "'; levels 3-8 are in Puzzles.cs), built by Assets/Resources/Scripts/Levels/LevelManager.cs";
         return gen + "Assets/Resources/Scripts/Entities/Entity.cs, placed in Assets/Scenes/SampleScene.unity as '" + e.gameObject.name + "'";
     }

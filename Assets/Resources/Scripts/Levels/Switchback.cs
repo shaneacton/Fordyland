@@ -169,18 +169,18 @@ public static class Switchback
         {
             // 3D stretches: waddlers where the bounce lands on ground: 1.6 to 3.8 past them with W, 5.1 to 7.2 with W and Space (Meadow.isles)
             Waddle(10.4, -1.3, 1.3, QA, 0.2f, H, 1.6),
-            Waddle(20.6, 1.3, -1.3, QA, 0.6f),
+            Waddle(20.6, 1.3, -1.3, QA, 0.6f).Wearing(),
             Waddle(40.4, -1.3, 1.3, QC, 0.4f, 2.2, H),
             Waddle(47.3, -1.3, 1.3, QC, 0.1f, H, 1.9),
-            Waddle(50.7, 1.3, -1.3, QC, 0.55f, H, 1.9),
+            Waddle(50.7, 1.3, -1.3, QC, 0.55f, H, 1.9).Wearing(),
             Waddle(60.4, -1.3, 1.3, QC, 0.8f, H, 2.2),
             Waddle(80.4, 1.3, -1.3, QE, 0.3f, 1.8, 2.2),
             Waddle(90.6, -1.3, 1.3, QE, 0.7f, 2.2, 1.8),
             // side stretches: walkers along q, never near the spot where a jump from the platform before comes down
-            Pace(30, 12.8, 13.8, 0.3f),
+            Pace(30, 12.8, 13.8, 0.3f).Wearing(),
             Pace(30, 25.4, 27.0, 0.7f),
             Pace(70, 49.9, 51.4, 0.5f),
-            Pace(70, 60.9, 61.7, 0.2f, Top + 1.8),
+            Pace(70, 60.9, 61.7, 0.2f, Top + 1.8).Wearing(),
             Pace(70, 73.4, 74.1, 0.6f),
         },
         checkpoints = new[]

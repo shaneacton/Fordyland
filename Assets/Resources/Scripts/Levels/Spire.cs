@@ -41,7 +41,7 @@ public static class Spire
 
     static double Rad(double a) { return a * Math.PI / 180; }
 
-    static Vec4 At(double a, double r, double y, double q = 0) { return new Vec4(r * Math.Sin(Rad(a)), y, -r * Math.Cos(Rad(a)), q); }
+    internal static Vec4 At(double a, double r, double y, double q = 0) { return new Vec4(r * Math.Sin(Rad(a)), y, -r * Math.Cos(Rad(a)), q); }
 
     static Vector4 Spot(double a, double y, double q, double r = Way)
     {
@@ -139,7 +139,7 @@ public static class Spire
     // the carrying stone: where its middle is at q
     const double carryA0 = 290, carryA1 = 387, carryY0 = 23.4, carryY1 = 30.2, carryQ0 = 4.6, carryQ1 = 16.6, carryRadius = 2.0;
 
-    static Vec4 Carry(double q)
+    internal static Vec4 Carry(double q)
     {
         double t = Math.Max(0, Math.Min(1, (q - carryQ0) / (carryQ1 - carryQ0)));
         return At(carryA0 + (carryA1 - carryA0) * t, 6.4, carryY0 + (carryY1 - carryY0) * t, q);

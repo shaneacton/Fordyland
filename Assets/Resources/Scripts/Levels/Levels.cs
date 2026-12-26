@@ -139,6 +139,8 @@ public static class Levels
         // enemies); outside it is hidden. The defaults: everywhere
         public float qMin = float.NegativeInfinity, qMax = float.PositiveInfinity;
         public float zMin = float.NegativeInfinity, zMax = float.PositiveInfinity;
+        public bool gem;               // it wears a gem on its head, and drops it when you beat it (Gems.cs)
+        public Walker Wearing() { gem = true; return this; }
     }
 
     /// <summary>A message shown once per visit, the first time you are within 'radius' of 'at' (x and z).</summary>

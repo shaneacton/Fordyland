@@ -247,13 +247,13 @@ public static class Meadow
         pieces = Pieces(),
         walkers = new[]
         {
-            Walk(12.7, -1.4, 1.4, 0.25f, -3, 1.8, 1.1f),
+            Walk(12.7, -1.4, 1.4, 0.25f, -3, 1.8, 1.1f).Wearing(),
             Walk(12.7, 1.4, -1.4, 0.5f, 14, 17.4, 1.1f),
             Walk(21.9, 1.4, -1.4, 0.6f, -3, 2, 1.1f),       // before the low wall: its bounce takes you over
-            Walk(42, -2.9, -0.6, 0.1f, 5, 10.6, 1.1f),      // two side by side
+            Walk(42, -2.9, -0.6, 0.1f, 5, 10.6, 1.1f).Wearing(),      // two side by side
             Walk(42, 0.6, 2.9, 0.45f, 5, 10.6, 1.1f),
             Walk(46, 1.4, -1.4, 0.3f, 11.4, 17.4, 1.1f),
-            Walk(62, -1.6, 1.6, 0.7f, 13, 17.8, 1.1f),
+            Walk(62, -1.6, 1.6, 0.7f, 13, 17.8, 1.1f).Wearing(),
         },
         checkpoints = new[]
         {
@@ -266,7 +266,7 @@ public static class Meadow
         },
         tips = new[]
         {
-            new Levels.Tip { x = 0, z = 9.2f, radius = 2.5f, title = "Squash the waddler!", text = "Land on its head, or whip it with your tail: E (X on a controller)" },
+            new Levels.Tip { x = 0, z = 9.2f, radius = 2.5f, title = "Squash the waddler!", text = "Land on its head, or press E (X on a controller): it drops its gem" },
             new Levels.Tip { x = 0, z = 28.4f, radius = 2.6f, title = "No way ahead?", text = "Follow the arrow: hold X and jump the gap on the right" },
             new Levels.Tip { x = 0, z = 49.2f, radius = 2.4f, title = "Look right again", text = "Hold X and jump the low wall: the next stone is past it" },
         },

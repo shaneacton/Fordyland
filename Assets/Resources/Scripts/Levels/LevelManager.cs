@@ -21,12 +21,13 @@ public class LevelManager : MonoBehaviour
     readonly List<Entity> pieces = new List<Entity>();
     Material material;
     bool piecesKinematic = true, piecesUseGravity;
+    Gems gems;                 // the gems of this level (Gems.cs)
     Balloon balloon;           // moored at the level's finish: it takes you to the next one (Balloon.cs)
 
     // after the finish line is reached: how long until the next level (or the picker, after the last one)
     bool finished, reachedFinish; // reachedFinish: this level's finish counts once, until a level is loaded
     float finishedLeft;
-    const float finishPause = 3f; // the balloon ride fills it
+    const float finishPause = 5.5f; // the balloon ride fills it, and the card counts your gems meanwhile; Space or A flies on at once
 
     // the line at the top of the 3D view, and how long it stays (game time, so it waits while paused)
     string banner;
@@ -367,6 +368,7 @@ public class LevelManager : MonoBehaviour
             // each stretch's own enemies (Switchback.cs): hidden while you are elsewhere
             bool inArea = me.q >= w.walk.qMin && me.q <= w.walk.qMax && me.z >= w.walk.zMin && me.z <= w.walk.zMax;
             if (inArea != w.shown) { w.shown = inArea; if (w.squashedAt < 0) SetActive(w, inArea); }
+            if (gems != null) gems.Show(waddlers.IndexOf(w), w.shown);
             if (!w.shown) continue;
             Vector3 a = w.walk.from, b = w.walk.to;
             if (w.walk.alongQ) { a = new Vector3(w.walk.q0, w.walk.from.y, 0); b = new Vector3(w.walk.q1, w.walk.from.y, 0); }
@@ -413,6 +415,7 @@ public class LevelManager : MonoBehaviour
             if (w.walk.alongQ && w.squashedAt >= 0) w.at = new Vector3(me.x, w.at.y, me.z);
             Quaternion turn = Quaternion.Euler(0, w.yaw + spin, 0) * Quaternion.Euler(0, 0, roll);
             float wq = w.walk.alongQ ? w.q : q;
+            if (gems != null) gems.Wear(waddlers.IndexOf(w), new Vector3(w.at.x, w.at.y + bob, w.at.z) + turn * new Vector3(0, waddlerHeight + 0.22f, 0), wq);
             for (int i = 0; i < w.parts.Length; i++)
             {
                 Entity e = w.parts[i];
@@ -451,6 +454,7 @@ public class LevelManager : MonoBehaviour
     void Fell(Waddler w)
     {
         w.squashedAt = levelTime;
+        if (gems != null) gems.Drop(waddlers.IndexOf(w));
     }
 
     // your tail whips round (PlayerController.Whipping): every waddler it reaches flies off, in x and z all round you, or along
@@ -700,6 +704,7 @@ public class LevelManager : MonoBehaviour
         p.teleport(RespawnPoint());
         Respawns++;
         ReviveWaddlers();
+        if (gems != null && gems.GoBack()) text += ", and the gem flew back";
         foreach (LooseStone s in looseStones) if (s.since >= 0) ResetLoose(s);
         Levels.Level level = Levels.all[current];
         bannerTitle = title;
@@ -719,6 +724,7 @@ public class LevelManager : MonoBehaviour
     // for scripts that play the game through Squench's link ("where")
     public int CheckpointsPassed { get { return checkpoint + 1; } }
     public bool ReachedFinish { get { return reachedFinish; } }
+    public Gems Gems { get { return gems; } }
     public int Respawns { get; private set; } // falls and bumps since the game started
 
     static Player Player() { return SceneRenderer.singleton != null ? SceneRenderer.singleton.cameraEntity : null; }
@@ -752,10 +758,18 @@ public class LevelManager : MonoBehaviour
         if (me != null) MoveLoose(me.getPosition());
         if (me != null) { MoveWaddlers(me.getPosition()); MoveLanterns(me.getPosition()); MoveArrows(me.getPosition()); }
         if (balloon != null && me != null && !finished) balloon.Wait(me.getPosition(), levelTime);
+        if (gems != null && me != null) gems.Update(me.getPosition(), PlayerController.current != null && PlayerController.current.Grounded, Time.deltaTime);
+        if (gemTip && bannerLeft <= 0) { gemTip = false; bannerTitle = "A gem!"; banner = "Find them all: the balloon counts them at the end"; bannerLeft = 4.5f; }
 
         if (finished)
         {
-            finishedLeft -= Time.deltaTime;
+            cardAge += Time.deltaTime;
+            if (finishPause - finishedLeft < rideHeldAt) finishedLeft -= Time.deltaTime;
+            if ((Input.GetKeyDown(KeyCode.Space) || Pad.JumpPressed) && cardAge > 0.7f)
+            {
+                if (cardAge < CardCounted) cardAge = CardCounted; // the first press only skips the counting
+                else finishedLeft = 0;
+            }
             if (balloon != null && finishedLeft > 0) balloon.Ride(finishPause - finishedLeft, levelTime);
             if (finishedLeft <= 0)
             {
@@ -776,10 +790,9 @@ public class LevelManager : MonoBehaviour
         {
             finished = reachedFinish = true;
             finishedLeft = finishPause;
-            bool last = current + 1 >= Levels.all.Length;
-            bannerTitle = last ? "You finished every level!" : "Level " + (current + 1) + " complete!";
-            banner = last ? "Pick any level to play it again" : "Next up: " + Levels.all[current + 1].name;
-            bannerLeft = finishPause;
+            bannerLeft = 0; gemTip = false; // the card takes the place of any message
+            cardAge = 0; rideHeldAt = float.PositiveInfinity;
+            if (gems != null) gems.Finish();
             if (balloon != null) balloon.Begin(p.getPosition());
             return;
         }
@@ -905,6 +918,13 @@ public class LevelManager : MonoBehaviour
                 if (piece.hazard) hazards.Add(new Mover { entity = e, piece = piece });
             }
         }
+        gems = new Gems(level, name => Spawn(new Levels.Piece { name = name, kind = "gem", solid = false, decoration = true }, Gems.Material, false, Gems.Vessel));
+        gems.First += () =>
+        {
+            if (Gems.EverCounted) return; // whoever finished a level knows what they are for
+            gemTip = true; bannerLeft = Mathf.Min(bannerLeft, 2.5f);
+        };
+        gemTip = false;
         SpawnFinish(level);
         SpawnWaddlers(level);
         SpawnCheckpoints(level);
@@ -1096,6 +1116,134 @@ public class LevelManager : MonoBehaviour
         back = new Rect(panel.x + pad, y + gap, w - 2 * pad, rowH);
     }
 
+    // ------------------------------------------------------------------ gems on the screen (Gems.cs)
+
+    bool gemTip;                 // what gems are for, said as soon as no other message is up
+    float cardAge;               // seconds since the balloon was reached
+    float rideHeldAt = float.PositiveInfinity; // Squench's "Level complete" screen: the ride stays at this second
+    const float cardFrom = 0.9f; // the first gem lands on the card: you are in the basket by then
+
+    float CardStep { get { return Mathf.Min(0.17f, 1.9f / Mathf.Max(1, gems.Found)); } }
+    /// <summary>When every gem is on the card and its last words show.</summary>
+    float CardCounted { get { return cardFrom + CardStep * gems.Found + 0.25f; } }
+
+    /// <summary>For Squench: the end of this level with some of its gems found, held still up in the air. Space or A goes on.</summary>
+    public void ShowComplete()
+    {
+        Load(current);
+        Player p = Player();
+        if (balloon == null || p == null) return;
+        StartAtGoal(0);
+        gems.Pretend(Mathf.CeilToInt(gems.Total * 0.6f));
+        finished = reachedFinish = true;
+        bannerLeft = 0;
+        rideHeldAt = 2.2f; finishedLeft = finishPause - rideHeldAt; cardAge = 60;
+        balloon.Begin(p.getPosition());
+        balloon.Ride(rideHeldAt, 0);
+    }
+
+    Rect View3() { Camera c = SceneRenderer.singleton != null ? SceneRenderer.singleton.camera3D : null; return c != null ? c.pixelRect : new Rect(0, 0, Screen.width, Screen.height); }
+
+    Rect GemCounter()
+    {
+        float s = Scale(); Rect view = View3();
+        return new Rect(view.xMax - 138 * s, Screen.height - view.yMax + 12 * s, 126 * s, 44 * s);
+    }
+
+    // the counter: it jumps when you get one
+    void DrawGemCounter()
+    {
+        if (gems == null || gems.Total == 0 || finished) return;
+        float s = Scale(), t = gems.SinceFound, pop = t < 0.45f ? Mathf.Sin(Mathf.PI * t / 0.45f) : 0;
+        Rect r = GemCounter();
+        float grow = 5 * s * pop;
+        var box = new Rect(r.x - grow, r.y - grow / 2, r.width + 2 * grow, r.height + grow);
+        GUI.Box(box, GUIContent.none, Dusky(GUI.skin.box, 18, TextAnchor.MiddleCenter, true));
+        float size = (30 + 13 * pop) * s;
+        GUI.DrawTexture(new Rect(r.x + 26 * s - size / 2, r.center.y - size / 2, size, size), Gems.Icon);
+        GUI.Label(new Rect(r.x + 44 * s, r.y, r.width - 50 * s, r.height), gems.Found + " / " + gems.Total, Dusky(GUI.skin.label, 21, TextAnchor.MiddleCenter, false));
+    }
+
+    Rect CardRect()
+    {
+        float s = Scale(); Rect view = View3();
+        float w = Mathf.Min(view.width - 24 * s, 640 * s);
+        return new Rect(view.x + (view.width - w) / 2, Screen.height - view.yMax + 14 * s, w, 214 * s);
+    }
+
+    // one place for each gem of the level, in a row
+    Rect[] CardGems()
+    {
+        float s = Scale(); Rect r = CardRect();
+        int n = gems.Total;
+        float cell = Mathf.Min(44 * s, (r.width - 36 * s) / Mathf.Max(1, n)), size = cell * 0.88f;
+        var cells = new Rect[n];
+        for (int i = 0; i < n; i++)
+            cells[i] = new Rect(r.center.x + (i - (n - 1) / 2f) * cell - size / 2, r.y + 88 * s - size / 2, size, size);
+        return cells;
+    }
+
+    string CardTitle { get { return current + 1 >= Levels.all.Length ? "You finished every level!" : "Level " + (current + 1) + " complete!"; } }
+    string CardCount { get { return Mathf.Clamp(Mathf.FloorToInt((cardAge - cardFrom) / CardStep) + 1, 0, gems.Found) + " of " + gems.Total + " gems"; } }
+    string CardWord
+    {
+        get
+        {
+            int left = gems.Total - gems.Found;
+            if (left == 0) return "Every single one!";
+            if (gems.Before >= 0 && gems.Found > gems.Before) return "New best! " + left + (left == 1 ? " is" : " are") + " still out there";
+            if (gems.Before > gems.Found) return "Your best is " + gems.Before;
+            return left + (left == 1 ? " is" : " are") + " still out there";
+        }
+    }
+    string CardNext { get { return (current + 1 >= Levels.all.Length ? "Pick any level to play it again" : "Next up: " + Levels.all[current + 1].name) + "    [Space] fly on"; } }
+
+    // what you brought to the balloon: your gems drop into their places one by one, then the words under them
+    void DrawCard()
+    {
+        if (!finished || gems == null) return;
+        float s = Scale(); Rect r = CardRect();
+        GUI.Box(r, GUIContent.none, Dusky(GUI.skin.box, 18, TextAnchor.MiddleCenter, true));
+        GUI.Label(new Rect(r.x, r.y + 10 * s, r.width, 44 * s), CardTitle, Dusky(GUI.skin.label, 30, TextAnchor.MiddleCenter, false));
+        Rect[] cells = CardGems();
+        for (int i = 0; i < cells.Length; i++)
+        {
+            Rect c = cells[i];
+            GUI.DrawTexture(c, Gems.Socket);
+            float t = cardAge - cardFrom - i * CardStep;
+            if (i >= gems.Found || t < 0) continue;
+            float big = t < 0.22f ? 1 + 0.9f * (1 - t / 0.22f) : 1; // it comes down from above, big, and lands
+            float w = c.width * big;
+            GUI.DrawTexture(new Rect(c.center.x - w / 2, c.center.y - w / 2 - (big - 1) * 26 * s, w, w), Gems.Icon);
+        }
+        GUIStyle words = Dusky(GUI.skin.label, 25, TextAnchor.MiddleCenter, false);
+        GUI.Label(new Rect(r.x, r.y + 114 * s, r.width, 36 * s), CardCount, words);
+        if (cardAge >= CardCounted)
+        {
+            GUIStyle word = Dusky(GUI.skin.label, 19, TextAnchor.MiddleCenter, false);
+            word.normal.textColor = word.hover.textColor = new Color(1f, 0.82f, 0.42f);
+            GUI.Label(new Rect(r.x, r.y + 147 * s, r.width, 28 * s), CardWord, word);
+        }
+        GUI.Label(new Rect(r.x, r.y + 177 * s, r.width, 28 * s), CardNext, Dusky(GUI.skin.label, 16, TextAnchor.MiddleCenter, false));
+    }
+
+    // in the picker: the most gems you ever brought to a level's balloon, at the right of its button
+    void DrawBest(Rect row, int best, int total, float size)
+    {
+        float s = Scale(), w = Mathf.Min(row.height * 0.62f, 28 * s);
+        GUIStyle words = Dusky(GUI.skin.label, size, TextAnchor.MiddleRight, false);
+        words.wordWrap = false;
+        if (best >= total) words.normal.textColor = words.hover.textColor = new Color(1f, 0.82f, 0.42f);
+        GUI.Label(new Rect(row.xMax - 106 * s, row.y, 92 * s, row.height), Mathf.Max(0, best) + " / " + total, words);
+        GUI.DrawTexture(new Rect(row.xMax - 128 * s, row.center.y - w / 2, w, w), best > 0 ? Gems.Icon : Gems.Socket);
+    }
+
+    void BestOfAll(out int best, out int total)
+    {
+        best = total = 0;
+        foreach (Levels.Level l in Levels.all) { best += Mathf.Max(0, Gems.Best(l)); total += GemPlaces.Total(l); }
+    }
+
     string LevelLabel(int i) { return (i + 1) + ".  " + Levels.all[i].name + (i == current ? "   (playing)" : ""); }
 
     GUIStyle Style(GUIStyle from, float size, TextAnchor anchor, FontStyle font = FontStyle.Normal)
@@ -1257,6 +1405,8 @@ public class LevelManager : MonoBehaviour
         if (!menuOpen)
         {
             DrawHeightLine();
+            DrawGemCounter();
+            DrawCard();
             if (GUI.Button(HudButton(), "Levels  [Tab]", Dusky(GUI.skin.button, 20, TextAnchor.MiddleCenter, true)) && input) SetMenu(true);
             if (bannerLeft > 0)
             {
@@ -1278,7 +1428,13 @@ public class LevelManager : MonoBehaviour
         GUIStyle bs = Dusky(GUI.skin.button, 22, TextAnchor.MiddleLeft, true);
         bs.padding.left = Mathf.RoundToInt(18 * Scale());
         for (int i = 0; i < buttons.Length; i++)
-            if (GUI.Button(buttons[i], LevelLabel(i), bs) && input) Load(i);
+        {
+            bool picked = GUI.Button(buttons[i], LevelLabel(i), bs) && input;
+            DrawBest(buttons[i], Gems.Best(Levels.all[i]), GemPlaces.Total(Levels.all[i]), 19);
+            if (picked) Load(i);
+        }
+        int best, total; BestOfAll(out best, out total);
+        DrawBest(title, best, total, 21);
         if (GUI.Button(back, "Back to the game  [Tab]", Dusky(GUI.skin.button, 22, TextAnchor.MiddleCenter, true)) && input) SetMenu(false);
         PickFrame(buttons, back);
     }
@@ -1295,6 +1451,22 @@ public class LevelManager : MonoBehaviour
         {
             parts.Add(new Part { id = "levels-button", name = "Levels button", kind = "button", rect = HudButton(),
                 about = "{\"does\":\"opens the level picker (also Tab)\",\"code\":\"" + code + "\"}" });
+            if (gems != null && gems.Total > 0 && !finished)
+                parts.Add(new Part { id = "gem-counter", name = "Gem counter", kind = "text", rect = GemCounter(),
+                    about = "{\"what\":\"the gems you have and how many the level has\",\"found\":" + gems.Found + ",\"total\":" + gems.Total + ",\"code\":\"" + code + " (DrawGemCounter), Assets/Resources/Scripts/Levels/Gems.cs\"}" });
+            if (finished && gems != null)
+            {
+                float s = Scale(); Rect r = CardRect(); Rect[] cells = CardGems();
+                string card = "\"code\":\"" + code + " (DrawCard)\"}";
+                parts.Add(new Part { id = "card-title", name = "Title: " + CardTitle, kind = "text", rect = new Rect(r.x + 30 * s, r.y + 10 * s, r.width - 60 * s, 44 * s), about = "{" + card });
+                for (int i = 0; i < cells.Length; i++)
+                    parts.Add(new Part { id = "card-gem-" + (i + 1), name = i < gems.Found ? "Gem you found" : "Empty place of a gem you missed", kind = "gem-icon", rect = cells[i],
+                        about = "{\"picture\":\"Assets/Resources/Scripts/Levels/Gems.cs (Paint)\"," + card });
+                parts.Add(new Part { id = "card-count", name = "Gem count: " + CardCount, kind = "text", rect = new Rect(r.x + 120 * s, r.y + 114 * s, r.width - 240 * s, 34 * s), about = "{" + card });
+                if (cardAge >= CardCounted) parts.Add(new Part { id = "card-word", name = CardWord, kind = "text", rect = new Rect(r.x + 90 * s, r.y + 149 * s, r.width - 180 * s, 26 * s), about = "{" + card });
+                parts.Add(new Part { id = "card-next", name = CardNext, kind = "text", rect = new Rect(r.x + 60 * s, r.y + 178 * s, r.width - 120 * s, 26 * s), about = "{" + card });
+                parts.Add(new Part { id = "card", name = "Level complete card", kind = "panel", rect = r, about = "{\"what\":\"tells how many of the level's gems you got\"," + card });
+            }
             List<Mark> marks = HeightLine();
             for (int i = marks.Count - 1; i >= 0; i--) // what is drawn last lies on top
                 if (marks[i].id != "")
@@ -1311,6 +1483,14 @@ public class LevelManager : MonoBehaviour
         MenuLayout(out panel, out title, out buttons, out back);
         parts.Add(new Part { id = "level-picker-title", name = "Title: Pick a level", kind = "text", rect = title,
             about = "{\"code\":\"" + code + "\"}" });
+        for (int i = -1; i < buttons.Length; i++)
+        {
+            Rect row = i < 0 ? title : buttons[i];
+            float k = Scale();
+            parts.Add(new Part { id = i < 0 ? "gems-of-all" : "gems-of-level-" + (i + 1), name = i < 0 ? "Gems found in all levels" : "Most gems found in " + Levels.all[i].name, kind = "text",
+                rect = new Rect(row.xMax - 132 * k, row.y + row.height * 0.12f, 122 * k, row.height * 0.76f),
+                about = "{\"what\":\"the most you ever brought to the balloon, and how many there are\",\"code\":\"" + code + " (DrawBest)\"}" });
+        }
         for (int i = 0; i < buttons.Length; i++)
             parts.Add(new Part { id = "level-" + (i + 1), name = "Level " + (i + 1) + ": " + Levels.all[i].name, kind = "level-button", rect = buttons[i],
                 about = "{\"level\":" + (i + 1) + ",\"playing\":" + (i == current ? "true" : "false") +
