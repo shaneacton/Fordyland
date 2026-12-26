@@ -686,6 +686,14 @@ public class LevelManager : MonoBehaviour
         if (p != null) p.teleport(at);
     }
 
+    /// <summary>For Tools/gem-bot.mjs: there at once, without building the level anew, with every gem and waddler back.</summary>
+    public void PutAt(Vector4 at)
+    {
+        ReviveWaddlers();
+        if (gems != null) gems.PutBack();
+        StartAt(at);
+    }
+
     // every squashed waddler is back on its walk (the owner's word: dying brings back the enemies you killed)
     void ReviveWaddlers()
     {
@@ -1309,6 +1317,7 @@ public class LevelManager : MonoBehaviour
         if (!ready) return;
         bool input = !SquenchLink.IsPaused;
         Color was = GUI.color;
+        CleanGap();
         if (IsDusk()) { DuskGUI(input); return; }
 
         if (!menuOpen)
@@ -1401,6 +1410,19 @@ public class LevelManager : MonoBehaviour
         GUI.color = was;
     }
 
+    // no camera draws the thin strip between the two views, so what the picker or a card once drew there would stay
+    void CleanGap()
+    {
+        SceneRenderer r = SceneRenderer.singleton;
+        if (r == null || r.camera3D == null || r.camera2D == null) return;
+        float from = r.camera3D.pixelRect.xMax, to = r.camera2D.pixelRect.xMin;
+        if (to <= from) return;
+        Color was = GUI.color;
+        GUI.color = new Color(0.11f, 0.08f, 0.12f, 1);
+        GUI.DrawTexture(new Rect(from, 0, to - from, Screen.height), Texture2D.whiteTexture);
+        GUI.color = was;
+    }
+
     void DuskGUI(bool input)
     {
         if (!menuOpen)
@@ -1408,7 +1430,7 @@ public class LevelManager : MonoBehaviour
             DrawHeightLine();
             DrawGemCounter();
             DrawCard();
-            if (GUI.Button(HudButton(), "Levels  [Tab]", Dusky(GUI.skin.button, 20, TextAnchor.MiddleCenter, true)) && input) SetMenu(true);
+            if (!finished && GUI.Button(HudButton(), "Levels  [Tab]", Dusky(GUI.skin.button, 20, TextAnchor.MiddleCenter, true)) && input) SetMenu(true);
             if (bannerLeft > 0)
             {
                 Rect r = BannerRect();
@@ -1450,7 +1472,7 @@ public class LevelManager : MonoBehaviour
         if (!ready) return parts;
         if (!menuOpen)
         {
-            parts.Add(new Part { id = "levels-button", name = "Levels button", kind = "button", rect = HudButton(),
+            if (!finished) parts.Add(new Part { id = "levels-button", name = "Levels button", kind = "button", rect = HudButton(),
                 about = "{\"does\":\"opens the level picker (also Tab)\",\"code\":\"" + code + "\"}" });
             if (gems != null && gems.Total > 0 && !finished)
                 parts.Add(new Part { id = "gem-counter", name = "Gem counter", kind = "text", rect = GemCounter(),

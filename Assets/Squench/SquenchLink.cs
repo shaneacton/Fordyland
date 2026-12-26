@@ -266,6 +266,11 @@ public class SquenchLink : MonoBehaviour
                          ",\"gemsTotal\":" + (lm != null && lm.Gems != null ? lm.Gems.Total : 0) + ",\"yaw\":" + (SceneRenderer.singleton != null ? SceneRenderer.singleton.camera3D.transform.eulerAngles.y : 0).ToString("0.##", inv) + ",\"gemsLeft\":[" + (lm != null && lm.Gems != null ? lm.Gems.Left() : "") + "]}");
                     break;
                 }
+                case "put":
+                    // for scripts that try a place again and again: play's x, y, z and q, in the level as it stands
+                    LevelManager.singleton.PutAt(Spot(msg));
+                    Send("{\"id\":" + id + ",\"ok\":true}");
+                    break;
                 case "clock":
                     // for scripts that climb and jump (Tools/climb-bot.mjs): every frame takes 1/fps of a second of the game's time
                     // however long it takes really, and comes when the script asks something, so that a busy computer changes

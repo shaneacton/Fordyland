@@ -166,6 +166,13 @@ public class Gems
     /// <summary>The most you had in this level before this time; -1: you never finished it.</summary>
     public int Before { get; private set; }
 
+    /// <summary>All of them back in their places (Tools/gem-bot.mjs, between two tries).</summary>
+    public void PutBack()
+    {
+        foreach (One g in all) { g.state = g.place != null ? State.Waiting : State.Worn; g.since = 9; }
+        Found = 0;
+    }
+
     /// <summary>For Squench's "Level complete" screen: as though this many were found.</summary>
     public void Pretend(int found) { Pretending = true; Found = found; }
     public bool Pretending { get; private set; }
@@ -239,6 +246,8 @@ public class Gems
 
     void Draw(Vector4 me, float dt)
     {
+        Vector3 eye = SceneRenderer.singleton.camera3D.transform.position;
+        float toMe = Vector3.Distance(eye, new Vector3(me.x, me.y, me.z));
         foreach (One g in all)
         {
             Entity e = g.entity;
@@ -249,6 +258,8 @@ public class Gems
             if (g.state == State.Waiting) size *= Mathf.Clamp01(g.since * 4 + 0.1f);
             float dx = me.x - g.at.x, dz = me.z - g.at.z, from = worn ? 0.9f : seenAlong;
             float in3 = size * Seen(Mathf.Abs(me.q - g.q), from), in2 = size * Seen(Mathf.Sqrt(dx * dx + dz * dz), from);
+            // one between the camera and you gets small, so it never hides you
+            if (in3 > 0) in3 *= Mathf.SmoothStep(0, 1, (Vector3.Distance(eye, g.at) / Mathf.Max(0.1f, toMe) - 0.35f) / 0.35f);
             g.turn += dt * (g.state == State.Coming ? 420 : 75);
             float bob = g.state == State.Waiting ? 0.07f * Mathf.Sin(g.turn * 0.035f) : 0;
             Quaternion rot = Quaternion.Euler(0, g.turn, 0);

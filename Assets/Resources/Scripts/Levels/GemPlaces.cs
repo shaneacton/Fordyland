@@ -86,7 +86,7 @@ public static class GemPlaces
             G("Gem on the stone beside Wide green", 0, 4 + Stand, 50, 41.2, 1.5),
             G("Gem on the raised end of Small isle", 0, 4.8 + Stand, 60, 31.6, 1.5),
             G("Gem over the gap to Small isle", 0, 6.2, 55.1, 37, 0, 1.6),
-            Side("Gem over the big drop", 69.2, 8.7, 70),
+            Side("Gem in the big drop", 70.5, 5.9, 70),
             Side("Gem past the fourth ring", 90.6, 4.8 + Stand, 70),
             G("Gem on the stone beside Last green", 0, 4 + Stand, 90, 90.4, 1.5),
         } },
@@ -153,7 +153,7 @@ public static class GemPlaces
         { "The spire", new[]
         {
             Round("Gem beside the start", 0, 4.8 + Stand, 4, 1.5, 0, 7.4),
-            Round("Gem between two steps", 92, 8.8, 0, 0, 1.2),
+            Round("Gem between two steps", 92, 8.4, 0, 0, 1.2),
             Round("Gem on the stone beside the way", 155, 10.1 + Stand, 0.9, 0.8),
             Round("Gem on the far stone beside the way", 195, 11.2 + Stand, 9.1, 0.8),
             Round("Gem over the end of the side climb", 238, 16.2, 14.3, 1.2),

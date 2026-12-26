@@ -128,6 +128,22 @@ in mid-ride). The camera rises 0.8 of the way with it. `Finish.viewPitch`, `view
 them within 9 units of the finish. Keep a few units in front of it free of tall things. Moments can start in front of it: `m.play('Ghost doors', { goal: 4 })`
 (`LevelManager.StartAtGoal`). `Materials/flat.mat` is used by nothing, and only keeps the `Unlit/Color` shader in the build (way arrows, burner glow): don't delete it.
 
+### Gems (`Gems.cs`, `GemPlaces.cs`, `Shaders/Gem.shader`, every level)
+
+**Deep blue, cut, with a plum edge and a white glint: the gems' own look, nothing else may use it.** (The pale glowing crystals are scenery.) `GemPlaces` lists each level's gems by
+the level's name: over gaps and walls, behind you, past the way, on tops, in falls; the owner pointed at the sky over Ridge run's taller wall, and one hangs exactly there. `slide` lets one keep to your x and z (Ridge run and
+the side stretches, as the walkers do), `slideQ` to your q within a range, `drift` moves it with ground that drifts. Heights to reach: see the top of that file. **After moving ground
+or gems run `Tools/gem-bot.mjs`**: it fetches every one with the real keys and says from where.
+
+- Touch one (in 4D: near in x, z and q, and at a height between just under your feet and over your head) and it floats over your head; it is yours once you stand on something (`State.Coming`, then `Taken`). Fall or bump
+  before that and it is back in its place (`GoBack`, from `Respawn`), so a jump to your death gives nothing. What is yours stays yours when you die; loading a level puts all back.
+- `Levels.Walker.gem` (`.Wearing()`): that waddler wears one on its head, and drops it when beaten (`LevelManager.Fell` calls `Gems.Drop`): it pops up and comes to you by itself. A waddler that comes back after you
+  died wears it again only if you had not landed with it.
+- Each gem is a non-solid piece of kind `gem`, but never sliced: `PLAYER_RELATIVE`, its two slices swapped for one cut stone, scaled by how far off you are in q (3D view) or in x and z (side view). One between the camera and you shrinks away.
+- On the screen (`LevelManager`): the counter at the top right of the 3D view, and at the balloon the card (`DrawCard`), where the gems you got land one by one while you rise. `finishPause` is the ride's length; Space or A skips the counting, then the ride.
+  The most you ever brought to a level's balloon is kept in `PlayerPrefs` (`gems/<level name>`; never with `SQUENCH_CHECK` set) and shown in the picker, with the total.
+- A banner says what they are for at the first one, to whoever has not finished a level yet; the first waddler's tip says that it drops one.
+
 ### Bounce meadow (`Meadow.cs`, level 1)
 
 An easy 3D run straight ahead (+z) over seven round dusk islands (gaps 0.6-2.2, one low wall a normal jump clears).
@@ -318,13 +334,13 @@ Tests: `Assets/Tests/SlicerTests.cs`, in the editor's Test Runner (EditMode) or 
     ray from the view's camera against enabled colliders on that camera's layers. Things without a working
     collider fall back to their box. Names come from `NiceName`/`KindOf`; **add a case there for a new generator
     type**. Ids: `player-3d`, `player-side`, `<kind>-<instanceId>-3d|-side`.
-  - **screens**: `Level select` (the picker; `screen` opens it). If you add another, list it in `screens`, put it
+  - **screens**: `Level select` (the picker; `screen` opens it) and `Level complete` (the card at the end of the level you are in, with some of its gems found, held up in the air; `LevelManager.ShowComplete`). If you add another, list it in `screens`, put it
     up in `screen`, and list each of its buttons and texts as things. Resume keeps `timeScale` 0 while the picker is open.
   - **play** / **places**: `play` loads a level by its name or number (`PlayAt`), `places` lists the names in their order.
     "Play it" on finished work opens the game at the level its agent named, the check looks at one with
     `check.mjs . --at "The 4D garden"`, and film scripts use `f.play("The 4D garden")`. New levels in `Levels.all` are found by
     themselves. With `x`, `y`, `z` and `q` as well (`m.play('The spire', { x: 5.7, y: 7.6, z: 2.3, q: 1 })`) you start right at that spot.
-  - **where**: for scripts that play (moments, films): `m.ask('where')` gives x, y, z, q, grounded, level, checkpoint, finished, respawns, and `waddlers`: [x, y, z, q] of each one about you that is still up.
+  - **where**: for scripts that play (moments, films): `m.ask('where')` gives x, y, z, q, grounded, level, checkpoint, finished, respawns, and `waddlers`: [x, y, z, q] of each one about you that is still up; `gems`, `gemsTotal` and `gemsLeft`: [x, y, z, q, name]; `yaw`, the 3D camera's. **put** (x, y, z, q) takes you there at once with every gem and waddler back, without building the level anew.
 - `Assets/Squench/Editor/SquenchBuild.cs`: `SquenchBuild.Build`, a release Windows 64-bit player in
   `SquenchBuild/`. Not a development build, so no "Development Build" mark or error console is drawn over the
   game. It sets windowed and resizable only for this build and puts the player settings back afterwards.
