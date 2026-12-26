@@ -56,6 +56,7 @@ public class PlayerFeel : MonoBehaviour
 
     Player player;
     View v3, v2;
+    readonly LemurTail tail = new LemurTail(); // one swing, shown by the lemur of both views
     Vector3 squash = Vector3.one, squashVelocity;
     readonly List<Puff> puffs = new List<Puff>();
     MaterialPropertyBlock block;
@@ -77,7 +78,7 @@ public class PlayerFeel : MonoBehaviour
         squash = kind == Jump.Air ? airJumpStretch : jumpStretch;
         squashVelocity = Vector3.zero;
         if (!Ready()) return;
-        Whip(kind == Jump.Air ? LemurRig.Kick.Air : kind == Jump.Wall ? LemurRig.Kick.Wall : LemurRig.Kick.Jump, 1);
+        Whip(kind == Jump.Air ? LemurTail.Kick.Air : kind == Jump.Wall ? LemurTail.Kick.Wall : LemurTail.Kick.Jump, 1);
         if (kind == Jump.Air)
         {
             // a little ring of air where it kicked off nothing
@@ -107,16 +108,16 @@ public class PlayerFeel : MonoBehaviour
         squash = new Vector3(wide, 1f - flat, wide);
         squashVelocity = Vector3.zero;
         if (!Ready()) return;
-        Whip(LemurRig.Kick.Land, a);
+        Whip(LemurTail.Kick.Land, a);
         int n = 4 + Mathf.RoundToInt(6 * a);
         float strength = 0.6f + 1.2f * a;
         if (v3.hasGround) Burst(v3, v3.groundPoint, v3.groundNormal, n, strength, 0.5f + 0.5f * a);
         if (v2.hasGround) Burst(v2, v2.groundPoint, v2.groundNormal, 2 + Mathf.RoundToInt(2 * a), strength, 0.5f + 0.5f * a);
     }
 
-    void Whip(LemurRig.Kick kind, float amount)
+    void Whip(LemurTail.Kick kind, float amount)
     {
-        foreach (View v in new[] { v3, v2 }) if (v.rig != null) v.rig.Whip(kind, amount);
+        tail.Whip(kind, amount);
     }
 
     // ------------------------------------------------------------------ setting up
@@ -197,7 +198,7 @@ public class PlayerFeel : MonoBehaviour
         v.look.sharedMaterials = part.meshRenderer.sharedMaterials;
         v.lookT = look.transform;
         v.look.enabled = false;                 // the lemur (Lemur.cs) is drawn instead of the cube
-        v.rig = new LemurRig(part.transform, side);
+        v.rig = new LemurRig(part.transform, side, tail);
         part.meshRenderer.enabled = false;
 
         // the shadow: not a child of the cube, so it is no part of what Squench outlines as "you"
@@ -240,8 +241,12 @@ public class PlayerFeel : MonoBehaviour
         {
             Keep(v);
             Shadow(v);
-            v.rig.Update(Time.deltaTime, squash, v.height);
         }
+        Vector3 speed3 = v3.rig.Measure(dt), speed2 = v2.rig.Measure(dt);
+        bool grounded = LemurRig.Grounded(Mathf.Min(v3.height, v2.height), v3.part.meshCollider.bounds.size.y);
+        tail.Update(dt, speed3, speed2, grounded);
+        v3.rig.Update(dt, squash, v3.height);
+        v2.rig.Update(dt, squash, v2.height);
         Puffs(dt);
     }
 

@@ -9,7 +9,8 @@ using UnityEngine;
 /// tail segments. The model stands on y 0, faces +z and is about 1.1 tall; `fit` scales it to the cube's height.
 /// What moves: it turns to face the way it goes (any way in the 3D view, left or right in the side view), leans into
 /// a run, swings its legs and arms, holds its arms up in the air, and the tail follows through behind every
-/// movement and cracks like a whip on jumps, wall kicks and double jumps.
+/// movement and cracks like a whip on jumps, wall kicks and double jumps. **Both views always show the same tail**
+/// (the owner's word): its swing is one LemurTail that both rigs draw, never one per view.
 /// </summary>
 public class LemurRig
 {
@@ -24,7 +25,7 @@ public class LemurRig
     static readonly Color ringDark = new Color(0.17f, 0.11f, 0.2f);
 
     // ------------------------------------------------------------------ shape of the tail
-    const int tailSegments = 10;
+    public const int tailSegments = 10;
     const float tailLength = 0.15f;
     const float tailCurl = 19f;        // degrees each segment turns up and over
     const float tailStart = 8f;        // the first segment points back and a little up
@@ -40,17 +41,17 @@ public class LemurRig
     readonly bool side;
     readonly Transform root, armL, armR, legL, legR;
     readonly Transform[] tail = new Transform[tailSegments];
-    readonly float[] pitch = new float[tailSegments], pitchV = new float[tailSegments];
-    readonly float[] yawS = new float[tailSegments], yawV = new float[tailSegments];
+    readonly LemurTail swing;          // the one swing both views' tails show
     readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
 
-    float yaw, phase, clock, runAmount, whipSide = 1;
+    float yaw, runAmount;
     Vector3 last, velocity;
     bool haveLast;
 
-    public LemurRig(Transform part, bool side)
+    public LemurRig(Transform part, bool side, LemurTail swing)
     {
         this.part = part;
+        this.swing = swing;
         this.side = side;
         Build();
         int layer = part.gameObject.layer;
@@ -87,45 +88,32 @@ public class LemurRig
 
     public void Destroy() { if (root != null) Object.Destroy(root.gameObject); }
 
-    // ------------------------------------------------------------------ what the player did
-    public enum Kick { Jump, Air, Wall, Land }
-
-    /// <summary>A crack of the tail. `amount` 0..1 for a landing.</summary>
-    public void Whip(Kick kind, float amount = 1)
+    // ------------------------------------------------------------------ every frame
+    /// <summary>How fast it goes in this view: x and z in the 3D view, q (as x) in the side view; y in both.</summary>
+    public Vector3 Measure(float dt)
     {
-        whipSide = -whipSide;
-        switch (kind)
+        Vector3 at = part.position;
+        if (dt <= 0) return velocity;
+        if (haveLast)
         {
-            case Kick.Jump: yawV[0] += 650 * whipSide; pitchV[0] += 260; break;
-            case Kick.Air: yawV[0] += 1500 * whipSide; pitchV[0] += 120; break;      // the special move: a spin of the tail
-            case Kick.Wall: yawV[0] += 1000 * whipSide; pitchV[0] += 420; break;
-            case Kick.Land: pitchV[0] += 300 + 500 * amount; yawV[0] += 200 * amount * whipSide; break;
+            Vector3 v = (at - last) / dt;
+            if (v.magnitude < 40f) velocity = Vector3.Lerp(velocity, v, 1 - Mathf.Exp(-14 * dt));
+            else velocity = Vector3.zero; // a teleport, a respawn
         }
+        last = at;
+        haveLast = true;
+        return velocity;
     }
 
-    // ------------------------------------------------------------------ every frame
+    /// <summary>After Measure of both views and LemurTail.Update.</summary>
     /// <param name="height">how far the cube is above ground (large when there is none)</param>
     public void Update(float dt, Vector3 squash, float height)
     {
         Mesh m = part.GetComponent<MeshFilter>() != null ? part.GetComponent<MeshFilter>().sharedMesh : null;
         if (m == null) return;
-        Bounds b = m.bounds;
-        float fit = b.size.y * 5.1f / modelHeight; // 50% larger again at the owner's word; feet on the cube's bottom
-        Vector3 at = part.position;
-
+        float fit = m.bounds.size.y * 5.1f / modelHeight; // 50% larger again at the owner's word; feet on the cube's bottom
         if (dt > 0)
         {
-            clock += dt;
-            if (haveLast)
-            {
-                Vector3 v = (at - last) / dt;
-                if (v.magnitude < 40f) velocity = Vector3.Lerp(velocity, v, 1 - Mathf.Exp(-14 * dt));
-                else velocity = Vector3.zero; // a teleport, a respawn
-            }
-            last = at;
-            haveLast = true;
-
-            bool grounded = height < 0.06f * Mathf.Max(0.2f, b.size.y * 5);
             float horizontal = side ? Mathf.Abs(velocity.x) : new Vector2(velocity.x, velocity.z).magnitude;
             runAmount = Mathf.MoveTowards(runAmount, Mathf.Clamp01(horizontal / 4f), 8 * dt);
 
@@ -135,56 +123,34 @@ public class LemurRig
                 float target = side ? (velocity.x > 0 ? 90f : -90f) : Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg;
                 yaw = Mathf.MoveTowardsAngle(yaw, target, (side ? 620f : 760f) * dt);
             }
-            if (grounded) phase += dt * (5f + 11f * runAmount) * (runAmount > 0.02f ? 1 : 0);
-            else phase += dt * 4f;
-
-            Tail(dt, grounded, horizontal);
         }
         Pose(height, squash, fit);
     }
 
-    void Tail(float dt, bool grounded, float horizontal)
-    {
-        // where the tail is pulled: behind a rise, up behind a fall, out behind a run, a lazy sway, a swish in step with the run
-        float vy = velocity.y;
-        float drivePitch = Mathf.Clamp(-vy * 2.6f - horizontal * 2.2f, -38f, 38f) + Mathf.Sin(clock * 2.3f) * 3f;
-        float driveYaw = Mathf.Sin(clock * 1.5f) * 9f * (1 - runAmount) + Mathf.Sin(phase) * 15f * runAmount;
-        float k = 150f, c = 10f;
-        for (float left = Mathf.Min(dt, 0.1f); left > 0; left -= 1f / 120)
-        {
-            float h = Mathf.Min(left, 1f / 120);
-            for (int i = 0; i < tailSegments; i++)
-            {
-                float fp = i == 0 ? drivePitch : pitch[i - 1];
-                float fy = i == 0 ? driveYaw : yawS[i - 1];
-                pitchV[i] += ((fp - pitch[i]) * k - pitchV[i] * c) * h;
-                yawV[i] += ((fy - yawS[i]) * k - yawV[i] * c) * h;
-                pitch[i] = Mathf.Clamp(pitch[i] + pitchV[i] * h, -70f, 70f);
-                yawS[i] = Mathf.Clamp(yawS[i] + yawV[i] * h, -110f, 110f);
-            }
-        }
-    }
+    /// <summary>On the ground, for how it holds itself: `height` above it, of a cube this tall.</summary>
+    public static bool Grounded(float height, float cube) { return height < 0.06f * Mathf.Max(0.2f, cube * 5); }
 
     void Pose(float height, Vector3 squash, float fit)
     {
         Mesh m = part.GetComponent<MeshFilter>() != null ? part.GetComponent<MeshFilter>().sharedMesh : null;
         if (m == null) return;
         Bounds b = m.bounds;
-        bool grounded = height < 0.06f * Mathf.Max(0.2f, b.size.y * 5);
+        bool grounded = Grounded(height, b.size.y);
+        float phase = swing.phase; // both views step in time
 
-        float lean = 13f * runAmount + (grounded ? 0 : Mathf.Clamp(velocity.y * -1.2f, -10f, 6f));
+        float lean = LemurTail.Lean(runAmount, grounded, velocity.y);
         float bob = grounded ? Mathf.Abs(Mathf.Sin(phase)) * 0.035f * runAmount * fit : 0;
         root.localPosition = new Vector3(b.center.x, b.min.y + bob, b.center.z);
         root.rotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(lean, 0, 0);
         root.localScale = new Vector3(squash.x, squash.y, side ? squash.x : squash.z) * fit;
 
         // legs and arms
-        float swing = Mathf.Sin(phase) * 52f * runAmount;
+        float stride = Mathf.Sin(phase) * 52f * runAmount;
         float legA, legB, armA, armB;
         if (grounded)
         {
-            legA = swing; legB = -swing;
-            armA = -swing * 0.9f - 10f; armB = swing * 0.9f - 10f;
+            legA = stride; legB = -stride;
+            armA = -stride * 0.9f - 10f; armB = stride * 0.9f - 10f;
         }
         else
         {
@@ -198,13 +164,15 @@ public class LemurRig
         armL.localRotation = Quaternion.Euler(armA, 0, 0);
         armR.localRotation = Quaternion.Euler(armB, 0, 0);
 
-        // the tail, segment by segment, in the lemur's own space
+        // the tail, segment by segment, in the lemur's own space. The body leans into a run in the view it runs in; the
+        // tail takes that lean out and the shared one in, so that it is at the same angle in both views
+        float level = swing.lean - lean;
         Vector3 pos = tailRoot;
         float yawSum = 0;
         for (int i = 0; i < tailSegments; i++)
         {
-            float p = (tailStart + i * tailCurl + pitch[i] * (0.35f + 0.65f * i / (tailSegments - 1f))) * Mathf.Deg2Rad;
-            yawSum = yawS[i] * (0.35f + 0.65f * i / (tailSegments - 1f));
+            float p = (tailStart + i * tailCurl + level + swing.pitch[i] * (0.35f + 0.65f * i / (tailSegments - 1f))) * Mathf.Deg2Rad;
+            yawSum = swing.yaw[i] * (0.35f + 0.65f * i / (tailSegments - 1f));
             Vector3 d = Quaternion.Euler(0, yawSum, 0) * new Vector3(0, Mathf.Sin(p), -Mathf.Cos(p));
             tail[i].localPosition = pos;
             tail[i].localRotation = Quaternion.LookRotation(d, Mathf.Abs(d.x) > 0.95f ? Vector3.up : Vector3.right);
@@ -361,6 +329,72 @@ public class LemurRig
             m.SetTriangles(t, 0);
             m.RecalculateBounds();
             return m;
+        }
+    }
+}
+
+/// <summary>
+/// The swing of the tail, one for both views, so that they are always in step. It is driven by the whole 4D movement: a run
+/// in the 3D view and one along q pull it alike, in both views.
+/// </summary>
+public class LemurTail
+{
+    const int n = LemurRig.tailSegments;
+    public readonly float[] pitch = new float[n], yaw = new float[n]; // degrees, each segment
+    public float phase;                // of the stride, for the legs too
+    public float lean;                 // degrees: how the whole tail leans with the body
+    readonly float[] pitchV = new float[n], yawV = new float[n];
+    float clock, runAmount, whipSide = 1;
+
+    public enum Kick { Jump, Air, Wall, Land }
+
+    public static float Lean(float run, bool grounded, float vy)
+    {
+        return 13f * run + (grounded ? 0 : Mathf.Clamp(vy * -1.2f, -10f, 6f));
+    }
+
+    /// <summary>A crack of the tail. `amount` 0..1 for a landing.</summary>
+    public void Whip(Kick kind, float amount = 1)
+    {
+        whipSide = -whipSide;
+        switch (kind)
+        {
+            case Kick.Jump: yawV[0] += 650 * whipSide; pitchV[0] += 260; break;
+            case Kick.Air: yawV[0] += 1500 * whipSide; pitchV[0] += 120; break;      // the special move: a spin of the tail
+            case Kick.Wall: yawV[0] += 1000 * whipSide; pitchV[0] += 420; break;
+            case Kick.Land: pitchV[0] += 300 + 500 * amount; yawV[0] += 200 * amount * whipSide; break;
+        }
+    }
+
+    /// <param name="v3">the speed in the 3D view</param>
+    /// <param name="v2">the speed in the side view, q as x</param>
+    /// <param name="grounded">standing on something in either view</param>
+    public void Update(float dt, Vector3 v3, Vector3 v2, bool grounded)
+    {
+        if (dt <= 0) return;
+        float speed = new Vector3(v3.x, v3.z, v2.x).magnitude, vy = v3.y; // both views share their height
+        clock += dt;
+        runAmount = Mathf.MoveTowards(runAmount, Mathf.Clamp01(speed / 4f), 8 * dt);
+        if (!grounded) phase += dt * 4f;
+        else if (runAmount > 0.02f) phase += dt * (5f + 11f * runAmount);
+        lean = Lean(runAmount, grounded, vy);
+
+        // where the tail is pulled: behind a rise, up behind a fall, out behind a run, a lazy sway, a swish in step with the run
+        float drivePitch = Mathf.Clamp(-vy * 2.6f - speed * 2.2f, -38f, 38f) + Mathf.Sin(clock * 2.3f) * 3f;
+        float driveYaw = Mathf.Sin(clock * 1.5f) * 9f * (1 - runAmount) + Mathf.Sin(phase) * 15f * runAmount;
+        const float k = 150f, c = 10f;
+        for (float left = Mathf.Min(dt, 0.1f); left > 0; left -= 1f / 120)
+        {
+            float h = Mathf.Min(left, 1f / 120);
+            for (int i = 0; i < n; i++)
+            {
+                float fp = i == 0 ? drivePitch : pitch[i - 1];
+                float fy = i == 0 ? driveYaw : yaw[i - 1];
+                pitchV[i] += ((fp - pitch[i]) * k - pitchV[i] * c) * h;
+                yawV[i] += ((fy - yaw[i]) * k - yawV[i] * c) * h;
+                pitch[i] = Mathf.Clamp(pitch[i] + pitchV[i] * h, -70f, 70f);
+                yaw[i] = Mathf.Clamp(yaw[i] + yawV[i] * h, -110f, 110f);
+            }
         }
     }
 }
