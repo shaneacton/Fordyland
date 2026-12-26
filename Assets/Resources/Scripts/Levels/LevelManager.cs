@@ -467,7 +467,7 @@ public class LevelManager : MonoBehaviour
         {
             if (w.squashedAt >= 0 || !w.shown || feet > w.at.y + waddlerHeight || feet < w.at.y - 0.9f) continue;
             Vector4 away = w.walk.alongQ ? new Vector4(0, 0, 0, w.q - at.q) : new Vector4(w.at.x - at.x, 0, w.at.z - at.z, 0);
-            if (away.magnitude > whipReach) continue;
+            if (away.magnitude > whipReach || !PlayerController.current.TailPast(away, w.walk.alongQ)) continue; // it flies when the tail gets to it
             w.knocked = away.magnitude > 0.01f ? away.normalised : new Vector4(0, 0, w.walk.alongQ ? 0 : 1, w.walk.alongQ ? 1 : 0);
             Fell(w);
         }
@@ -481,7 +481,7 @@ public class LevelManager : MonoBehaviour
         Vector3 e = p.shape3.meshCollider.bounds.extents;
         float bottom = at.y - e.y, top = at.y + e.y;
         float vy = PlayerController.current != null ? PlayerController.current.VerticalSpeed : 0;
-        if (PlayerController.current != null && PlayerController.current.Whipping) TailWhip(p); // before any bump counts
+        if (PlayerController.current != null && PlayerController.current.Whipping) TailWhip(p);
         foreach (Waddler w in waddlers)
         {
             if (w.squashedAt >= 0 || !w.shown) continue;
@@ -507,6 +507,7 @@ public class LevelManager : MonoBehaviour
                 continue;
             }
             if (bottom > head - 0.3f || Time.time < safeUntil) continue; // a graze over its head while rising
+            if (PlayerController.current != null && PlayerController.current.Whipping) continue; // the tail is on its way to it
             Respawn("Bumped!", "Land on their heads, or whip them with your tail");
             return;
         }

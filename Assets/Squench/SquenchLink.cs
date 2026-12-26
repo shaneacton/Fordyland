@@ -263,7 +263,7 @@ public class SquenchLink : MonoBehaviour
                          ",\"q\":" + at.q.ToString(inv) + ",\"t\":" + Time.time.ToString("0.####", inv) + ",\"grounded\":" + (pc != null && pc.Grounded ? "true" : "false") +
                          ",\"level\":" + (lm != null ? lm.current + 1 : 0) + ",\"checkpoint\":" + (lm != null ? lm.CheckpointsPassed : 0) +
                          ",\"finished\":" + (lm != null && lm.ReachedFinish ? "true" : "false") + ",\"respawns\":" + (lm != null ? lm.Respawns : 0) + ",\"waddlers\":[" + (lm != null ? lm.WaddlersNow() : "") + "],\"gems\":" + (lm != null && lm.Gems != null ? lm.Gems.Found : 0) +
-                         ",\"gemsTotal\":" + (lm != null && lm.Gems != null ? lm.Gems.Total : 0) + ",\"gemsLeft\":[" + (lm != null && lm.Gems != null ? lm.Gems.Left() : "") + "]}");
+                         ",\"gemsTotal\":" + (lm != null && lm.Gems != null ? lm.Gems.Total : 0) + ",\"yaw\":" + (SceneRenderer.singleton != null ? SceneRenderer.singleton.camera3D.transform.eulerAngles.y : 0).ToString("0.##", inv) + ",\"gemsLeft\":[" + (lm != null && lm.Gems != null ? lm.Gems.Left() : "") + "]}");
                     break;
                 }
                 case "clock":
