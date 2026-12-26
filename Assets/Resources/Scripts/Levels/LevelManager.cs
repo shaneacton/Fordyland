@@ -1205,7 +1205,7 @@ public class LevelManager : MonoBehaviour
             return left + (left == 1 ? " is" : " are") + " still out there";
         }
     }
-    string CardNext { get { return (current + 1 >= Levels.all.Length ? "Pick any level to play it again" : "Next up: " + Levels.all[current + 1].name) + "    [Space] fly on"; } }
+    string CardNext { get { return (current + 1 >= Levels.all.Length ? "[Space] pick any level to play it again" : "Next up: " + Levels.all[current + 1].name + "    [Space] fly on"); } }
 
     // what you brought to the balloon: your gems drop into their places one by one, then the words under them
     void DrawCard()

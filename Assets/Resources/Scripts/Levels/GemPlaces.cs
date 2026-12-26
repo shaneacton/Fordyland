@@ -173,7 +173,7 @@ public static class GemPlaces
         {
             G("Gem on the mushroom", -2.5, 4.95 + Stand, -8, 0),
             G("Gem in the corner behind the crystals", 7.4, 4 + Stand, -7, 0, 0, 1),
-            G("Gem on top of the gateway", 0, 8.4, 0, -0.4, 0.4),
+            G("Gem high in the gateway", 0, 6.9, 0, -0.4),
             G("Gem on the picnic table", -5.5, 5.1 + Stand, 4, 0, 0, 0.4),
             G("Gem on the boulder", 5, 5.45 + Stand, 3, 0),
             G("Gem on the boulder far along the 4th dimension", -3, 5.5 + Stand, -2, -7),
