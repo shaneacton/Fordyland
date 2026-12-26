@@ -26,6 +26,17 @@ public static class Levels
         public float spring;
         // loose: it shakes when you stand on it, drops, and comes back a little later (Spire.cs: the loose stones)
         public bool loose;
+        // asDrawn: it collides exactly as it is drawn, dents and all (a mesh collider that isn't convex), for lumpy rock
+        public bool asDrawn;
+
+        /// <summary>Makes a lump of rock solid: the roots under the islands and the islands in the sky. All rock is, or you
+        /// pass through where you want to kick off it. 'rise': how much higher it is for each step in q.</summary>
+        public Piece Rock(double rise = 0)
+        {
+            solid = asDrawn = true;
+            drift = new UnityEngine.Vector3(0, (float)rise, 0);
+            return this;
+        }
     }
 
     public class Level

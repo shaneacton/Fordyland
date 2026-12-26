@@ -7,7 +7,7 @@ using Color = UnityEngine.Color;
 /// look (LevelManager.LookMaterial) and adds the 4D dressing around them: flat grass carpets with a ragged edge, rocky roots hanging under each island, glowing crystals that grow and sink as you move through q, a tree,
 /// glowing flowers, a lantern riding the shuttle, and, out in the sky, shards that bloom in and out along q, small
 /// islands that rise and sink as you move, and a moon that waxes and wanes. The crystals, trees and the lantern post
-/// are solid (each part its own collider, LevelManager.Load); grass, flowers and the sky are not. All of it stays
+/// are solid (each part its own collider, LevelManager.Load), and so is all rock (Levels.Piece.Rock); grass, flowers and the shards are not. All of it stays
 /// inside the level's q range (-10..10), where its islands are.
 /// </summary>
 public static class Dusk
@@ -26,7 +26,7 @@ public static class Dusk
     public static readonly Beds.Bed[] startBeds = Beds.Of(Q0, -3.1, Top,  -1.7, 2.7, Top,  4.1, Q1, Top),
         shuttleBeds = Beds.Of(Q0, -0.7, Top,  0.7, Q1, Top), farBeds = Beds.Of(Q0, -4.2, Top,  -3, 1.8, Top,  3, Q1, Top);
 
-    // solid: you bump into it (crystals, trees, the lantern post); the rest (grass, flowers, the sky) you pass through
+    // solid: you bump into it (crystals, trees, the lantern post); rock is made so with Rock(); the rest (grass, flowers, shards) you pass through
     static Levels.Piece Decor(string name, string kind, string look, Color color, Func<Mesh4> shape, bool solid = false)
     {
         return new Levels.Piece { name = name, kind = kind, look = look, color = color, solid = solid, decoration = true, shape = shape };
@@ -59,7 +59,7 @@ public static class Dusk
         yield return Decor(name + " (grass)", "grass", look, color, () => Beds.Cut(beds, Still(2, dz),
             (b, st) => Decor4.Carpet(new Vec4(x, Top - 0.1, z, 0), Radius + 0.06, 0.14, st, seed)));
         yield return Decor(name + " (rocky root)", "root", look, color, () => Beds.Cut(beds, Roots(seed + 1, dz),
-            (b, st) => Decor4.Underside(new Vec4(x, 0, z, 0), 3.0, 5.5, st, seed + 2)));
+            (b, st) => Decor4.Underside(new Vec4(x, 0, z, 0), 3.0, 5.5, st, seed + 2))).Rock();
     }
 
     // a tuft of grass blades at (x, z), leaning outwards
@@ -182,7 +182,7 @@ public static class Dusk
             double[] s = isles[i];
             Func<Decor4.Station[]> st = () => Decor4.Along(Q0, Q1, 5, t => new Vec4(0, s[4] * (t - 0.5), 0, 0));
             list.Add(Decor("Sky island, rising and sinking along the 4th dimension", "sky-island", "farisle", grass, () =>
-                Decor4.SkyIsle(new Vec4(s[0], s[1], s[2], 0), s[3], st(), 40 + i)));
+                Decor4.SkyIsle(new Vec4(s[0], s[1], s[2], 0), s[3], st(), 40 + i)).Rock(s[4] / (Q1 - Q0)));
             if (i % 2 == 0)
                 list.Add(Decor("Pine tree on a sky island", "tree", "foliage", leaves, () =>
                     Decor4.PineCrown(new Vec4(s[0] + 0.3 * s[3], s[1], s[2], 0), 0.2, 2.2 * s[3] * 0.6, 0.45 * s[3], st())));

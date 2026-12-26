@@ -53,7 +53,7 @@ public static class Meadow
         list.Add(Decor(name + " (grass)", "grass", "isle", grass, () => Beds.Cut(beds, Still(),
             (b, st) => Decor4.Carpet(new Vec4(0, b.top - 0.1, z, 0), r + 0.06, 0.14, st, seed))));
         list.Add(Decor(name + " (rocky root)", "root", "isle", grass, () => Beds.Cut(beds, Roots(seed + 1),
-            (b, st) => Decor4.Underside(new Vec4(0, b.top - Top, z, 0), r * 0.86, 1.3 * r + 1, st, seed + 2))));
+            (b, st) => Decor4.Underside(new Vec4(0, b.top - Top, z, 0), r * 0.86, 1.3 * r + 1, st, seed + 2))).Rock());
     }
 
     static void Tuft(List<Levels.Piece> list, Beds.Bed[] beds, double x, double z, int seed)
@@ -189,11 +189,11 @@ public static class Meadow
             double sx = side * 10.5;
             Func<double, Vec4> rise = t => new Vec4(0, side * 5 * (t - 0.5), 0, 0);
             list.Add(Decor("Sky island, rising and sinking along the 4th dimension", "sky-island", "farisle", grass, () =>
-                Decor4.SkyIsle(new Vec4(sx, 4, 44, 0), 3, Decor4.Along(Q0, Q1, 9, rise), 80 + side)));
+                Decor4.SkyIsle(new Vec4(sx, 4, 44, 0), 3, Decor4.Along(Q0, Q1, 9, rise), 80 + side)).Rock(side * 5 / (Q1 - Q0))); // near enough to hop onto
             list.Add(Decor("Tree that grows along the 4th dimension (trunk)", "tree", "bark", bark, () =>
-                Decor4.Trunk(new Vec4(sx, 4, 44, 0), 2.2, 0.2, 0, 0, Decor4.Along(Q0, Q1, 9, rise, t => 0.25 + 0.75 * (side > 0 ? t : 1 - t)))));
+                Decor4.Trunk(new Vec4(sx, 4, 44, 0), 2.2, 0.2, 0, 0, Decor4.Along(Q0, Q1, 9, rise, t => 0.25 + 0.75 * (side > 0 ? t : 1 - t))), true));
             list.Add(Decor("Tree that grows along the 4th dimension", "tree", "foliage", leaves, () =>
-                Decor4.PineCrown(new Vec4(sx, 4, 44, 0), 0.8, 3.2, 1.6, Decor4.Along(Q0, Q1, 9, rise, t => 0.2 + 0.8 * (side > 0 ? t : 1 - t)))));
+                Decor4.PineCrown(new Vec4(sx, 4, 44, 0), 0.8, 3.2, 1.6, Decor4.Along(Q0, Q1, 9, rise, t => 0.2 + 0.8 * (side > 0 ? t : 1 - t))), true));
         }
         on = beds[4];
         Tree(list, on, 4.3, 47.2, 0.8);

@@ -485,7 +485,7 @@ public class PlayerController : MonoBehaviour
     }
 
     // a wall right beside this body, in its own view, in the direction the input pushes; wall is its flat normal
-    // and 'piece' the name of what it belongs to
+    // and 'piece' the name of what it belongs to (an island and the rock under it are one wall)
     bool WallContact(Shape3DRenderer part, Vector3 push, out Vector3 wall, ref string piece)
     {
         wall = Vector3.zero;
@@ -504,14 +504,16 @@ public class PlayerController : MonoBehaviour
         {
             if (hit.collider == own) continue;
             if (hit.distance == 0 && hit.point == Vector3.zero) continue; // started inside it
-            if (Mathf.Abs(hit.normal.y) > 0.5f) continue;                 // a floor or a ceiling, not a wall
+            if (hit.normal.y > 0.5f || hit.normal.y < -0.75f) continue;   // a floor or a ceiling, not a wall (rock that leans out over you is)
             Vector3 n = new Vector3(hit.normal.x, 0, hit.normal.z).normalized;
             float press = Vector3.Dot(dir, -n);
             if (press < best) continue;                                   // not pushing into it
             best = press;
             wall = n;
             var shape = hit.collider.GetComponentInParent<Shape4DRenderer>();
-            piece = shape != null && shape.ownerEntity != null ? shape.ownerEntity.gameObject.name : null;
+            piece = shape != null && shape.ownerEntity != null ? SeeThrough.Whole(shape.ownerEntity.gameObject.name) : null;
+            // in the side view the two sides of a gap are two walls, also when both are the same island's
+            if (piece != null && part == player.shape2) piece += n.x > 0 ? " +q" : " -q";
         }
         return wall != Vector3.zero;
     }

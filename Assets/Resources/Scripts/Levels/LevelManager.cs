@@ -848,7 +848,7 @@ public class LevelManager : MonoBehaviour
             // a solid decoration made of separate parts (a crystal cluster, a chair, a person) gets one entity per
             // part: colliders are convex, so one collider round all of them would fill the gaps between them
             Mesh4 shape = piece.shape();
-            Mesh4[] parts = piece.solid && piece.decoration ? shape.Parts() : new[] { shape };
+            Mesh4[] parts = piece.solid && piece.decoration && !piece.asDrawn ? shape.Parts() : new[] { shape };
             foreach (Mesh4 part in parts)
             {
                 Entity e = Spawn(piece, mat, piece.solid, part);
@@ -885,6 +885,7 @@ public class LevelManager : MonoBehaviour
         gen.kind = piece.kind;
         gen.solid = solid;
         gen.decoration = piece.decoration;
+        gen.asDrawn = piece.asDrawn;
         gen.shape = shape ?? piece.shape();
         gen.x = piece.position.x; gen.y = piece.position.y; gen.z = piece.position.z; gen.q = piece.position.q;
         var e = go.AddComponent<Entity>();

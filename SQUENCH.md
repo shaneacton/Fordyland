@@ -43,7 +43,7 @@ a gold frame (`PadPick`, `PickFrame` in LevelManager), A plays the framed level,
   speed along it, gives back the double jump, and weakens steering for `wallJumpLock` so the kick sticks. It is
   checked before the double jump, so pressing into a wall never spends it.
 - One wall never takes you up for ever: a kick off the same piece again, without standing on anything or kicking off another piece
-  in between, is weak (`wallAgainHeight`) and does not give the double jump back (`kickedWall`, by the piece's name: name two facing walls differently).
+  in between, is weak (`wallAgainHeight`) and does not give the double jump back (`kickedWall`, by the island's name, and in the side view also which way the wall faces: name two walls that face each other in the 3D view differently).
 - Hang: near the top of any jump (`apexSpeed`) gravity drops to `apexGravityScale` while Space is held.
 - Corner nudges (`LedgeLift`, `CeilingShift`, both with `Blocked`, an `OverlapBox` at the body's physics position in
   its own view): in the air, a cube whose bottom would run into a ledge it misses by up to `ledgeNudge` of its height
@@ -233,8 +233,10 @@ both views. Two ways of making them:
   the object; standing inside it, the side view shows the twin. A person has four legs and four arms, like a plus sign.
 
 Decorations are solid (the owner asked for it): crystals, trees, mushrooms, furniture, people, the gateway, rocks,
-and in the shuttle level the crystals, trees and the lantern post. Not solid: paths, grass, flowers, tufts and everything out
-in the sky. Every piece made by `Dusk.Decor`/`Garden.Decor` has `Levels.Piece.decoration`. A solid decoration is
+and in the shuttle level the crystals, trees and the lantern post. Not solid: paths, grass, flowers, tufts, shards and the moon.
+**All rock is solid** (the owner asked for it: he passed through some he wanted to kick off): `Levels.Piece.Rock()` makes the roots under the islands
+and the sky islands so, with a collider of exactly the drawn shape (`asDrawn`: not convex, which needs a kinematic body), so give new rock
+that too. A root and its island are one wall for wall kicks and fade together (`SeeThrough.Whole`); in the side view the two sides of a gap are two walls. Every piece made by `Dusk.Decor`/`Garden.Decor` has `Levels.Piece.decoration`. A solid decoration is
 split by `Mesh4.Parts` into its separate pieces, one entity each (`LevelManager.Load`), because colliders are convex:
 one round a whole chair or crystal cluster would fill its gaps (the giant's legs, the gateway). Decorations
 never turn see-through (`SeeThrough.Look`). The side view is

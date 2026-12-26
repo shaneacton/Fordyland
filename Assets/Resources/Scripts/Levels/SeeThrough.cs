@@ -63,6 +63,7 @@ public static class SeeThrough
             if (hit.collider == player) continue;
             var shape = hit.collider.GetComponentInParent<Shape4DRenderer>();
             var piece = PieceOf(shape);
+            if (piece != null && piece.kind == "root") { shape = GroundOver(shape, piece); piece = PieceOf(shape); } // the rock under an island goes with it
             if (piece == null || piece.decoration) continue; // passing a tree changes nothing
             List<Ghost> list;
             if (!ghosts.TryGetValue(shape, out list)) ghosts[shape] = list = Begin(shape, piece);
@@ -75,6 +76,31 @@ public static class SeeThrough
         return shape != null && shape.ownerEntity != null ? shape.ownerEntity.shapeGenerator as LevelPiece : null;
     }
 
+    // what a name is without the "(rocky root)" or "(raised)" after it: the island itself
+    public static string Whole(string name)
+    {
+        return name.Replace(" (rocky root)", "").Replace(" (raised)", "");
+    }
+
+    // the ground a rocky root hangs under, at the q you are at
+    static readonly Dictionary<Shape4DRenderer, Shape4DRenderer> grounds = new Dictionary<Shape4DRenderer, Shape4DRenderer>();
+    static Shape4DRenderer GroundOver(Shape4DRenderer root, LevelPiece piece)
+    {
+        Shape4DRenderer ground;
+        if (grounds.TryGetValue(root, out ground) && ground != null && ground.shape3Rend.gameObject.activeSelf) return ground;
+        if (grounds.Count > 40) grounds.Clear(); // those of levels that are gone
+        ground = null;
+        float nearest = 8;
+        foreach (Shape4DRenderer other in Object.FindObjectsOfType<Shape4DRenderer>())
+        {
+            LevelPiece p = PieceOf(other);
+            if (p == null || p.decoration || !other.shape3Rend.gameObject.activeSelf || Whole(p.displayName) != Whole(piece.displayName)) continue;
+            float d = Vector3.Distance(other.shape3Rend.meshRenderer.bounds.center, root.shape3Rend.meshRenderer.bounds.center);
+            if (d < nearest) { nearest = d; ground = other; }
+        }
+        return grounds[root] = ground;
+    }
+
     static List<Ghost> Begin(Shape4DRenderer shape, LevelPiece piece)
     {
         var list = new List<Ghost>();
@@ -82,7 +108,7 @@ public static class SeeThrough
         foreach (Shape4DRenderer other in Object.FindObjectsOfType<Shape4DRenderer>())
         {
             LevelPiece p = PieceOf(other);
-            if (other != shape && p != null && p.displayName.StartsWith(piece.displayName + " (")) Add(list, other);
+            if (other != shape && p != null && p.decoration && p.displayName.StartsWith(Whole(piece.displayName) + " (")) Add(list, other);
         }
         return list;
     }
@@ -91,6 +117,7 @@ public static class SeeThrough
     {
         MeshRenderer r = shape.shape3Rend != null ? shape.shape3Rend.meshRenderer : null;
         if (r == null || r.sharedMaterial == null || !r.sharedMaterial.HasProperty(fadeId)) return;
+        foreach (List<Ghost> others in ghosts.Values) foreach (Ghost g in others) if (g.renderer == r) return; // faded already, with other ground
         var faded = new Material(r.sharedMaterial) { renderQueue = 2900 }; // after everything solid and the sky
         faded.SetFloat(zWriteId, 0);
         list.Add(new Ghost { renderer = r, solid = r.sharedMaterial, faded = faded });

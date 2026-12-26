@@ -98,7 +98,7 @@ public static class Spire
         list.Add(Solid(name, "ledge", Arc(a, half), y - 0.8, y, q0, q1));
         double r = Math.Min(1.25, half * 0.1), mid = 0.5;
         list.Add(Decor(name + " (rocky root)", "root", Isle(y), Grass(y), () => Decor4.Underside(At(a, Way, y - 0.9), r, 1.5,
-            Decor4.Along(q0 + mid, q1 - mid, 7, null, t => 0.3 + 0.7 * Math.Sin(Math.PI * (0.12 + 0.76 * t))), (int)a)));
+            Decor4.Along(q0 + mid, q1 - mid, 7, null, t => 0.3 + 0.7 * Math.Sin(Math.PI * (0.12 + 0.76 * t))), (int)a)).Rock());
     }
 
     // a stone over a gap in q beside a ledge, as far round as the ledge itself: something to jump in the side view
@@ -191,7 +191,7 @@ public static class Spire
             double[] round = o.ToArray();
             list.Add(Solid("Foot of the spire", "island", round, b[2] - 3.4, b[2], b[0], b[1], 0.86));
             list.Add(Decor("Foot of the spire (rocky root)", "root", Isle(b[2]), Grass(4), () => Decor4.Underside(new Vec4(0, b[2] - 3.4, 0, 0), 8.6, 9,
-                Decor4.Along(b[0] + 0.2, b[1] - 0.2, 7, null, t => 0.35 + 0.65 * Math.Sin(Math.PI * (0.12 + 0.76 * t))), 7)));
+                Decor4.Along(b[0] + 0.2, b[1] - 0.2, 7, null, t => 0.35 + 0.65 * Math.Sin(Math.PI * (0.12 + 0.76 * t))), 7)).Rock());
         }
 
         // In the side view you see about 3.6 of q to each side. So a ledge is some 4 long in q, and past both its ends there is a
@@ -363,7 +363,7 @@ public static class Spire
         {
             double[] s = isles[i];
             Func<Decor4.Station[]> st = () => Decor4.Along(low, high, 5, t => new Vec4(0, s[4] * (t - 0.5), 0, 0));
-            list.Add(Decor("Sky island, rising and sinking along the 4th dimension", "sky-island", "farisle", Grass(s[2]), () => Decor4.SkyIsle(At(s[0], s[1], s[2]), s[3], st(), 60 + i)));
+            list.Add(Decor("Sky island, rising and sinking along the 4th dimension", "sky-island", "farisle", Grass(s[2]), () => Decor4.SkyIsle(At(s[0], s[1], s[2]), s[3], st(), 60 + i)).Rock(s[4] / (high - low)));
             list.Add(Decor("Pine tree on a sky island", "tree", "foliage", Leaves(s[2]), () => Decor4.PineCrown(At(s[0], s[1], s[2]), 0.2, 1.3 * s[3], 0.42 * s[3], st())));
         }
 
